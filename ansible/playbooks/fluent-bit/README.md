@@ -6,28 +6,6 @@ Host agents collect VM/Proxmox journals. Kubernetes pod collectors keep their se
 K3s node VMs are included as machines: their OS/service journals are collected,
 but this job does not read pod log files or change the pod DaemonSet.
 
-## Roll out the gateway to hosts and pods
-
-From the reviewed, merged checkout, use the controller that has Ansible,
-kubectl, and an authenticated Argo CD CLI for this cluster. The Python
-interpreter needs PyYAML, which is also an Ansible dependency.
-
-```bash
-python3 ansible/playbooks/fluent-bit/rollout-gateway.py
-```
-
-The command uses the two usual encrypted vars files and prompts for the Vault
-password. It first checks the deployed pod profiles against the intended
-revision. It then changes just the host output address, one host at a time,
-and verifies a new journal entry in Loki after each host. It syncs the Fluent
-Bit DaemonSet and its ConfigMaps through Argo CD without pruning and replaces
-the pod collectors one at a time. Check fresh application logs in Grafana once
-the collectors are Ready.
-
-Hydra still uses the IP override in inventory. Any host delivery failure or
-pod readiness timeout stops the rollout. After resolving the failure, rerun
-the same command from the same revision to continue.
-
 ## Apply a profile
 
 Run from the repository's **`ansible/` folder on your Linux/WSL controller**:
@@ -35,10 +13,10 @@ Run from the repository's **`ansible/` folder on your Linux/WSL controller**:
 ```bash
 ansible-playbook playbooks/fluent-bit/main.yml --limit valkyrie --check --diff \
   -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
-  -e fluent_bit_verify_delivery=true
+  -e '{"fluent_bit_verify_delivery":true}'
 ansible-playbook playbooks/fluent-bit/main.yml --limit valkyrie \
   -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
-  -e fluent_bit_verify_delivery=true
+  -e '{"fluent_bit_verify_delivery":true}'
 ```
 
 1. Choose the profile and any changes under **that profile's** overrides in `settings.yml`.
@@ -53,6 +31,26 @@ Fluent Bit restarts only when configuration changes. No VM/K3s restart is perfor
 - Different Vault passwords: use `--vault-id hosts@prompt --vault-id logging@prompt` instead of `--ask-vault-pass`.
 - For gateway outages, disable `fluent_bit_verify_delivery` explicitly; the run then makes no delivery claim.
 - Before/after samples are optional: `fluent_bit_observe_load`. They report load without choosing a mode for you.
+
+## Apply a gateway change to all host senders
+
+Set the shared destination in [inventory](../../inventory/group_vars/all/fluent-bit.yml).
+Keep the selected profile and overrides aligned with what you intend to deploy.
+The same playbook reconciles the whole agent configuration, including the
+profile. Use the preview flags above to review the existing settings first.
+
+Run from the `ansible/` directory:
+
+```bash
+ansible-playbook playbooks/fluent-bit/main.yml --limit 'linux_vms:proxmox_hosts' \
+  -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
+  -e '{"fluent_bit_verify_delivery":true}'
+```
+
+The playbook processes the selected hosts one at a time and checks Loki after
+each host. Inventory overrides still apply, including Hydra’s temporary
+gateway IP. The [pod rollout](../../../apps/monitoring/fluent-bit/README.md#apply-a-gateway-change-to-all-pod-collectors)
+uses the monitoring application in Argo CD.
 
 ## Connections and secrets
 

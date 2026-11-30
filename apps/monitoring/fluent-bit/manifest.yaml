@@ -9,8 +9,8 @@ metadata:
     app.kubernetes.io/part-of: observability
 
 spec:
-  # Keep profile changes staged for per-node adoption. The gateway rollout
-  # command replaces the collectors one at a time after publishing the new DNS setting.
+  # Publishing a profile does not automatically replace every node's collector.
+  # need to delete the pod to pick up a new profile.
   updateStrategy:
     type: OnDelete
   selector:

@@ -92,8 +92,7 @@ the collector opens `/fluent-bit/profiles/$(NODE_NAME).conf`. Unlisted nodes hav
 
 `OnDelete` prevents configuration publication from restarting every collector.
 Immutable, named ConfigMap snapshots keep existing pods on their current settings.
-A recreated pod uses its node's latest published assignment. For a gateway-only
-change across the fleet, use the [combined rollout command](../../../ansible/playbooks/fluent-bit/README.md#roll-out-the-gateway-to-hosts-and-pods).
+A recreated pod uses its node's latest published assignment. Change only the node you intend to trial.
 
 ## Review locally — repository root
 
@@ -102,6 +101,22 @@ kubectl kustomize apps/monitoring/fluent-bit
 ```
 
 This prints YAML only. No Ansible or external generation step is needed.
+
+## Apply a gateway change to all pod collectors
+
+Review the Fluent Bit changes and sync the `monitoring` application in Argo CD
+with pruning disabled. Verify the DaemonSet points to the new gateway ConfigMap.
+Since the DaemonSet uses `OnDelete`, the running pods pick up the DNS destination
+when they are recreated. For a fleet-wide restart during a quiet window:
+
+```bash
+kubectl -n monitoring delete pods -l app.kubernetes.io/name=fluent-bit
+kubectl -n monitoring get pods -l app.kubernetes.io/name=fluent-bit -o wide
+```
+
+This briefly interrupts collection on all selected nodes. Wait for each
+replacement to show Ready, then check Grafana for fresh pod logs from the
+nodes. For a per-node rollout, use the method below.
 
 ## Roll out ONE node later — a terminal with kubectl and this checkout
 

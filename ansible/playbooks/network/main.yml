@@ -7,10 +7,13 @@
   any_errors_fatal: true
 
   tasks:
+    - name: Skip guests whose DNS is managed outside this play
+      ansible.builtin.meta: end_host
+      when: not (network_manage | bool)
+
     - name: Check this is a supported VM and its expected IP has not changed
       ansible.builtin.assert:
         that:
-          - network_manage | bool
           - ansible_distribution == 'Ubuntu'
           - ansible_service_mgr == 'systemd'
           - network_address is defined

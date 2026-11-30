@@ -1,5 +1,7 @@
 # Setup and quick reference
 
+[Move Huge and Minotaur together to VLAN 30](runbooks/workers-vlan30.md)
+
 All Bash commands run in **WSL Ubuntu on your laptop**, from the `ansible` folder.
 Do not run them inside a VM. Playbook-specific commands are beside each playbook.
 

@@ -10,3 +10,7 @@ ansible_ssh_private_key_file: ~/.ssh/homelab_laptop
 
 # override main.yml
 ansible_sudo_exe: /usr/bin/sudo
+
+# VM 102 uses eth0 on SERVER VLAN 30.
+network_interface: eth0
+network_gateway: 192.168.30.1

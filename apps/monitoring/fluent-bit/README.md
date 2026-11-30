@@ -16,7 +16,7 @@ app SDK telemetry/cluster metrics. Follow [MIGRATION.md](MIGRATION.md) after rev
 
 | File | Purpose |
 | --- | --- |
-| [gateway.env](gateway.env) | Shared IP, port, HTTPS name, pod-log path and CA path; Kustomize puts these into a ConfigMap, then `envFrom` supplies the pod environment |
+| [gateway.env](gateway.env) | Shared service name, port, HTTPS name, pod-log path and CA path; Kustomize puts these into a ConfigMap, then `envFrom` supplies the pod environment |
 | [gateway-auth.yaml](gateway-auth.yaml) | Infisical `/otel-gateway/APP_BEARER_TOKEN` → Secret `otel-gateway-app-auth`, key `token` → `OTEL_GATEWAY_APP_BEARER_TOKEN` |
 | [public CA](../../../pki/public/tantrum-caddy.crt) | Mounted read-only at `/fluent-bit/gateway-ca/tantrum-caddy.crt` |
 | [central PKI build](../../../pki/kustomization.yaml) + [Tantrum distribution](../../../pki/20-tantrum-caddy-trust-bundle.yaml) | Publish the root in `cert-manager`; trust-manager creates `monitoring/tantrum-caddy-trust-bundle` for this app |
@@ -49,7 +49,7 @@ that selects the filename. `$log` in the profile selects a field from a log reco
 Pod logs use **`/v1/logs` + the app token**. Host journals keep their separate
 **`/host/v1/logs` + host token** path and Ansible configuration.
 
-The IP is the connection destination; the HTTPS name is also sent as the HTTP
+The service name is the connection destination; the HTTPS name is also sent as the HTTP
 `Host` header so Caddy selects the correct route. Certificate and hostname checks
 are enabled. Inputs, Kubernetes metadata collection, rates and queue caps are unchanged.
 
@@ -92,7 +92,8 @@ the collector opens `/fluent-bit/profiles/$(NODE_NAME).conf`. Unlisted nodes hav
 
 `OnDelete` prevents configuration publication from restarting every collector.
 Immutable, named ConfigMap snapshots keep existing pods on their current settings.
-A recreated pod uses its node's latest published assignment. Change only the node you intend to trial.
+A recreated pod uses its node's latest published assignment. For a gateway-only
+change across the fleet, use the [combined rollout command](../../../ansible/playbooks/fluent-bit/README.md#roll-out-the-gateway-to-hosts-and-pods).
 
 ## Review locally — repository root
 

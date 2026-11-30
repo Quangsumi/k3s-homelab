@@ -6,6 +6,28 @@ Host agents collect VM/Proxmox journals. Kubernetes pod collectors keep their se
 K3s node VMs are included as machines: their OS/service journals are collected,
 but this job does not read pod log files or change the pod DaemonSet.
 
+## Roll out the gateway to hosts and pods
+
+From the reviewed, merged checkout, use the controller that has Ansible,
+kubectl, and an authenticated Argo CD CLI for this cluster. The Python
+interpreter needs PyYAML, which is also an Ansible dependency.
+
+```bash
+python3 ansible/playbooks/fluent-bit/rollout-gateway.py
+```
+
+The command uses the two usual encrypted vars files and prompts for the Vault
+password. It first checks the deployed pod profiles against the intended
+revision. It then changes just the host output address, one host at a time,
+and verifies a new journal entry in Loki after each host. It syncs the Fluent
+Bit DaemonSet and its ConfigMaps through Argo CD without pruning and replaces
+the pod collectors one at a time. Check fresh application logs in Grafana once
+the collectors are Ready.
+
+Hydra still uses the IP override in inventory. Any host delivery failure or
+pod readiness timeout stops the rollout. After resolving the failure, rerun
+the same command from the same revision to continue.
+
 ## Apply a profile
 
 Run from the repository's **`ansible/` folder on your Linux/WSL controller**:

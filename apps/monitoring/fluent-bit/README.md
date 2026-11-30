@@ -16,7 +16,7 @@ app SDK telemetry/cluster metrics. Follow [MIGRATION.md](MIGRATION.md) after rev
 
 | File | Purpose |
 | --- | --- |
-| [gateway.env](gateway.env) | Shared IP, port, HTTPS name, pod-log path and CA path; Kustomize puts these into a ConfigMap, then `envFrom` supplies the pod environment |
+| [gateway.env](gateway.env) | Shared service name, port, HTTPS name, pod-log path and CA path; Kustomize puts these into a ConfigMap, then `envFrom` supplies the pod environment |
 | [gateway-auth.yaml](gateway-auth.yaml) | Infisical `/otel-gateway/APP_BEARER_TOKEN` → Secret `otel-gateway-app-auth`, key `token` → `OTEL_GATEWAY_APP_BEARER_TOKEN` |
 | [public CA](../../../pki/public/tantrum-caddy.crt) | Mounted read-only at `/fluent-bit/gateway-ca/tantrum-caddy.crt` |
 | [central PKI build](../../../pki/kustomization.yaml) + [Tantrum distribution](../../../pki/20-tantrum-caddy-trust-bundle.yaml) | Publish the root in `cert-manager`; trust-manager creates `monitoring/tantrum-caddy-trust-bundle` for this app |
@@ -49,7 +49,7 @@ that selects the filename. `$log` in the profile selects a field from a log reco
 Pod logs use **`/v1/logs` + the app token**. Host journals keep their separate
 **`/host/v1/logs` + host token** path and Ansible configuration.
 
-The IP is the connection destination; the HTTPS name is also sent as the HTTP
+The service name is the connection destination; the HTTPS name is also sent as the HTTP
 `Host` header so Caddy selects the correct route. Certificate and hostname checks
 are enabled. Inputs, Kubernetes metadata collection, rates and queue caps are unchanged.
 
@@ -101,6 +101,22 @@ kubectl kustomize apps/monitoring/fluent-bit
 ```
 
 This prints YAML only. No Ansible or external generation step is needed.
+
+## Apply a gateway change to all pod collectors
+
+Review the Fluent Bit changes and sync the `monitoring` application in Argo CD
+with pruning disabled. Verify the DaemonSet points to the new gateway ConfigMap.
+Since the DaemonSet uses `OnDelete`, the running pods pick up the DNS destination
+when they are recreated. For a fleet-wide restart during a quiet window:
+
+```bash
+kubectl -n monitoring delete pods -l app.kubernetes.io/name=fluent-bit
+kubectl -n monitoring get pods -l app.kubernetes.io/name=fluent-bit -o wide
+```
+
+This briefly interrupts collection on all selected nodes. Wait for each
+replacement to show Ready, then check Grafana for fresh pod logs from the
+nodes. For a per-node rollout, use the method below.
 
 ## Roll out ONE node later — a terminal with kubectl and this checkout
 

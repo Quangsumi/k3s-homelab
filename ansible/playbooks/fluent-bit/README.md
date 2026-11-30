@@ -13,10 +13,10 @@ Run from the repository's **`ansible/` folder on your Linux/WSL controller**:
 ```bash
 ansible-playbook playbooks/fluent-bit/main.yml --limit valkyrie --check --diff \
   -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
-  -e fluent_bit_verify_delivery=true
+  -e '{"fluent_bit_verify_delivery":true}'
 ansible-playbook playbooks/fluent-bit/main.yml --limit valkyrie \
   -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
-  -e fluent_bit_verify_delivery=true
+  -e '{"fluent_bit_verify_delivery":true}'
 ```
 
 1. Choose the profile and any changes under **that profile's** overrides in `settings.yml`.
@@ -31,6 +31,26 @@ Fluent Bit restarts only when configuration changes. No VM/K3s restart is perfor
 - Different Vault passwords: use `--vault-id hosts@prompt --vault-id logging@prompt` instead of `--ask-vault-pass`.
 - For gateway outages, disable `fluent_bit_verify_delivery` explicitly; the run then makes no delivery claim.
 - Before/after samples are optional: `fluent_bit_observe_load`. They report load without choosing a mode for you.
+
+## Apply a gateway change to all host senders
+
+Set the shared destination in [inventory](../../inventory/group_vars/all/fluent-bit.yml).
+Keep the selected profile and overrides aligned with what you intend to deploy.
+The same playbook reconciles the whole agent configuration, including the
+profile. Use the preview flags above to review the existing settings first.
+
+Run from the `ansible/` directory:
+
+```bash
+ansible-playbook playbooks/fluent-bit/main.yml --limit 'linux_vms:proxmox_hosts' \
+  -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
+  -e '{"fluent_bit_verify_delivery":true}'
+```
+
+The playbook processes the selected hosts one at a time and checks Loki after
+each host. Inventory overrides still apply, including Hydra’s temporary
+gateway IP. The [pod rollout](../../../apps/monitoring/fluent-bit/README.md#apply-a-gateway-change-to-all-pod-collectors)
+uses the monitoring application in Argo CD.
 
 ## Connections and secrets
 

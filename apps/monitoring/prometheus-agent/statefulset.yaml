@@ -31,10 +31,10 @@ spec:
       # Like Compose extra_hosts: set a hostname-to-IP mapping inside this pod.
       # metrics-write.tantrum.lab resolves to 192.168.63.66 via /etc/hosts instead of DNS.
       # This sends writes to Tantrum while keeping the hostname for HTTPS verification.
-      hostAliases:
-      - ip: 192.168.63.66
-        hostnames:
-        - metrics-write.tantrum.lab
+      # hostAliases:
+      # - ip: 192.168.63.66
+      #   hostnames:
+      #   - metrics-write.tantrum.lab
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534

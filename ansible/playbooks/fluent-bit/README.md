@@ -36,7 +36,9 @@ Fluent Bit restarts only when configuration changes. No VM/K3s restart is perfor
 
 - Hosts need working SSH/sudo. Delivery checks SSH to Tantrum and use sudo Docker
   to query its Loki from the Grafana container. Include Tantrum's credentials in the host Vault as needed.
-- Gateway: `192.168.63.66:443`, certificate/HTTP name `otel.tantrum.lab`.
+- Gateway: `otel.tantrum.lab:443` by default. The certificate and HTTP name are `otel.tantrum.lab`.
+  Hydra still connects by IP until its system resolver can answer `.lab` queries.
+  Before removing that override, verify a lookup from Hydra and run the delivery check for Hydra alone.
   `fluent_bit_gateway_logs_uri: /host/v1/logs` selects host ingestion; `/v1/logs` uses the separate app receiver.
 - Settings live in [inventory Fluent Bit vars](../../inventory/group_vars/all/fluent-bit.yml).
   Both the agent and connection check read the same path variable.

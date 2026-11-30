@@ -5,9 +5,9 @@ fluent_bit_repository_codename: "{{ ansible_facts.distribution_release }}"
 fluent_bit_package_version: '5.1.2'
 # Select a named host profile in playbooks/fluent-bit/settings.yml.
 # Send host logs to the new monitoring VM, leaving pod collection in K3s alone.
-fluent_bit_gateway_host: 192.168.63.66
+fluent_bit_gateway_host: otel.tantrum.lab
 fluent_bit_gateway_port: 443
-# Check the certificate's DNS name while connecting to the LAN IP.
+# Verify the gateway certificate against its service name.
 fluent_bit_gateway_tls_name: otel.tantrum.lab
 fluent_bit_gateway_logs_uri: /host/v1/logs
 # Tantrum checks its Docker Loki for each host's test message.

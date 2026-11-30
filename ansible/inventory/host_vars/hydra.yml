@@ -1,9 +1,5 @@
 # account Ansible uses to log in over SSH
 ansible_user: root
 
-# Manage NAS networking and SSH service policy through OpenMediaVault.
-# Generic baseline, root setup and network jobs exclude nas_appliances.
-network_manage: false
-
 # Keep host log delivery working until OMV uses a resolver that answers .lab.
 fluent_bit_gateway_host: 192.168.63.66

@@ -189,7 +189,7 @@ possible future package name, not something published by this project today.
 | Baseline packages / guest agent | Good next conversion from a familiar playbook |
 | Fluent Bit | Later: role for reusable agent work, playbook for targets/profile choices |
 | SSH keys / certificates | Convert when another setup playbook needs the same work |
-| Network recovery / one-time migrations | Keep their explicit recovery/state decisions visible in the entry playbook |
+| One-time migrations | Keep their explicit recovery/state decisions visible in the entry playbook |
 
 A larger project could keep the current `playbooks/JOB/main.yml` entry points
 while adding `roles/guest_baseline`, `roles/fluent_bit`, and `roles/ssh_access`.

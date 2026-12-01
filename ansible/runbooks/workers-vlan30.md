@@ -22,15 +22,20 @@ Both guests use **/etc/netplan/90-ansible.yaml**. Neither VM showed a Cloud-Init
    ip route get 192.168.30.25
    ```
    These commands last until reboot. For durable routing, first secure a stable Blip next hop; add the same /32 routes beside the existing Netplan routes on each legacy control plane and in the Pi's active NetworkManager profile, then verify after reboot. During the window recheck after any reboot of a legacy peer. **OPNsense → Firewall → NAT → Outbound:** if automatic WAN NAT matches worker-to-peer traffic, use Hybrid mode retaining automatic rules. Put a WAN IPv4 **Do not NAT** rule above matching NAT for source K3sWorkers30, destination K3sOldNodes, protocol any. Keep ordinary internet NAT. Check that a WAN-side capture to a physical control-plane address shows the real worker IP. A successful HTTPS request alone cannot prove VXLAN return routing.
-5. **K3s bootstrap.** Both workers' `/etc/systemd/system/k3s-agent.service.env` pointed to `https://192.168.63.22:6443` on Valkyrie. That port refused the controller's connection. Both workers validated the cluster CA and received HTTP 200 at the actual VIP `https://192.168.63.69:6443/cacerts`. On each worker, run the following through its console while still on the old LAN. Keep these root-only backups for rollback. The environment file contains a token; never paste or commit it.
+5. **Set the K3s API service name on both workers.** Pi-hole already resolves `kube-vip.lab` to the API VIP, and the cluster certificate includes that name. On Huge and Minotaur, verify the lookup and certificate **before editing**:
+   ```bash
+   getent ahostsv4 kube-vip.lab
+   sudo curl --cacert /var/lib/rancher/k3s/agent/server-ca.crt --max-time 5 -fsS -o /dev/null -w '%{http_code}\n' https://kube-vip.lab:6443/cacerts
+   ```
+   Expect `192.168.63.69` and HTTP `200` from each worker. Stop here if either fails. Then back up the existing files and replace only the K3S_URL line:
    ```bash
    sudo install -d -m 700 /root/worker-vlan30
    sudo cp -np /etc/netplan/90-ansible.yaml /root/worker-vlan30/network.before
    sudo cp -np /etc/systemd/system/k3s-agent.service.env /root/worker-vlan30/agent.before
-   sudo sed -i '/^K3S_URL=/s|https://192.168.63.22:6443|https://192.168.63.69:6443|' /etc/systemd/system/k3s-agent.service.env
+   sudo sed -i "s|^K3S_URL=.*|K3S_URL='https://kube-vip.lab:6443'|" /etc/systemd/system/k3s-agent.service.env
    sudo grep '^K3S_URL=' /etc/systemd/system/k3s-agent.service.env
    ```
-   Expect the VIP. Preserve the token and all unrelated settings. Inspect any node-ip or flannel-iface overrides for a pin to the old address. Retain the working ens18 name. The next agent start loads the environment file.
+   Expect `K3S_URL='https://kube-vip.lab:6443'`. Keep the token private. The next agent start reads this setting. Inspect any node-ip or flannel-iface overrides for a pin to the old address. Retain the working ens18 name.
 6. **Stage DHCP on both workers** using their consoles. This validates a candidate in isolation; the running configuration changes in the outage step. If the live file has acquired additional NICs, custom routes or IPv6 settings since inspection, preserve those when building the candidate.
    ```bash
    sudo install -d -m 700 /root/worker-vlan30/stage/etc/netplan
@@ -61,7 +66,7 @@ Both guests use **/etc/netplan/90-ansible.yaml**. Neither VM showed a Cloud-Init
    In **Datacenter → HA** request **stopped** for VMs 104 and 106 and wait until both are stopped. On each VM select **Hardware → net0**, set **VLAN Tag 30**, keep vmbr0/MAC/Firewall, Disconnect unchecked. Request **started** for both via HA. No guest `ens18.30` interface is needed.
 4. On each console run `ip -br -4 addr show ens18`, `ip -4 route show default`, `resolvectl dns ens18`, and the command below. Expect the exact reservation, .30.1 gateway, .63.102 DNS and HTTP 200. Update Pi-hole's two existing A records to the new IPs. From the controller check `getent ahostsv4 huge.lab minotaur.lab` (or query each separately) and open a fresh SSH session to each by name.
    ```bash
-   sudo curl --cacert /var/lib/rancher/k3s/agent/server-ca.crt --max-time 5 -sS -o /dev/null -w '%{http_code}\n' https://192.168.63.69:6443/cacerts
+   sudo curl --cacert /var/lib/rancher/k3s/agent/server-ca.crt --max-time 5 -sS -o /dev/null -w '%{http_code}\n' https://kube-vip.lab:6443/cacerts
    sudo systemctl is-active k3s-agent
    ip -d link show flannel.1
    ```
@@ -90,4 +95,4 @@ Both guests use **/etc/netplan/90-ansible.yaml**. Neither VM showed a Cloud-Init
 
 ## Rollback
 
-If either VM lacks its lease, the API/overlay fails, or Longhorn cannot restore data health within your maintenance window, stop the rollout. If writers have resumed, quiesce them and detach again first. Via each VM console restore `/root/worker-vlan30/network.before` to `/etc/netplan/90-ansible.yaml` with mode 600. Cleanly stop both through HA, clear both net0 VLAN tags, and restart. Verify old IPs (.63.23 and .63.25), default .63.1, DNS and TLS to .63.69. Keep the verified working K3S_URL VIP on rollback; the saved earlier .63.22 endpoint refused connections. Restore the old Pi-hole A records, old inventory addresses, and run the exporter role after DNS converges. The name-based monitoring files work on either VLAN. Repeat node/IP, overlay, storage and application checks, uncordon as appropriate, and resume GitOps. Remove only this wave's routes/NAT/rules after rollback if unused. Do not delete nodes, PVCs or Longhorn replica directories to fix a network timeout.
+If either VM lacks its lease, the API/overlay fails, or Longhorn cannot restore data health within your maintenance window, stop the rollout. If writers have resumed, quiesce them and detach again first. Via each VM console restore `/root/worker-vlan30/network.before` to `/etc/netplan/90-ansible.yaml` with mode 600. Cleanly stop both through HA, clear both net0 VLAN tags, and restart. Verify old IPs (.63.23 and .63.25), default .63.1, DNS and HTTP 200 at `https://kube-vip.lab:6443/cacerts` using the worker CA as above. Keep `K3S_URL=https://kube-vip.lab:6443` on rollback. The previous Valkyrie bootstrap endpoint refused connections. Restore the old Pi-hole A records, old inventory addresses, and run the exporter role after DNS converges. The name-based monitoring files work on either VLAN. Repeat node/IP, overlay, storage and application checks, uncordon as appropriate, and resume GitOps. Remove only this wave's routes/NAT/rules after rollback if unused. Do not delete nodes, PVCs or Longhorn replica directories to fix a network timeout.

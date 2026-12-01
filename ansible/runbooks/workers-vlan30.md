@@ -1,5 +1,6 @@
 # Huge and Minotaur in one VLAN 30 maintenance window
 
+For a single outage covering every remaining VM, use [the fleet cutover](fleet-vlan30.md).
 **Impact:** applications using worker storage will be offline. Six healthy Longhorn volumes had one running replica on each worker at inspection. Five volumes were attached on Huge and one on Minotaur. Both instance-manager disruption budgets reported zero allowed disruptions. Keep the K3s API and both Proxmox consoles available throughout. Both workers can move together after the applications have stopped and all volumes are detached.
 
 | VM / owner | NIC / MAC | Old IP | Proposed Blip reservation | Pi-hole machine name |

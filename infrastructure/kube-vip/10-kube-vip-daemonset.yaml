@@ -62,7 +62,7 @@ spec:
         - name: vip_retryperiod
           value: "2"
         - name: address
-          value: 192.168.63.69
+          value: 192.168.30.69
         - name: prometheus_server
           value: :2112
         - name: lb_enable

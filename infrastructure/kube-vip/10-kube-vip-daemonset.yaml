@@ -44,7 +44,7 @@ spec:
         - name: vip_subnet
           value: "32"
         - name: dns_mode
-          value: first
+          value: "ipv4"
         - name: dhcp_mode
           value: ipv4
         - name: cp_enable
@@ -62,7 +62,7 @@ spec:
         - name: vip_retryperiod
           value: "2"
         - name: address
-          value: 192.168.63.69
+          value: "kube-vip.lab"
         - name: prometheus_server
           value: :2112
         - name: lb_enable

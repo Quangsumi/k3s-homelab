@@ -1,0 +1,38 @@
+# One outage for the remaining seven VMs
+
+Run this from the admin laptop with both Proxmox consoles open. Moving Valkyrie disconnects sessions hosted there. Leave Blip, both hypervisors, Pi Wi-Fi and the Tailscale recovery router online. Tantrum already uses VLAN 30. The worker-only runbook is an alternative for a split cluster and is unnecessary here.
+
+## Prepare once
+
+1. On Blip open Services → Dnsmasq DNS & DHCP → Hosts and import [fleet-dhcp.csv](fleet-dhcp.csv). Check for existing conflicting reservations before applying. All seven share gateway 192.168.30.1 and DNS 192.168.63.102. Hold 192.168.30.69 exclusively for kube-vip. Deploy the monitoring and Pi hostname changes while Pi-hole still answers with the old IPs. Save this repository revision on the admin laptop, including the kube-vip manifest. Hold the VIP GitOps change until the outage.
+2. For the transition, group the seven reservations, Tantrum and the VIP into one Blip host alias. Allow IPv4 from the admin laptop to that alias on ADMIN. On WAN allow the old-LAN Pi and both hypervisors to reach that alias for their client services (a temporary any-protocol rule scoped to these hosts covers NFSv3 RPC too). On SERVER permit the alias to the Pi for DNS and enabled identity/dashboard dependencies. Keep existing public HTTPS and allow time sync to the actual time source. On old-LAN initiators using the ISP gateway, install one persistent route for 192.168.30.0/24 via Blip's verified stable WAN address (last observed 192.168.63.108). On PVE, use its VLAN 40 path via 192.168.40.1 instead if that is the intended management route and permit that source on ADMIN. Check with ip route get 192.168.30.110. For WAN rules handling same-LAN sources verify symmetric replies and disable WAN reply-to on those rules if it forces replies to the ISP. Confirm Pi/NAS export ACLs allow the observed client sources. Update the Tailscale subnet advertisement/approval only if that is a required access path.
+3. Record VM network configs, guest Netplan files, DNS and service start settings. Stop application writers, suspend GitOps reconciliation for scaled-down workloads and scheduled jobs, detach the six Longhorn volumes cleanly, take final data backups, then run on Tombstone:
+   ```sh
+   sudo k3s etcd-snapshot save --name pre-fleet
+   sudo k3s etcd-snapshot list
+   ```
+   Copy the actual snapshot and original /var/lib/rancher/k3s/server/token securely outside the fleet. Verify readable recovery copies of Longhorn data, PostgreSQL and NAS data outside the disks being moved. Tombstone's mounts referenced 192.168.63.113 but Hydra was live at 192.168.63.110. Verify a fresh backup at the destination, then correct persistent NFS sources to hydra.lab and verify remount. An etcd snapshot alone cannot restore application data.
+
+## Change the network once
+
+4. From consoles, stop and temporarily disable k3s on all three servers and k3s-agent on both workers. Set both workers' existing K3S_URL to https://kube-vip.lab:6443, retaining tokens. Inspect the K3s unit/config/env locally on each server for old server, node-ip, advertise-address, bind-address or etcd settings. Preserve cluster secrets, flags, node names, disks and ens18. Ensure TLS SAN includes kube-vip.lab. Remove obsolete old-IP pins or set the new assigned addresses where an explicit bind is required. Tombstone will bootstrap locally. Whyachi and Biteforce will join through kube-vip.lab. Edit the source actually used by systemd, including CLI flags if present.
+5. Use the existing guest network owner below. For Netplan, back up files outside /etc/netplan, edit the existing ens18 definition to dhcp4: true and remove its old static IPv4 address, default route and old static resolver. Keep MAC matching, interface naming and IPv6. Check the merged result with sudo netplan get and sudo netplan generate. Stage only, then shut the VMs down cleanly. Coordinate requested stopped state for any Proxmox HA-managed guest. In Proxmox → each VM → Hardware → net0, keep bridge vmbr0 and its MAC and set VLAN Tag 30. Boot Hydra and Valkyrie first, then all five K3s VMs.
+
+   | VM | Owner | New address |
+   |---|---|---|
+   | 108 Hydra | OMV interface already on DHCP | 192.168.30.110 |
+   | 109 Valkyrie | guest 00-installer-config.yaml | 192.168.30.22 |
+   | 100 Tombstone | guest Netplan, check both 00-installer-config.yaml and 50-cloud-init.yaml for overlapping values and preserve changes at their source | 192.168.30.20 |
+   | 101 Whyachi | guest 00-installer-config.yaml | 192.168.30.21 |
+   | 111 Biteforce | Proxmox Cloud-Init → IP Config (net0) → IPv4 DHCP → regenerate | 192.168.30.67 |
+   | 104 Huge and 106 Minotaur | guest 90-ansible.yaml | 192.168.30.23 and .25 |
+
+6. Check each address in Blip's leases and confirm the default route in the guest. Update the seven existing machine A records in Pi-hole from the CSV; change kube-vip.lab to 192.168.30.69. Clients keep their service names. Confirm all names resolve from the laptop and cluster hosts. Check PVE storage with pvesm status on both hosts, NFS mounts and a PostgreSQL client connection. If an enabled service binds explicitly to its old local IP, update its listen address and restart it.
+
+## Bring the same cluster back
+
+7. Use the [K3s embedded-etcd restore procedure](https://docs.k3s.io/cli/etcd-snapshot#snapshot-restore-steps) to rebuild membership at the new addresses. On Tombstone, all server services stopped, run sudo k3s server --cluster-reset --cluster-reset-restore-path=/absolute/path/to/the-final-snapshot with the original server token available at its configured location and the same effective config/data directory as its normal service. Include any required service-only flags/environment. If S3 snapshot storage is configured, use --etcd-s3=false for the local copy. Wait for the membership-reset completion message. Start normally with sudo systemctl enable --now k3s. Never persist cluster-reset in the unit.
+8. From Tombstone using its local admin kubeconfig, apply the reviewed infrastructure/kube-vip/10-kube-vip-daemonset.yaml. Verify the new VIP answers from a peer using curl --cacert /var/lib/rancher/k3s/agent/server-ca.crt https://kube-vip.lab:6443/cacerts (expect HTTP 200 with -f). On Whyachi and Biteforce, with k3s stopped, move each old server/db directory aside to a fresh backup path outside the active data directory. Keep the original tokens and certificates. Set their join endpoint to https://kube-vip.lab:6443 and run sudo systemctl enable --now k3s. Start both workers with sudo systemctl enable --now k3s-agent. Confirm the three-member etcd cluster has a leader and three healthy endpoints using etcdctl with the cluster's etcd client credentials. If VIP bootstrap stalls, use Tombstone's local API to inspect kube-vip pods, logs, ens18 and the lease before starting peers.
+9. Run sudo k3s kubectl get nodes -o wide. Expect five Ready nodes with the table's addresses. Re-enable the workloads, GitOps and schedules. Confirm all six Longhorn volumes healthy, exercise a cross-node pod connection and cluster DNS, write/read application data, confirm fresh Tantrum metrics and logs, test Pi login/dashboard and run a backup to Hydra. Verify after service restarts. Remove obsolete worker-only transition rules and routes after checking remaining clients. Narrow temporary firewall access to the observed service ports.
+
+**Rollback before reopening writes:** restore the saved NIC tags, network settings, DNS, VIP and cluster membership together using the same quiesced recovery point. Start NAS/database before their clients. If production writes have resumed, preserve them before rolling back any data or etcd state.

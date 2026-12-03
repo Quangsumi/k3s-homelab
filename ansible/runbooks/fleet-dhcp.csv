@@ -1,0 +1,8 @@
+hostname,domain,ip_address,hw_address,description
+tombstone,,192.168.30.20,BC:24:11:BD:1F:6A,VLAN 30 - tombstone
+whyachi,,192.168.30.21,BC:24:11:B1:B8:F4,VLAN 30 - whyachi
+biteforce,,192.168.30.67,BC:24:11:B1:24:5E,VLAN 30 - biteforce
+huge,,192.168.30.23,BC:24:11:7A:DF:A6,VLAN 30 - huge
+minotaur,,192.168.30.25,BC:24:11:47:55:7A,VLAN 30 - minotaur
+hydra,,192.168.30.110,BC:24:11:05:E6:58,VLAN 30 - hydra
+valkyrie,,192.168.30.22,BC:24:11:72:7C:A8,VLAN 30 - valkyrie

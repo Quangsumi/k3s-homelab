@@ -7,7 +7,7 @@ spec:
   valuesContent: |
     service:
       spec:
-        type: ClusterIP # override default (LB), LB is now using Tailscale. TailScale LB -> Traefik -> app pods
+        type: ClusterIP # Separate LAN and Tailscale Services select these pods.
     
     deployment:
       replicas: 3       # HA with traefik-ingress-proxies

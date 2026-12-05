@@ -3,4 +3,11 @@ kind: L2Advertisement
 metadata:
   name: l2-advertisement
   namespace: metallb-system
-spec: {} # Advertise all configured pools, including traefik-lan.
+spec: {} # Leaving empty, metalb will advertise all configured pools
+# ipAddressPools:
+  #   - default-pool
+  # nodeSelectors:
+  #   - matchLabels:
+  #       kubernetes.io/hostname: rpivn
+  # interfaces:
+  #   - wlp2s0

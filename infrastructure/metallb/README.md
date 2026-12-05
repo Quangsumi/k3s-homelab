@@ -1,59 +1,26 @@
-# Traefik on SERVER VLAN 30
+# LAN ingress for the K3s cluster
 
-The **traefik-lan** Service shares Traefik pods with **traefik-tailscale-ha**.
-MetalLB answers ARP for 192.168.30.210 on VLAN 30. Blip already routes that
-connected subnet. Clients on VLAN 30 connect directly. Other VLANs enter
-through Blip. All Traefik routes on the web and websecure entrypoints can be
-requested by hostname, including management UIs. Application authentication
-still applies. DNS records alone cannot restrict which hostnames a client sends.
+LAN clients reach Traefik at **192.168.30.210** on the K3s network (VLAN 30). A second Kubernetes Service exposes the same Traefik pods through Tailscale. Both paths use the same application hostnames, TLS certificates and ingress routes.
 
-## Before syncing
-
-1. Confirm 192.168.30.210 is free in IPAM, Blip leases, reservations, VIPs and
-   static assignments. Exclude it from dynamic DHCP. Check for ARP replies
-   from VLAN 30 before allocation. Leave gateway and DHCP services on Blip.
-2. Verify the eligible MetalLB speaker nodes have layer-2 access to VLAN 30
-   through the Proxmox bridge. Check controller/speakers and existing allocations
-   with the commands below. Keep the existing default-pool for legacy consumers.
-   Check K3s ServiceLB is disabled on every server and no other controller claims
-   unclassified LoadBalancer Services. The repo's MetalLB chart uses its default
-   class handling. Tailscale watches its own class.
-3. On each intended routed source interface on Blip, allow the approved sources
-   to 192.168.30.210 TCP 443 and TCP 80 if HTTP redirect or HTTP-01 is needed.
-   With subnet-router SNAT, use CT 103's transit address as source on its VLAN.
-   A WAN port forward, Blip virtual IP, BGP session or route via CT 103 is
-   unnecessary for this connected LAN address.
-
-```sh
-kubectl get svc -A -o wide
-kubectl -n metallb-system get deploy,ds,pods,ipaddresspools,l2advertisements
-kubectl -n kube-system get ds | grep svclb
+```text
+LAN client → Unbound (192.168.40.1) → application A record 192.168.30.210
+LAN client → Blip if crossing VLANs → VLAN 30 → MetalLB-announced service IP
+                                              → Traefik → application Service
+Tailnet client → Tailscale proxy Service       → Traefik → application Service
 ```
 
-## Rollout and verification
+## Address ownership
 
-After merge, sync the existing MetalLB Application first, then the Traefik
-configuration. Verify the LAN Service has external IP 192.168.30.210 and
-ready backend addresses. Inspect Service events if allocation is pending.
+The traefik-lan pool contains one /32, disables automatic assignment and selects the labeled kube-system/traefik-lan Service. An elected MetalLB speaker answers ARP on VLAN 30 for the Service address. The speaker can change as nodes come and go. Keep this address excluded from dynamic DHCP and other static assignments. Blip owns the routed subnet, while kube-vip.lab on 192.168.30.69 serves the Kubernetes API.
 
-```sh
-kubectl -n kube-system get svc traefik-lan traefik-tailscale-ha -o wide
-kubectl -n kube-system describe svc traefik-lan
-kubectl -n kube-system get endpointslice -l kubernetes.io/service-name=traefik-lan -o wide
-curl --resolve kanboard.lab:443:192.168.30.210 -I https://kanboard.lab/
-```
+The shared L2Advertisement covers every configured pool. The separate default-pool still covers a legacy 192.168.63.x range. New general-purpose LoadBalancer Services can receive legacy addresses while that pool permits automatic assignment.
 
-Run the curl test on an allowed LAN client with the homelab CA trusted.
-An expected sign-in redirect or application response verifies hostname routing
-and TLS. Repeat over a hotspot with Tailscale connected. Verify the old proxy
-independently by repeating the test against its existing tailnet IP.
+## Names and access
 
-For normal browsing, point the selected application A record in the LAN Pi-hole
-view at 192.168.30.210. Preserve the proxy DNS answer in any view that should
-use the original path. Change one app first, check its A and AAAA answers, and
-complete sign-in including the auth.lab redirect. Keep Pi-hosted names pointed
-at the Pi. Ingress status continues to publish the tailnet Service.
+Create Unbound records for the application names served by this ingress. Check both A and AAAA answers from the consuming VLAN. Preserve separate answers for tailnet clients where required. Identity, DNS and other services hosted outside Traefik keep records for their own endpoints. Traefik continues publishing the tailnet Service in ingress status.
 
-To roll back, restore the previous DNS answers and allow their TTL to expire.
-Remove the LAN Service from its owning manifests and sync with deletion, then
-remove the dedicated pool. Verify the original proxy path again.
+Blip controls which routed clients may reach the LAN Service on TCP 443 and, where required for redirects or HTTP-01, TCP 80. VLAN 30 clients reach it directly. A permitted client can request any hostname routed on the shared web or websecure entrypoint, including administrative applications. Enforce application authorization or use a separate restricted ingress for routes requiring a different audience.
+
+## Following a request
+
+Check the client's DNS answer, then the gateway policy and VLAN 30 ARP path, then the external IP on kube-system/traefik-lan and its ready EndpointSlices. A request using the application hostname and a trusted CA tests TLS and route selection. A successful sign-in also exercises the client's route to the OIDC issuer.

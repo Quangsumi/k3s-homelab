@@ -8,5 +8,5 @@ data:
     lab:53 {
         errors
         cache 30
-        forward . 192.168.63.102
+        forward . 192.168.40.1
     }

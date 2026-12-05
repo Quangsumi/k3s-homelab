@@ -1,6 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - 00-ipaddresspool.yaml
+  #- 00-ipaddresspool.yaml
   - 05-traefik-lan-pool.yaml
   - 10-l2advertisement.yaml

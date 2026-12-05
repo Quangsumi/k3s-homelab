@@ -33,12 +33,12 @@ flowchart LR
 | Multiple recognized exporter services | Fail; operator chooses which service to keep |
 | Already installed by this job | Keep package present, enforce its own listener drop-in, restart only on config changes |
 
-Default inventory selection is **ten machines**: Valkyrie, Tantrum, Hydra, Endgame,
-Deep Six, Tombstone, Whyachi, Biteforce, Huge and Minotaur. Hydra/OMV uses
-its existing root account; its networking/storage configuration is not changed.
-`proxmox_hosts` is included explicitly; existing Proxmox SSH accounts are reused.
-The Pi is outside these groups and is not selected. Node Exporter measures the
-physical Proxmox OS, not VM inventory/Proxmox API state; an API exporter is a separate future component.
+Default inventory selection includes eleven machines. The ten existing targets
+are the five K3s nodes, Valkyrie, Tantrum, Hydra, Endgame and Deep Six. Fusion is
+also selectable through the `shared_services` group in `linux_vms`. Adding
+Fusion to inventory does not register a Prometheus scrape target or deploy it.
+The Pi is outside this play's groups. The role verifies that the inventory
+address is actually assigned before changing the systemd listener.
 New installs require Debian-family Linux and systemd. Other systems can reuse
 an already healthy systemd exporter. Distro package version is used, not an unverified
 download of the latest upstream binary.
@@ -85,8 +85,10 @@ existing systemd exporter configuration is not taken over. If it is loopback-onl
 uses another port, correct its own settings or select the right port; this job
 fails verification rather than silently installing a duplicate.
 
-No firewall rules are changed. Allow the monitoring VM to reach this private
-TCP port according to your firewall policy. The endpoint is HTTP and contains
+Tantrum needs TCP 9100 to the selected hosts. Add an explicit routed VLAN 50
+pass for Tantrum to each Proxmox management address on VLAN 40. Fluent Bit
+self-metrics use TCP 2021 and host log pushes run in the opposite direction.
+Firewall rules are managed on Blip. The endpoint is HTTP and contains
 host details; it has no authentication added by this job.
 
 ## After running

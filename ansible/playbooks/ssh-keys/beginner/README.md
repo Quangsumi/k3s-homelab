@@ -19,7 +19,7 @@ ansible-playbook -i playbooks/ssh-keys/beginner/hosts.yml playbooks/ssh-keys/beg
 Test from WSL with the matching private key selected:
 
 ```bash
-ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no valkyrie@192.168.63.22
+ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no valkyrie@192.168.60.22
 ```
 
 A successful login confirms the key works. Repeating the playbook should report `ok`.

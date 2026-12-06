@@ -150,10 +150,10 @@ spec:
         - name: gateway-ca
           configMap:
             # Created in monitoring by trust-manager, from the central pki source.
-            name: tantrum-caddy-trust-bundle
+            name: homelab-service-trust
             items:
-              - key: tantrum-caddy.crt
-                path: tantrum-caddy.crt
+              - key: ca-bundle.pem
+                path: ca-bundle.pem
 
         # NODE → PROFILE. Change key to light.conf, buffered.conf or busy.conf.
         # path must match the Kubernetes node name plus .conf. There is no fallback.

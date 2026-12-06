@@ -86,12 +86,12 @@ spec:
             name: otel-gateway-app-auth
             key: token
 
-    # ConfigMap key tantrum-caddy.crt becomes this file inside each Traefik pod:
-    # /etc/traefik/tantrum-caddy-trust/tantrum-caddy.crt
+    # ConfigMap key ca-bundle.pem becomes this file inside each Traefik pod:
+    # /etc/traefik/homelab-service-trust/ca-bundle.pem
     volumes:
-      - name: tantrum-caddy-trust-bundle
+      - name: homelab-service-trust
         type: configMap
-        mountPath: /etc/traefik/tantrum-caddy-trust
+        mountPath: /etc/traefik/homelab-service-trust
 
     tracing:
       serviceName: traefik
@@ -113,7 +113,7 @@ spec:
             # Example header sent: Authorization: Bearer <actual app token>
             Authorization: "Bearer $(OTEL_GATEWAY_APP_TOKEN)"
           tls:
-            ca: /etc/traefik/tantrum-caddy-trust/tantrum-caddy.crt
+            ca: /etc/traefik/homelab-service-trust/ca-bundle.pem
         grpc:
           enabled: false
     

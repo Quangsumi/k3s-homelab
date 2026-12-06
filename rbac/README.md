@@ -11,20 +11,20 @@ uses three separate trust operations:
 
 ```text
 1. Laptop OIDC plugin --HTTPS--> Caddy --HTTP(S)--> Keycloak
-   Trust: C:\Users\<user>\.kube\rpivn-caddy.crt
+   Trust: C:\Users\<user>\.kube\homelab-root-v2.crt
 
 2. Laptop kubectl --HTTPS + bearer token--> K3s API server
    Trust: K3s API CA from kubeconfig "- cluster: certificate-authority-data:< xxx > "
 
 3. K3s API server --HTTPS--> Caddy --HTTP(S)--> Keycloak discovery and JWKS
-   Trust: /etc/rancher/k3s/certs/rpivn-caddy.crt
+   Trust: Homelab Root CA v2 in /etc/rancher/k3s/authentication.yaml
 ```
 
 The complete request flow is:
 
 1. The `kubectl oidc-login` plugin connects to `https://auth.lab` through
    Caddy. The plugin validates Caddy's TLS certificate using the
-   `rpivn-caddy.crt` file on the laptop.
+   `homelab-root-v2.crt` file on the laptop.
 2. The browser completes the login with Keycloak. The browser must trust the
    same CA through the Windows or browser trust store.
 3. Keycloak returns an ID token signed with the realm's signing key.
@@ -33,7 +33,7 @@ The complete request flow is:
 5. `kubectl` sends the ID token to the API server as a bearer token.
 6. Each K3s API server retrieves Keycloak's discovery document and public JWT
    signing keys through Caddy. It validates that HTTPS connection with its
-   local copy of `rpivn-caddy.crt`.
+   Homelab Root CA v2 in the active authentication configuration.
 7. The API server verifies the token signature, issuer, audience, expiration,
    username claim, and group claims.
 8. Kubernetes RBAC evaluates the resulting `oidc:<username>` and
@@ -41,47 +41,43 @@ The complete request flow is:
 
 ### OIDC configuration on K3s servers
 
-Every node running `k3s server` and therefore `kube-apiserver` has:
+Use the [Ansible certificate playbook](../ansible/playbooks/certificates/README.md)
+to render `/etc/rancher/k3s/authentication.yaml` on each K3s server.
 
 ```yaml
 kube-apiserver-arg:
-  - "oidc-issuer-url=https://auth.lab/realms/homelab"
-  - "oidc-client-id=k3s-client"
-  - "oidc-username-claim=preferred_username"
-  - "oidc-username-prefix=oidc:"
-  - "oidc-groups-claim=groups"
-  - "oidc-groups-prefix=oidc:"
-  - "oidc-ca-file=/etc/rancher/k3s/certs/rpivn-caddy.crt"
+  - "authentication-config=/etc/rancher/k3s/authentication.yaml"
 ```
 
-K3s agent-only nodes do not run `kube-apiserver` and do not need these
-arguments.
+When switching to this file, remove the legacy `oidc-*` API server arguments
+before restarting K3s. For a server that still uses the legacy arguments,
+point `oidc-ca-file` to `/etc/rancher/k3s/certs/homelab-root-v2.crt`.
 
 The laptop OIDC exec configuration must use the same issuer and client ID:
 
 ```text
 --oidc-issuer-url=https://auth.lab/realms/homelab
---oidc-client-id=kubernetes
---certificate-authority=C:\Users\<user>\.kube\rpivn-caddy.crt
+--oidc-client-id=kubelogin-standard-flow
+--certificate-authority=C:\Users\<user>\.kube\homelab-root-v2.crt
 ```
 
 ### Certificate meanings
 
 | Certificate or key | Stored or presented by | Purpose |
 | --- | --- | --- |
-| `rpivn-caddy.crt` | Laptop and every K3s server | Public CA certificate used to trust the TLS certificate Caddy presents for `auth.lab` |
-| Caddy `auth.lab` leaf certificate | Caddy only | Proves that the HTTPS endpoint is `auth.lab`; it is signed by the CA represented by `rpivn-caddy.crt` |
+| `homelab-root-v2.crt` | Laptop and every K3s server | Public CA certificate used to trust the TLS certificate Caddy presents for `auth.lab` |
+| Caddy `auth.lab` leaf certificate | Caddy only | Proves that the HTTPS endpoint is `auth.lab`; its issuing intermediate chains to `homelab-root-v2.crt` |
 | K3s API CA | Laptop kubeconfig as `certificate-authority-data` or `certificate-authority` | Allows `kubectl` to verify the K3s API server's TLS certificate |
 | Keycloak realm signing key | Private key in Keycloak; public key exposed through JWKS | Signs and verifies OIDC ID tokens; it is separate from the Caddy TLS certificate |
 
-The laptop and K3s server copies of `rpivn-caddy.crt` should normally be the
+The laptop and K3s server copies of `homelab-root-v2.crt` should normally be the
 same public CA certificate. They can be verified by comparing SHA-256
 fingerprints. Never distribute Caddy's CA private key, Caddy's leaf private key,
 or Keycloak's realm signing private key.
 
 The Caddy-to-Keycloak backend connection is a separate connection. If Caddy
 uses HTTPS to reach Keycloak, that backend TLS trust is configured in Caddy and
-does not use the laptop or K3s `rpivn-caddy.crt` references described above.
+does not use the laptop or K3s `homelab-root-v2.crt` references described above.
 
 ## Layout
 

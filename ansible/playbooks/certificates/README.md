@@ -1,54 +1,38 @@
-# Copy public trust certificates
+# Distribute public certificate trust
 
-Uses the existing host inventory. File mappings are in [main.yml](main.yml); certificate contents and reload commands are in [pki/README.md](../../../pki/README.md).
+This playbook reads the public roots in [`pki/`](../../../pki/README.md).
+It publishes Homelab Root CA v2 for K3s OIDC, Proxmox host trust, monitoring
+clients, and the Pi. It also keeps the Pi's native K3s and Proxmox API trust
+files current. The Pi dashboard's lab bundle contains v1 and v2 for legacy
+upstream compatibility.
 
-## Preview
+## Preview and apply
 
-WSL/Linux, from `ansible/`:
+Run from `ansible/` with your authorized inventory credentials.
 
-```bash
-source ~/.venvs/homelab-ansible/bin/activate
-export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+```sh
 ansible-playbook playbooks/certificates/main.yml --syntax-check
-ansible-playbook playbooks/certificates/main.yml --limit rpivn --list-hosts
-ansible-playbook playbooks/certificates/main.yml --limit rpivn --check --diff
+ansible-playbook playbooks/certificates/main.yml --limit pki_consumers --list-hosts
+ansible-playbook playbooks/certificates/main.yml --limit pki_consumers --check --diff
+ansible-playbook playbooks/certificates/main.yml --limit pki_consumers --diff
 ```
 
-Expected: one host and four Pi file destinations. Existing directories and SSH access are required.
+Use a host or group in `--limit` to restrict the run to reachable targets.
+The playbook refreshes Proxmox system trust and restarts configured host
+Fluent Bit agents when their CA file changes. Certificate distribution needs
+no Fluent Bit bearer token.
 
-## Copy
+## Verify consumers
 
-After reviewing the preview:
-
-```bash
-ansible-playbook playbooks/certificates/main.yml --limit rpivn --diff
-```
-
-For a control plane, preview and copy separately:
-
-```bash
-ansible-playbook playbooks/certificates/main.yml --limit tombstone --check --diff --ask-become-pass
-ansible-playbook playbooks/certificates/main.yml --limit tombstone --diff --ask-become-pass
-```
-
-Replace `tombstone` with `whyachi` or `biteforce`; omit the password prompt where sudo is passwordless. Existing vault options also work.
-
-Exactly one host is required. Changed file contents are backed up; no services restart and no Kubernetes resources change. Test the affected connection after any needed manual reload.
-
-## Tantrum monitoring
-
-Ansible combines the Homelab application roots and Rpivn Caddy root from
-`pki/` into `shared/trust/outbound-ca-bundle.pem` in the existing
-`/home/tantrum/tantrum-monitoring` checkout. Containers use it to verify
-outbound HTTPS. Browsers and agents verify Tantrum HTTPS using Tantrum's Caddy
-root.
-
-From `ansible/`, preview the update and then publish the bundle:
-
-```bash
-ansible-playbook playbooks/certificates/main.yml --limit tantrum --check --diff --ask-become-pass
-ansible-playbook playbooks/certificates/main.yml --limit tantrum --diff --ask-become-pass
-```
-
-Omit `--ask-become-pass` if sudo is passwordless. Recreate any consuming
-containers that need to reload the CA file after an update.
+- **K3s servers.** If `--authentication-config` points to
+  `/etc/rancher/k3s/authentication.yaml`, verify its automatic reload and
+  complete a fresh OIDC login. Servers still using `--oidc-ca-file` need
+  their argument updated to `/etc/rancher/k3s/certs/homelab-root-v2.crt` and
+  a K3s restart. See [K3s OIDC configuration](../../../rbac/README.md#oidc-configuration-on-k3s-servers).
+- **Proxmox.** Test a fresh login against the Keycloak realm.
+- **Tantrum.** Recreate consumers that bind-mount
+  `shared/trust/outbound-ca-bundle.pem` as a single file, then verify Keycloak
+  discovery. Check new host logs at the telemetry gateway after Fluent Bit restarts.
+- **Valkyrie and Rpivn.** Reload consumers that cache the CA file, then test
+  Arcane and the dashboard upstreams. The deployed `tantrum-caddy.pem`
+  filename is kept for clients that refer to it. Its contents use v2.

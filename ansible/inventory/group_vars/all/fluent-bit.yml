@@ -14,7 +14,7 @@ fluent_bit_gateway_logs_uri: /host/v1/logs
 fluent_bit_monitoring_host: tantrum
 fluent_bit_monitoring_ssh_user: tantrum
 fluent_bit_monitoring_directory: /home/tantrum/tantrum-monitoring
-fluent_bit_ca_source: "{{ inventory_dir }}/../../pki/public/tantrum-caddy.crt"
+fluent_bit_ca_source: "{{ inventory_dir }}/../../pki/public/homelab-root-v2.crt"
 # Supply otel_gateway_host_bearer_token in the encrypted logging vars file.
 # Use the contents of Tantrum's otel-host-otlp-bearer-token, without "Bearer ".
 # Buffer sizes and profile overrides live in playbooks/fluent-bit/settings.yml.

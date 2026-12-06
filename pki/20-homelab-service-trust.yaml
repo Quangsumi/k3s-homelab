@@ -1,22 +1,22 @@
-# Tantrum Caddy trust for monitoring collectors and Traefik trace export.
+# Homelab Root CA v2 for clients that connect only to lab endpoints.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
   # Also the name of the ConfigMap created in each selected namespace.
-  name: tantrum-caddy-trust-bundle
+  name: homelab-service-trust
 spec:
   sources:
   - configMap:
-      name: tantrum-caddy-root-source
+      name: homelab-root-v2
       key: ca.crt
   target:
     configMap:
-      key: tantrum-caddy.crt
-    # Add namespace names here when other apps need this certificate.
+      key: ca-bundle.pem
     namespaceSelector:
       matchExpressions:
       - key: kubernetes.io/metadata.name
         operator: In
         values:
+        - external-secrets
         - monitoring
         - kube-system

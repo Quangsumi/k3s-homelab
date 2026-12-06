@@ -1,155 +1,64 @@
-# Public certificate reference
+# Homelab certificate trust
 
-Public certificates only. This is the central source for certificate files and
-Kubernetes distribution rules. Hosts use the [Ansible certificates job](../ansible/playbooks/certificates/README.md)
-or their app's playbook; Kubernetes uses the already installed trust-manager.
+The public certificates in [`public/`](public/) are the source for Kubernetes
+trust-manager and the [Ansible certificate playbook](../ansible/playbooks/certificates/README.md).
 
-## Kubernetes certificate flow
+| Certificate | Verifies |
+| --- | --- |
+| `homelab-root-v2.crt` | Infisical, Keycloak, the Caddy proxies, and lab ingress certificates issued through Infisical |
+| `homelab-root-v1.crt` | Legacy lab certificates, including the Coder workspace wildcard |
+| `k3s-server-ca.crt` | The native TLS endpoint at `kube-vip.lab:6443` |
+| `proxmox-cluster-ca.crt` and `endgame-selfsigned.crt` | Proxmox API endpoints. Ansible distributes their combined `bundles/proxmox-api-trust.pem`. |
 
-**One sync/apply of `infrastructure/cert-manager` includes `pki/`.** Kustomize
-builds the YAML first; applying it creates the sources and distribution rules.
-Then the running trust-manager creates the destination ConfigMaps.
+Caddy and Traefik serve leaf certificates and their issuing intermediates.
+Distribute the public roots to clients. The legacy `homelab-ca` ClusterIssuer
+still serves [the Coder workspace wildcard](../apps/coder/manifests/30-workspace-apps-ingress.yaml).
+Keep its signing Secret and v1 trust until that wildcard is replaced.
 
-```mermaid
-flowchart TD
-  A["infrastructure/cert-manager/kustomization.yaml"] -->|includes| B["pki/kustomization.yaml"]
-  B -->|"configMapGenerator + public/*.crt"| S["Source ConfigMaps<br/>namespace: cert-manager"]
-  B -->|"10-rpivn… / 20-tantrum…"| R["Bundle rules<br/>cluster-wide objects"]
-  S -->|"reads certificate data"| T["trust-manager"]
-  R -->|"reads destination rules"| T
-  T -->|"creates / updates copies"| D["Destination ConfigMaps<br/>selected namespaces only"]
-  D -->|"volume mount"| P["Application reads certificate file"]
+## Kubernetes distribution
+
+The [cert-manager base](../infrastructure/cert-manager/kustomization.yaml)
+publishes the two Homelab roots in `cert-manager`. trust-manager creates the
+following ConfigMaps with a `ca-bundle.pem` key.
+
+| Bundle and ConfigMap | Contents | Readers |
+| --- | --- | --- |
+| `homelab-service-trust` | Homelab v2 | ESO's Infisical store, Fluent Bit, Prometheus remote write, and Traefik trace export |
+| `homelab-outbound-trust` | Public default CAs and Homelab v2 | Workloads with custom outbound trust, including OIDC clients |
+| `coder-trust-bundle` | Public default CAs, Homelab v1 and v2 | Coder and Coder workspaces |
+
+The [Infisical ACME issuer](../infrastructure/cert-manager/infisical-acme/05-cluster-issuer.yaml)
+has its own inline `spec.acme.caBundle`. When the root changes, regenerate
+that value from the same v2 PEM.
+
+```sh
+base64 < pki/public/homelab-root-v2.crt | tr -d '\n'
 ```
 
-| Source ConfigMap in `cert-manager` | Bundle name = destination ConfigMap name | Destination namespaces | Data key in destination |
-| --- | --- | --- | --- |
-| `caddy-root-ca` (`ca.crt`) | `caddy-trust-bundle` | `argocd`, `external-secrets`, `postgres`, `monitoring`, `longhorn-system`, `litellm` | `ca-bundle.pem` |
-| `tantrum-caddy-root-source` (`ca.crt`) | `tantrum-caddy-trust-bundle` | `monitoring`, `kube-system` | `tantrum-caddy.crt` |
-| `homelab-application-roots` (`ca-bundle.pem`) + `caddy-root-ca` (`ca.crt`) + public Internet CAs | `coder-trust-bundle` | `coder`, `coder-workspaces` | `ca-bundle.pem` |
+The base64 value authenticates the ACME directory's HTTPS certificate.
+The separate [Ansible OIDC template](../ansible/playbooks/certificates/templates/authentication.yaml.j2)
+embeds the PEM for the K3s API server's connection to Keycloak.
 
-**Names:** `configMapGenerator.name` names the source; `Bundle.metadata.name`
-names the destination; `namespaceSelector` chooses its namespaces. Source
-ConfigMaps stay in `cert-manager`; trust-manager writes separate destination ConfigMaps.
-The Rpivn bundle also includes public Internet CAs; Tantrum's contains only its root.
+## Single-window cutover
 
-For Fluent Bit: `monitoring/tantrum-caddy-trust-bundle` → key `tantrum-caddy.crt`
-→ mounted file `/fluent-bit/gateway-ca/tantrum-caddy.crt` → `TLS.CA_File`.
+1. Confirm the new Caddy configs and local enrollment files are staged, including
+   Fusion's file-backed `infisical.lab` certificate. Keep the previous proxy
+   configs and an administrative K3s kubeconfig available for rollback.
+2. Start Fusion on v2, verify the Infisical API and ACME directory with the public
+   v2 PEM, then start Rpivn and Tantrum on v2. Keep the database and Infisical
+   backend available when bringing Fusion Caddy up.
+3. Sync the cert-manager application to publish the trust sources. Wait for the
+   new bundles, then sync ESO and the consuming applications. Confirm that
+   the Infisical store is ready and an ExternalSecret refresh succeeds before
+   relying on the GitOps-managed ACME issuer.
+4. Run the Ansible certificate playbook for the affected hosts. Confirm each K3s
+   server's active OIDC configuration uses the v2 root and verify a fresh login.
+   Recreate containers with single-file CA bind mounts and roll workloads that
+   cache trust at startup.
+5. Verify a fresh Infisical ACME order, Keycloak login, and fresh logs, metrics,
+   and traces arriving at Tantrum. Retire the old trust-manager Bundles and
+   ConfigMaps through GitOps after the replacement workloads are healthy.
 
-**Order:** publish PKI through cert-manager → wait for Bundle `Synced` → deploy/recreate
-the consuming pod. [Manual rollout steps](../apps/monitoring/fluent-bit/MIGRATION.md).
-
-## Files and consumers
-
-```text
-public/rpivn-caddy.crt
-  -> Pi rpivn-caddy.crt
-  -> control planes: /etc/rancher/k3s/certs/rpivn-caddy.crt (OIDC)
-  -> Kubernetes apps/ESO and ACME HTTPS trust
-
-public/homelab-root-v1.crt + public/homelab-root-v2.crt
-  -> bundles/application-trust.pem
-  -> Pi homelab-root-ca.pem -> Caddy and Keycloak
-
-public/k3s-server-ca.crt
-  -> Pi k3s-ca.pem -> Caddy verifies Kubernetes API
-
-public/proxmox-cluster-ca.crt + public/endgame-selfsigned.crt
-  -> bundles/proxmox-api-trust.pem
-  -> Pi proxmox-trust.pem -> Caddy verifies both Proxmox APIs
-
-public/tantrum-caddy.crt
-  -> VM/Proxmox Fluent Bit: /etc/fluent-bit/gateway-ca.pem
-  -> K3s Fluent Bit: /fluent-bit/gateway-ca/tantrum-caddy.crt
-  -> verifies the new otel.tantrum.lab HTTPS receiver on 192.168.63.66
-```
-
-Pi paths are under `/home/pi/Desktop/rpivn-app/ca/`. Browser trust uses the individual Caddy and Homelab roots. Retain Homelab v1 while old certificates still require it.
-
-`tantrum-caddy.crt` is a single public root, copied from
-`tantrum-monitoring/shared/trust/tantrum-caddy-root.crt` on Tantrum. It is separate
-from the older lab Caddy root. Its own distribution contains only this certificate,
-without public Internet CAs, and does not change the existing lab trust bundle.
-SHA-256: `12:3B:AD:1A:F1:D3:D2:F8:9E:82:78:41:CE:9B:B7:70:5F:EF:12:24:8D:BC:DB:00:F5:1F:40:D5:DB:8A:5E:D1`.
-
-Each distribution file names the Caddy machine it belongs to. The existing
-Rpivn objects keep their older names (`caddy-root-ca`, `caddy-trust-bundle`) so
-current applications keep finding them. New Tantrum objects use the
-`tantrum-caddy-` prefix. The public certificate filenames use the machine name too.
-
-The `namespaceSelector` in each distribution controls who receives it. To add a
-namespace, update that rule; do not include the whole PKI build in the app.
-Distributed ConfigMaps are updated by trust-manager. After a CA change, replace
-consuming processes that read trust only at startup; keep old and new roots
-together during an actual CA rotation until clients have moved.
-
-## Inspect and rebuild bundles
-
-WSL/Linux, repository root:
-
-```bash
-openssl x509 -in pki/public/rpivn-caddy.crt -noout -subject -issuer -dates -fingerprint -sha256
-
-cat pki/public/homelab-root-v1.crt pki/public/homelab-root-v2.crt > pki/bundles/application-trust.pem
-cat pki/public/proxmox-cluster-ca.crt pki/public/endgame-selfsigned.crt > pki/bundles/proxmox-api-trust.pem
-
-openssl crl2pkcs7 -nocrl -certfile pki/bundles/application-trust.pem | openssl pkcs7 -print_certs -noout
-openssl crl2pkcs7 -nocrl -certfile pki/bundles/proxmox-api-trust.pem | openssl pkcs7 -print_certs -noout
-```
-
-Each bundle should list two certificates. Verify a replacement certificate's fingerprint against its source before distributing it.
-
-## Kubernetes: only when Caddy's root changes
-
-`infrastructure/cert-manager` references this folder's Kustomization, which reads `public/rpivn-caddy.crt` directly to create `ConfigMap/caddy-root-ca`. No certificate copy is needed.
-
-The ACME issuer still requires an embedded base64 value. PowerShell, repository root:
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\pki\public\rpivn-caddy.crt).Path))
-```
-
-Paste the base64 output into `spec.acme.caBundle` in `infrastructure/cert-manager/infisical-acme/05-cluster-issuer.yaml`. It authenticates **infisical.lab HTTPS**, not issued website certificates. An unchanged certificate needs no update merely because its PEM formatting differs.
-
-```powershell
-kubectl diff -k .\infrastructure\cert-manager
-kubectl diff -k .\infrastructure\cert-manager\infisical-acme
-```
-
-Review all differences before your normal apply/GitOps rollout. trust-manager distributes `caddy-trust-bundle` ConfigMaps to the selected namespaces; applications keep their existing mounts and trust settings. Aspire is covered by the `monitoring` namespace.
-
-## Reload after a trust change
-
-On the Pi, validate Caddy first, then reload:
-
-```bash
-sudo docker exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force
-```
-
-Keycloak uses a single-file bind mount. Recreate it after replacing its bundle; this interrupts login:
-
-```bash
-cd /home/pi/Desktop/rpivn-app/keycloak
-sudo docker compose up -d --force-recreate keycloak
-```
-
-For Kubernetes applications, reload/restart the affected process if it caches trust, then test its actual connection. Control-plane restarts require a separate one-server-at-a-time procedure. Formatting-only changes need no restart.
-
-## Windows
-
-After verifying the root, install only if needed. PowerShell, repository root:
-
-```powershell
-Import-Certificate -FilePath .\pki\public\homelab-root-v2.crt -CertStoreLocation Cert:\CurrentUser\Root
-```
-
-Use `rpivn-caddy.crt` for Rpivn Caddy trust. This affects the current user's Windows store; check browser-specific stores separately.
-
-## Maintenance
-
-- Certificate/bundle contents: this folder.
-- Host addresses and users: `ansible/inventory/`.
-- Remote file paths: `ansible/playbooks/certificates/main.yml`.
-- Kubernetes distribution and namespaces: `pki/*-caddy-trust-bundle.yaml`.
-- Rotation order: distribute old+new trust -> reload/test -> change issuance -> retire old trust.
-- Rollback: restore the previous public file or Ansible backup, then reload its consumer.
+The old proxy roots are available in the previous Git revision for rollback.
+Restore the previous serving and trust configurations together if you revert
+the cutover.

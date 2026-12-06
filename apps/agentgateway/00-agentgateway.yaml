@@ -235,7 +235,7 @@ spec:
             name: agentgateway-config
         - name: trust
           configMap:
-            name: caddy-trust-bundle
+            name: homelab-outbound-trust
 ---
 apiVersion: v1
 kind: Service

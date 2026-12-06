@@ -96,7 +96,7 @@ uses Coder password authentication; Keycloak application SSO is not configured.
 
 ```bash
 # Use the lab roots for CLI HTTPS verification; do not disable verification.
-export SSL_CERT_FILE="$PWD/pki/bundles/application-trust.pem"
+export SSL_CERT_FILE="$PWD/pki/public/homelab-root-v2.crt"
 mkdir -p "$HOME/.local/bin"
 curl --cacert "$SSL_CERT_FILE" -fL https://coder.lab/bin/coder-linux-amd64 \
   -o "$HOME/.local/bin/coder"

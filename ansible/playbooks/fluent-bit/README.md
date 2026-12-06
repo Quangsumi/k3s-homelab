@@ -62,8 +62,8 @@ uses the monitoring application in Argo CD.
 - The logging Vault must contain `otel_gateway_host_bearer_token` set to the contents of
   Tantrum's `apps/otel-gateway/secrets/otel-host-otlp-bearer-token`, without `Bearer `.
   Do not reuse the old stack token or the new app/remote-write tokens.
-- Public CA: [tantrum-caddy.crt](../../../pki/public/tantrum-caddy.crt), copied from
-  the new proxy's root. This job copies it to `/etc/fluent-bit/gateway-ca.pem`.
+- Public CA: [Homelab Root CA v2](../../../pki/public/homelab-root-v2.crt).
+  This job copies it to `/etc/fluent-bit/gateway-ca.pem`.
 - Tokens stay out of Git. Agent configuration and backups containing tokens are root-only; template diffs are hidden.
 - Journald retention stays unchanged by default. Previously installed retention settings are not removed.
 

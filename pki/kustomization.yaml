@@ -3,24 +3,20 @@ kind: Kustomization
 
 # Publish certificate sources once. trust-manager handles namespace distribution.
 resources:
-  - 10-rpivn-caddy-trust-bundle.yaml
-  - 20-tantrum-caddy-trust-bundle.yaml
+  - 10-homelab-outbound-trust.yaml
+  - 20-homelab-service-trust.yaml
   - 30-coder-trust-bundle.yaml
 
 configMapGenerator:
-  - name: homelab-application-roots
+  - name: homelab-root-v2
     namespace: cert-manager
     files:
-      - ca-bundle.pem=bundles/application-trust.pem
-  # Rpivn Caddy: keep the existing object name for current readers.
-  - name: caddy-root-ca
+      - ca.crt=public/homelab-root-v2.crt
+  # Coder workspace TLS still uses the legacy wildcard issuer.
+  - name: homelab-root-v1
     namespace: cert-manager
     files:
-      - ca.crt=public/rpivn-caddy.crt
-  - name: tantrum-caddy-root-source
-    namespace: cert-manager
-    files:
-      - ca.crt=public/tantrum-caddy.crt
+      - ca.crt=public/homelab-root-v1.crt
 
 generatorOptions:
   # Distribution rules read these fixed source names.

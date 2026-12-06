@@ -60,7 +60,7 @@ Read [the explicit key examples](kustomization.yaml) and
 | Git `config/scrapes/kubernetes.yml` | ConfigMap `prometheus-agent-scrapes`: `kubernetes.yml` | `/etc/prometheus/scrapes/kubernetes.yml`; main config's `scrapes/*.yml` |
 | Infisical `/prometheus/REMOTE_WRITE_BEARER_TOKEN` | ExternalSecret → Secret `prometheus-agent-remote-write-token`: `token` | `/etc/prometheus/secrets/remote-write/token`; remote-write `credentials_file` |
 | Infisical `/prometheus/LITELLM_MASTER_KEY` | Existing ExternalSecret → Secret `litellm-prometheus-job-secret-infisical`: `LITELLM_MASTER_KEY` | `/etc/prometheus/secrets/litellm/LITELLM_MASTER_KEY`; LiteLLM `credentials_file` |
-| Git `pki/public/tantrum-caddy.crt` | PKI source → trust-manager → ConfigMap `tantrum-caddy-trust-bundle`: `tantrum-caddy.crt` | Renamed `/etc/prometheus/secrets/remote-write/ca.crt`; remote-write `ca_file` |
+| Git `pki/public/homelab-root-v2.crt` | PKI source → trust-manager → ConfigMap `homelab-service-trust`: `ca-bundle.pem` | Renamed `/etc/prometheus/secrets/remote-write/ca.crt`; remote-write `ca_file` |
 | ServiceAccount `prometheus-agent` | Kubernetes automatically supplies its API token + API CA | `/var/run/secrets/kubernetes.io/serviceaccount/token` and `ca.crt`; Kubernetes discovery/scrapes |
 
 ConfigMaps store non-secret file contents; Secrets store private values.
@@ -79,7 +79,7 @@ in Git. The WAL disk is separate: PVC `wal-prometheus-agent-0` mounts at `/prome
 | In | Private 9095 health/targets/Agent self-metrics; no public ingress or host port |
 
 `hostAliases` sets fixed hostname-to-IP mappings inside a pod, like Compose
-`extra_hosts`. Here, resolving `metrics-write.tantrum.lab` uses `192.168.63.66`
+`extra_hosts`. Here, resolving `metrics-write.tantrum.lab` uses `192.168.50.66`
 from `/etc/hosts` instead of asking DNS. This was added to avoid the old wildcard
 DNS route. The URL still uses the hostname for Caddy/HTTPS verification. Remove
 the override once cluster DNS returns the VM IP, or update it if Tantrum moves.

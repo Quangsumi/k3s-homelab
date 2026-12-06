@@ -1,19 +1,18 @@
 # From ansible/: ansible-playbook playbooks/certificates/main.yml --limit rpivn --check --diff
 # Distribute public trust files and render K3s OIDC configuration.
-- name: Distribute public trust to one selected host
+- name: Distribute public trust to selected hosts
   hosts: pki_consumers
   gather_facts: false
   vars:
     pki_dir: "{{ playbook_dir }}/../../../pki"
-    rpivn_caddy_ca_src: "{{ pki_dir }}/public/rpivn-caddy.crt"
+    homelab_service_ca_src: "{{ pki_dir }}/public/homelab-root-v2.crt"
 
   tasks:
-    - name: Require one explicitly selected host
+    - name: Require explicitly selected hosts
       ansible.builtin.assert:
         that:
           - ansible_limit | default('') | length > 0
-          - ansible_play_hosts_all | length == 1
-        fail_msg: Select one PKI consumer by inventory hostname with --limit.
+        fail_msg: Select PKI consumers by inventory hostname or group with --limit.
 
     # The Pi user owns this existing directory; keep the filenames consumers use.
     - name: Copy certs to rpivn
@@ -25,31 +24,41 @@
         mode: '0644'
         backup: true
       loop:
-        - { src: public/rpivn-caddy.crt, dest: rpivn-caddy.crt }
-        - { src: bundles/application-trust.pem, dest: homelab-root-ca.pem }
+        - { src: public/homelab-root-v2.crt, dest: homelab-root-v2.crt }
         - { src: public/k3s-server-ca.crt, dest: k3s-ca.pem }
         - { src: bundles/proxmox-api-trust.pem, dest: proxmox-trust.pem }
-        - { src: public/tantrum-caddy.crt, dest: tantrum-caddy.pem }
+        # Existing monitoring clients refer to this filename.
+        - { src: public/homelab-root-v2.crt, dest: tantrum-caddy.pem }
       when: inventory_hostname == 'rpivn'
 
-    - name: Copy certs to valkyrie
+    - name: Publish the lab bundle used by the Pi dashboard's upstream HTTPS
       ansible.builtin.copy:
-        src: "{{ pki_dir }}/{{ item.src }}"
-        dest: "/home/valkyrie/ca/{{ item.dest }}"
+        # Keep v1 compatibility for upstreams until the legacy issuer is retired.
+        content: |
+          {{ lookup('ansible.builtin.file', pki_dir ~ '/public/homelab-root-v1.crt') }}
+          {{ lookup('ansible.builtin.file', homelab_service_ca_src) }}
+        dest: /home/pi/Desktop/rpivn-app/ca/homelab-root-ca.pem
+        owner: pi
+        group: pi
+        mode: '0644'
+        backup: true
+      when: inventory_hostname == 'rpivn'
+
+    - name: Publish service trust for the Arcane agent on Valkyrie
+      ansible.builtin.copy:
+        src: "{{ homelab_service_ca_src }}"
+        dest: /home/valkyrie/ca/tantrum-caddy.pem
         owner: valkyrie
         group: valkyrie
         mode: '0644'
-        backup: false
-      loop:
-        # arcane-agent on valkyrie use this to communicate with arcane-server which is behind the Caddy on tantrum
-        - { src: public/tantrum-caddy.crt, dest: tantrum-caddy.pem }
+        backup: true
       when: inventory_hostname == 'valkyrie'
 
     # Tantrum containers mount the outbound bundle to verify Keycloak and lab services.
     - name: Publish the outbound CA bundle for Tantrum monitoring
       become: true
-      ansible.builtin.template:
-        src: tantrum-outbound-ca-bundle.pem.j2
+      ansible.builtin.copy:
+        src: "{{ homelab_service_ca_src }}"
         dest: /home/tantrum/tantrum-monitoring/shared/trust/outbound-ca-bundle.pem
         owner: root
         group: root
@@ -58,31 +67,41 @@
       when: inventory_hostname == 'tantrum'
 
     - name: Trust Keycloak's HTTPS issuer on Proxmox VE
+      become: "{{ ansible_user != 'root' }}"
       when: inventory_hostname in groups['proxmox_hosts']
       block:
         # Proxmox uses the host trust store when it contacts auth.lab.
-        - name: Install the public rpivn Caddy CA
+        - name: Install Homelab Root CA v2
           ansible.builtin.copy:
-            src: "{{ rpivn_caddy_ca_src }}"
-            dest: /usr/local/share/ca-certificates/rpivn-caddy.crt
+            src: "{{ homelab_service_ca_src }}"
+            dest: /usr/local/share/ca-certificates/homelab-root-v2.crt
             owner: root
             group: root
             mode: '0644'
+          notify: Refresh Proxmox system trust
 
-        - name: Refresh the system CA bundle
-          ansible.builtin.command: update-ca-certificates
-          register: proxmox_pki_refresh
-          changed_when: "'0 added, 0 removed' not in proxmox_pki_refresh.stdout"
+        - name: Remove the retired Pi Caddy root from the Proxmox trust store
+          ansible.builtin.file:
+            path: /usr/local/share/ca-certificates/rpivn-caddy.crt
+            state: absent
+          notify: Refresh Proxmox system trust
 
-    # Both destinations use the same public CA from the repository.
-    - name: Distribute Caddy trust for control-plane OIDC
+    - name: Distribute Homelab Root CA v2 for control-plane OIDC
       become: "{{ ansible_user != 'root' }}"
       when: inventory_hostname in groups['control_planes']
       block:
-        - name: Copy the standalone Caddy CA
+        - name: Create the K3s certificate directory
+          ansible.builtin.file:
+            path: /etc/rancher/k3s/certs
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Copy Homelab Root CA v2 for the OIDC CA file option
           ansible.builtin.copy:
-            src: "{{ rpivn_caddy_ca_src }}"
-            dest: /etc/rancher/k3s/certs/rpivn-caddy.crt
+            src: "{{ homelab_service_ca_src }}"
+            dest: /etc/rancher/k3s/certs/homelab-root-v2.crt
             owner: root
             group: root
             mode: '0644'
@@ -92,7 +111,7 @@
         # reads the same source as the copy task, so a CA rotation updates both.
         # K3s reads this host file via --authentication-config and can reload it
         # when its contents change.
-        - name: Render K3s authentication config with the Caddy CA
+        - name: Render K3s authentication config with Homelab Root CA v2
           ansible.builtin.template:
             src: authentication.yaml.j2
             dest: /etc/rancher/k3s/authentication.yaml
@@ -100,3 +119,34 @@
             group: root
             mode: '0600'
             backup: true
+
+    - name: Refresh trust for existing host Fluent Bit agents
+      become: "{{ ansible_user != 'root' }}"
+      when: inventory_hostname in groups['linux_vms'] or inventory_hostname in groups['proxmox_hosts']
+      block:
+        - name: Check for the existing Fluent Bit configuration
+          ansible.builtin.stat:
+            path: /etc/fluent-bit/fluent-bit.conf
+          register: host_fluent_bit_config
+
+        - name: Install the public CA used by the telemetry gateway
+          ansible.builtin.copy:
+            src: "{{ homelab_service_ca_src }}"
+            dest: /etc/fluent-bit/gateway-ca.pem
+            owner: root
+            group: root
+            mode: '0644'
+            backup: true
+          when: host_fluent_bit_config.stat.exists
+          notify: Restart host Fluent Bit
+
+  handlers:
+    - name: Refresh Proxmox system trust
+      become: "{{ ansible_user != 'root' }}"
+      ansible.builtin.command: update-ca-certificates --fresh
+
+    - name: Restart host Fluent Bit
+      become: "{{ ansible_user != 'root' }}"
+      ansible.builtin.systemd:
+        name: fluent-bit
+        state: restarted

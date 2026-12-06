@@ -1,3 +1,8 @@
+# Legacy manual CA commands
+
+For the active ingress issuer and public trust sources, see
+[Infisical ACME](infisical-acme/README.md) and [Homelab certificate trust](../../pki/README.md).
+
 ### Create the root CA private key:
 ```
 openssl genrsa -aes256 -out homelab-root-ca.key 4096

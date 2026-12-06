@@ -10,13 +10,13 @@ Keep the old K3s Prometheus and its PVC until [verification](VERIFY.md) passes.
 | Tantrum Caddy | Existing `PROMETHEUS_REMOTE_WRITE_BEARER_TOKEN` in its proxy environment |
 | Infisical | Set `/prometheus/REMOTE_WRITE_BEARER_TOKEN` to that same raw value, without `Bearer ` |
 | Kubernetes | External Secrets creates `prometheus-agent-remote-write-token`; no plaintext token in Git |
-| trust-manager | Existing `tantrum-caddy-trust-bundle` ConfigMap in `monitoring`, key `tantrum-caddy.crt` |
+| trust-manager | Existing `homelab-service-trust` ConfigMap in `monitoring`, key `ca-bundle.pem` |
 
 Do not generate a different token for the Agent or change the OTel tokens.
 The existing LiteLLM Infisical credential is reused unchanged.
 
 ```bash
-kubectl -n monitoring get configmap tantrum-caddy-trust-bundle
+kubectl -n monitoring get configmap homelab-service-trust
 kubectl get clustersecretstore infisical
 ```
 

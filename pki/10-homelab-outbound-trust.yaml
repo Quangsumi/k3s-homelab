@@ -1,13 +1,13 @@
-# Rpivn Caddy trust for the namespaces listed below.
+# Public CAs and Homelab Root CA v2 for applications with outbound HTTPS.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
-  name: caddy-trust-bundle
+  name: homelab-outbound-trust
 spec:
   sources:
   - useDefaultCAs: true
   - configMap:
-      name: caddy-root-ca
+      name: homelab-root-v2
       key: ca.crt
   target:
     configMap:
@@ -18,7 +18,6 @@ spec:
         operator: In
         values:
         - argocd
-        - external-secrets
         - postgres
         - monitoring
         - longhorn-system

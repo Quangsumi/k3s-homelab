@@ -1,7 +1,7 @@
 # Host log agents
 
 **One playbook, four complete profiles.** Choose `survival`, `light`, `buffered` or `busy` in
-[settings.yml](settings.yml). Default: **survival**. See [PROFILES.md](PROFILES.md) for every value and tradeoff.
+[settings.yml](settings.yml). Default is **buffered**. See [PROFILES.md](PROFILES.md) for every value and tradeoff.
 Host agents collect VM/Proxmox journals. Kubernetes pod collectors keep their separate configuration.
 K3s node VMs are included as machines: their OS/service journals are collected,
 but this job does not read pod log files or change the pod DaemonSet.
@@ -48,8 +48,7 @@ ansible-playbook playbooks/fluent-bit/main.yml --limit 'linux_vms:proxmox_hosts'
 ```
 
 The playbook processes the selected hosts one at a time and checks Loki after
-each host. Inventory overrides still apply, including Hydra’s temporary
-gateway IP. The [pod rollout](../../../apps/monitoring/fluent-bit/README.md#apply-a-gateway-change-to-all-pod-collectors)
+each host. Inventory overrides still apply. The [pod rollout](../../../apps/monitoring/fluent-bit/README.md#apply-a-gateway-change-to-all-pod-collectors)
 uses the monitoring application in Argo CD.
 
 ## Connections and secrets
@@ -57,8 +56,6 @@ uses the monitoring application in Argo CD.
 - Hosts need working SSH/sudo. Delivery checks SSH to Tantrum and use sudo Docker
   to query its Loki from the Grafana container. Include Tantrum's credentials in the host Vault as needed.
 - Gateway: `otel.tantrum.lab:443` by default. The certificate and HTTP name are `otel.tantrum.lab`.
-  Hydra still connects by IP until its system resolver can answer `.lab` queries.
-  Before removing that override, verify a lookup from Hydra and run the delivery check for Hydra alone.
   `fluent_bit_gateway_logs_uri: /host/v1/logs` selects host ingestion; `/v1/logs` uses the separate app receiver.
 - Settings live in [inventory Fluent Bit vars](../../inventory/group_vars/all/fluent-bit.yml).
   Both the agent and connection check read the same path variable.
@@ -93,11 +90,25 @@ profile to avoid changing buffering at the same time. A changed config/CA restar
 Fluent Bit when you run this job. Logs waiting in a reused disk queue may go to
 the new destination; unsent RAM-buffered logs may be lost during the restart.
 
-`fluent_bit_verify_delivery` still defaults to `false`; the commands above enable it
-for this run. Checks target **Tantrum's Docker stack**, with no `kubectl` or old Loki query.
+Delivery verification defaults to enabled. The checks query Loki in Tantrum’s Docker stack.
 Grafana and Loki must already be running there. For the Proxmox hosts, use
 `--limit endgame,deepsix`. To select every inventoried VM and Proxmox host, use
 `--limit 'linux_vms:proxmox_hosts'`; inspect that list with `--list-hosts` first.
+
+## Onboard Fusion
+
+Fusion is in `shared_services` at `192.168.70.164`. This run targets only
+Fusion and requires the host-ingestion credential in the logging Vault.
+
+```bash
+ansible-playbook playbooks/node-exporter/main.yml --limit fusion
+ansible-playbook playbooks/fluent-bit/main.yml --limit fusion \
+  -e @secrets/logging-vault.yml --ask-vault-pass -e fluent_bit_install_package=true
+```
+
+The exporter must pass a probe from Tantrum. The log play writes a unique
+journal marker and waits for it in Loki. Add Fusion to Tantrum's scrape
+inventory to collect Node Exporter and Fluent Bit self-metrics.
 
 ## Profile changes and saved state
 
@@ -118,4 +129,4 @@ Grafana → **Dashboards → Logs**:
 - **Log Delivery:** heartbeat age under five minutes indicates current host delivery; a backlog can make it red.
 
 [New gateway paths](https://github.com/Quangsumi/tantrum-monitoring/blob/main/apps/otel-gateway/README.md).
-Pod-state [migration/cleanup](../fluent-bit-state-migration/README.md) remain separate one-time jobs.
+Pod-state [migration and cleanup](../../archive/fluent-bit-state-migration/README.md) are archived one-time jobs.

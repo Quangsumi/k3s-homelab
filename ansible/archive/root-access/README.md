@@ -1,7 +1,9 @@
 # Root access
 
+Archived recovery procedure. Routine maintenance uses named SSH accounts and sudo.
+
 Connect as the existing VM user, use sudo, then configure root.
-Hydra is excluded. Complete the [SSH-key job](../ssh-keys/README.md) first.
+Hydra is excluded. Complete the [SSH-key job](../../playbooks/ssh-keys/README.md) first.
 
 **Run from the `ansible` folder in WSL.** Shared setup: [GUIDE](../../GUIDE.md).
 
@@ -29,8 +31,8 @@ Root's password is separate from the existing user's password.
 ## 2. Preview, then apply
 
 ```bash
-ansible-playbook playbooks/root-access/main.yml -e @secrets/vault.yml --ask-vault-pass -e "root_ssh_private_key_file=$HOME/.ssh/homelab_laptop" --check
-ansible-playbook playbooks/root-access/main.yml -e @secrets/vault.yml --ask-vault-pass -e "root_ssh_private_key_file=$HOME/.ssh/homelab_laptop"
+ansible-playbook archive/root-access/main.yml -e @secrets/vault.yml --ask-vault-pass -e "root_ssh_private_key_file=$HOME/.ssh/homelab_laptop" --check
+ansible-playbook archive/root-access/main.yml -e @secrets/vault.yml --ask-vault-pass -e "root_ssh_private_key_file=$HOME/.ssh/homelab_laptop"
 ```
 
 All selected VMs need hashes and working sudo. Add `--limit valkyrie` for an optional

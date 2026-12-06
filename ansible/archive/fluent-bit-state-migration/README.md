@@ -1,5 +1,7 @@
 # Move Fluent Bit's saved files once
 
+Archived one-time cutover. The live DaemonSet already mounts /var/lib/fluent-bit/pods. Preserve old files when tracing historical data or a rollback.
+
 **One standalone playbook. Run it yourself after reviewing the changes.**
 
 It stops the pod collectors, copies their database and queue into
@@ -9,8 +11,8 @@ Fluent Bit again. It keeps the original files. It does not run from any other jo
 Run from the `ansible/` folder on your Linux Ansible controller:
 
 ```bash
-ansible-playbook playbooks/fluent-bit-state-migration/main.yml --syntax-check
-ansible-playbook playbooks/fluent-bit-state-migration/main.yml --check
+ansible-playbook archive/fluent-bit-state-migration/main.yml --syntax-check
+ansible-playbook archive/fluent-bit-state-migration/main.yml --check
 ```
 
 After approval: pause automatic sync for the Argo CD **monitoring** app, wait
@@ -41,10 +43,10 @@ First confirm fresh logs from all five nodes reach Loki. Then run from the
 
 ```bash
 # Preview only: no files are deleted.
-ansible-playbook playbooks/fluent-bit-state-migration/cleanup.yml --check
+ansible-playbook archive/fluent-bit-state-migration/cleanup.yml --check
 
 # Delete the old files after reviewing the preview.
-ansible-playbook playbooks/fluent-bit-state-migration/cleanup.yml
+ansible-playbook archive/fluent-bit-state-migration/cleanup.yml
 ```
 
 This separate job checks the configured paths, collector rollout and new files.

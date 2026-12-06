@@ -24,8 +24,8 @@ flowchart LR
 2. Sync **cert-manager**, then confirm the CA is available:
 
    ```bash
-   kubectl wait --for=condition=Synced bundle/tantrum-caddy-trust-bundle --timeout=120s
-   kubectl -n kube-system get configmap tantrum-caddy-trust-bundle
+   kubectl wait --for=condition=Synced bundle/homelab-service-trust --timeout=120s
+   kubectl -n kube-system get configmap homelab-service-trust
    ```
 
 3. Prepare the Secret before updating Traefik:
@@ -70,7 +70,7 @@ flowchart LR
 | Pod cannot start | Secret and CA ConfigMap exist in `kube-system` |
 | Export returns 401 | App token matches the gateway |
 | Certificate error | Tantrum CA and DNS destination |
-| Timeout | Connectivity to `192.168.63.66:443`; proxy and gateway running |
+| Timeout | Connectivity to `192.168.50.66:443`; proxy and gateway running |
 
 After changing the token or CA, wait for its Kubernetes copy to update, then run:
 

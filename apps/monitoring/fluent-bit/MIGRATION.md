@@ -14,7 +14,7 @@ flowchart LR
 ## Before replacing any collector
 
 1. Tantrum's proxy, OTel gateway and Loki must be running. Pods need a network
-   path to `192.168.63.66:443`; the existing Fluent Bit NetworkPolicy controls
+   path to `192.168.50.66:443`; the existing Fluent Bit NetworkPolicy controls
    incoming metrics requests only and is left unchanged.
 2. In Infisical, create **`/otel-gateway/APP_BEARER_TOKEN`** using the exact contents
    of Tantrum's `apps/otel-gateway/secrets/otel-app-otlp-bearer-token`.
@@ -29,8 +29,8 @@ flowchart LR
    ```bash
    kubectl kustomize pki
    kubectl apply -k pki
-   kubectl wait --for=condition=Synced bundle/tantrum-caddy-trust-bundle --timeout=120s
-   kubectl -n monitoring get configmap tantrum-caddy-trust-bundle
+   kubectl wait --for=condition=Synced bundle/homelab-service-trust --timeout=120s
+   kubectl -n monitoring get configmap homelab-service-trust
    ```
 
    trust-manager copies the public root from `cert-manager` to `monitoring`.
@@ -43,14 +43,14 @@ must also prove pod-to-VM access.
 
 ```bash
 curl --noproxy '*' --silent --show-error --max-time 15 \
-  --cacert pki/public/tantrum-caddy.crt \
-  --resolve otel.tantrum.lab:443:192.168.63.66 \
+  --cacert pki/public/homelab-root-v2.crt \
+  --resolve otel.tantrum.lab:443:192.168.50.66 \
   -H 'Content-Type: application/json' --data '{}' \
   --output /dev/null --write-out '%{http_code}\n' https://otel.tantrum.lab/v1/logs
 read -rsp 'Tantrum app token: ' OTEL_GATEWAY_APP_BEARER_TOKEN
 curl --noproxy '*' --silent --show-error --max-time 15 \
-  --cacert pki/public/tantrum-caddy.crt \
-  --resolve otel.tantrum.lab:443:192.168.63.66 \
+  --cacert pki/public/homelab-root-v2.crt \
+  --resolve otel.tantrum.lab:443:192.168.50.66 \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer ${OTEL_GATEWAY_APP_BEARER_TOKEN}" --data '{}' \
   --output /dev/null --write-out '%{http_code}\n' https://otel.tantrum.lab/v1/logs

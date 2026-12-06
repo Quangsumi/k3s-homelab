@@ -43,7 +43,7 @@ Keycloak and app URLs in their browser.
 
 Keycloak calls `https://auth.lab` to exchange tokens between the realms. If
 the Keycloak server does not already trust its Caddy certificate, configure
-Keycloak's trust store with the [rpivn Caddy CA](../../../pki/public/rpivn-caddy.crt).
+Keycloak's trust store with the [Homelab Root CA v2](../../../pki/public/homelab-root-v2.crt).
 [Keycloak certificate trust](https://www.keycloak.org/server/keycloak-truststore)
 
 ## 2. Create the Keycloak setup

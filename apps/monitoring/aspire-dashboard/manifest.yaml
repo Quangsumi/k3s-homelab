@@ -128,16 +128,16 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-            - name: caddy-trust
+            - name: outbound-trust
               mountPath: /etc/homelab/trust
               readOnly: true
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 128Mi
-        - name: caddy-trust
+        - name: outbound-trust
           configMap:
-            name: caddy-trust-bundle
+            name: homelab-outbound-trust
             items:
               - key: ca-bundle.pem
                 path: ca-bundle.pem

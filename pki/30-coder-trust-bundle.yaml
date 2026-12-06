@@ -1,4 +1,4 @@
-# Trust both lab website certificates and Caddy-fronted lab services.
+# Keep v1 trust while the Coder workspace wildcard uses the legacy issuer.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
@@ -7,10 +7,10 @@ spec:
   sources:
     - useDefaultCAs: true
     - configMap:
-        name: homelab-application-roots
-        key: ca-bundle.pem
+        name: homelab-root-v1
+        key: ca.crt
     - configMap:
-        name: caddy-root-ca
+        name: homelab-root-v2
         key: ca.crt
   target:
     configMap:

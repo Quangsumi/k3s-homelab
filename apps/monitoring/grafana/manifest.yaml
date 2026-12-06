@@ -113,7 +113,7 @@ spec:
               mountPath: /etc/grafana/grafana.ini
               subPath: grafana.ini
               readOnly: true
-            - name: caddy-trust
+            - name: outbound-trust
               mountPath: /etc/homelab/trust
               readOnly: true
             
@@ -143,9 +143,9 @@ spec:
         - name: grafana-config
           configMap:
             name: grafana-config
-        - name: caddy-trust
+        - name: outbound-trust
           configMap:
-            name: caddy-trust-bundle
+            name: homelab-outbound-trust
         
 
 ---

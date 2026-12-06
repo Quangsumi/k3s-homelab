@@ -70,7 +70,7 @@ spec:
             volumes:
               - name: homelab-trust
                 configMap:
-                  name: caddy-trust-bundle
+                  name: homelab-outbound-trust
             volumeMounts:
               - name: homelab-trust
                 mountPath: /etc/homelab/trust

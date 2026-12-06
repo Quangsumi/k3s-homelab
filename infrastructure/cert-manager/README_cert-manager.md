@@ -43,69 +43,24 @@ WEBSITE / LEAF
 
 The browser normally explicitly trusts the **root**. An intermediate receives authority through a valid certificate signed by that root.
 
-### Current homelab design: root directly signs websites
-
-**There is no intermediate in this design.**
-
-```text
-ROOT CA
-├── homelab-root-ca.key
-│   Passphrase-encrypted copy of the root private key
-│
-├── homelab-root-ca-online.key
-│   Unencrypted copy of the SAME root private key
-│   Available to cert-manager through Infisical
-│
-└── homelab-root-ca.crt
-    Contains root public key
-    Installed as trusted on client devices
-          │
-          │ Online root private key signs website certificates
-          ▼
-WEBSITE
-├── tls.key — website's own private key
-└── tls.crt — website certificate containing website public key
-```
-
 ### Infisical → cert-manager → Traefik
 
 ```text
-Infisical
-├── HOMELAB_ROOT_CA_CRT ← homelab-root-ca.crt
-└── HOMELAB_ROOT_CA_KEY ← homelab-root-ca-online.key
-          │
-          ▼
-ESO (External Secrets Operator)
-ExternalSecret in cert-manager namespace
-          │
-          │ Synchronizes values into:
-          ▼
-Secret/homelab-ca-key-pair
-├── tls.crt = ROOT certificate
-└── tls.key = ROOT private key
-          │
-          │ Referenced by:
-          ▼
-ClusterIssuer/homelab-ca
-          │
-          │ Used by cert-manager for Certificate resources
-          ▼
-Per-website Secrets
-├── argocd/argocd-lab-tls
-├── litellm/litellm-lab-tls
-└── ...
-          │
-          │ Referenced by website ingress configuration
-          ▼
-Traefik
-Uses website certificate + website private key for browser connections
+Homelab Root CA v2
+  └─ Infisical issuing intermediate
+       └─ Ingress leaf certificate
+
+ESO → ACME enrollment Secret → cert-manager → per-ingress TLS Secret → Traefik
 ```
 
-| Secret entry | Meaning |
-|---|---|
-| `tls.crt` | Website certificate; may also include intermediate certificates |
-| `tls.key` | Website private key matching the public key in `tls.crt` |
-| `ca.crt` | CA information supplied by the issuer; is the root certificate `homelab-root-ca.crt` in this design |
+The issuing private key stays in Infisical. cert-manager keeps its ACME account
+key and the leaf private key for each ingress in Kubernetes Secrets.
+Traefik serves the ingress leaf and intermediate. Clients get the public
+Homelab Root CA v2 from the platform trust store or a configured bundle.
+
+The legacy `homelab-ca` issuer and `homelab-ca-key-pair` Secret remain for
+the Coder workspace wildcard. See [Infisical ACME](infisical-acme/README.md)
+for enrollment and [PKI distribution](../../pki/README.md) for trust.
 
 ### Browser connection flow
 
@@ -135,70 +90,10 @@ Session keys encrypt HTTP traffic
 
 **The root endorses the website’s identity. The website private key proves the server owns that identity.**
 
-### Install cert-manager
+### Deploy cert-manager
 
-```bash
-helm upgrade --install cert-manager \
-  oci://quay.io/jetstack/charts/cert-manager \
-  --version v1.21.0 \
-  --namespace cert-manager \
-  --create-namespace \
-  --set crds.enabled=true \
-  --wait
-```
-
-### Create the unencrypted signing-key copy
-
-**This removes storage encryption from the output copy. It preserves the underlying private key.**
-
-```bash
-openssl pkey \
-  -in homelab-root-ca.key \
-  -out homelab-root-ca-online.key
-```
-
-Verify both key files and the certificate match
-
-**Expected: all three commands succeed and print the same SHA-256 fingerprint.**
-
-```bash
-# Public key derived from the encrypted root key
-openssl pkey -in homelab-root-ca.key -pubout -outform DER |
-  openssl dgst -sha256
-
-# Public key derived from the online root key
-openssl pkey -in homelab-root-ca-online.key -pubout -outform DER |
-  openssl dgst -sha256
-
-# Public key extracted from the root certificate
-openssl x509 -in homelab-root-ca.crt -pubkey -noout |
-  openssl pkey -pubin -outform DER |
-  openssl dgst -sha256
-```
-
-### Stronger design: offline root, online intermediate
-
-Each intermediate uses a **different key pair**. Separate intermediates allow separate expiry periods, access controls, audit records and rotation schedules. Domain restrictions require explicit **name constraints**; an intermediate’s name alone does not restrict what it can sign.
-
-```text
-ROOT CA
-├── Root private key — offline
-└── Root certificate — trusted on client devices
-          │
-          │ Root signs intermediate certificates
-          ├── Kubernetes Intermediate
-          ├── Home Wi-Fi Intermediate
-          └── Development Intermediate
-
-KUBERNETES INTERMEDIATE
-├── Intermediate private key
-│   Infisical → ESO → Kubernetes → cert-manager
-└── Intermediate certificate
-          │
-          │ Intermediate private key signs:
-          ▼
-Website certificates
-```
+The [Argo CD application](argocd-app.yaml) installs cert-manager and
+trust-manager and applies this directory's Kustomization.
 
 ### `pathlen`: certificate setting, not key setting
 

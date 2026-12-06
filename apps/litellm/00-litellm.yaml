@@ -214,7 +214,7 @@ spec:
             name: litellm-config
         - name: trust
           configMap:
-            name: caddy-trust-bundle
+            name: homelab-outbound-trust
             items:
               - key: ca-bundle.pem
                 path: ca-bundle.pem

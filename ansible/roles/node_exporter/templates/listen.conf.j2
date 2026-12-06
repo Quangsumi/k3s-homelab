@@ -1,5 +1,10 @@
 # Managed only for the distro exporter installed by this playbook.
-# Clear the original ExecStart, then bind to the explicitly selected machine address.
+# Wait for the assigned service address before binding.
+[Unit]
+Wants=network-online.target
+After=network-online.target
+
 [Service]
 ExecStart=
 ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}
+RestartSec=5s

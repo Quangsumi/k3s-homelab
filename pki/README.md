@@ -8,7 +8,7 @@ trust-manager and the [Ansible certificate playbook](../ansible/playbooks/certif
 | `homelab-root-v2.crt` | Infisical, Keycloak, the Caddy proxies, and lab ingress certificates issued through Infisical |
 | `homelab-root-v1.crt` | Legacy lab certificates, including the Coder workspace wildcard |
 | `k3s-server-ca.crt` | The native TLS endpoint at `kube-vip.lab:6443` |
-| `proxmox-cluster-ca.crt` and `endgame-selfsigned.crt` | Proxmox API endpoints. Ansible distributes their combined `bundles/proxmox-api-trust.pem`. |
+| `proxmox-cluster-ca.crt` and `endgame-selfsigned.crt` | Native Proxmox API certificates retained in `bundles/proxmox-api-trust.pem`. The live Pi dashboard reaches the v2-signed API endpoints. |
 
 Caddy and Traefik serve leaf certificates and their issuing intermediates.
 Distribute the public roots to clients. The legacy `homelab-ca` ClusterIssuer

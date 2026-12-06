@@ -26,22 +26,6 @@
       loop:
         - { src: public/homelab-root-v2.crt, dest: homelab-root-v2.crt }
         - { src: public/k3s-server-ca.crt, dest: k3s-ca.pem }
-        - { src: bundles/proxmox-api-trust.pem, dest: proxmox-trust.pem }
-        # Existing monitoring clients refer to this filename.
-        - { src: public/homelab-root-v2.crt, dest: tantrum-caddy.pem }
-      when: inventory_hostname == 'rpivn'
-
-    - name: Publish the lab bundle used by the Pi dashboard's upstream HTTPS
-      ansible.builtin.copy:
-        # Keep v1 compatibility for upstreams until the legacy issuer is retired.
-        content: |
-          {{ lookup('ansible.builtin.file', pki_dir ~ '/public/homelab-root-v1.crt') }}
-          {{ lookup('ansible.builtin.file', homelab_service_ca_src) }}
-        dest: /home/pi/Desktop/rpivn-app/ca/homelab-root-ca.pem
-        owner: pi
-        group: pi
-        mode: '0644'
-        backup: true
       when: inventory_hostname == 'rpivn'
 
     - name: Publish service trust for the Arcane agent on Valkyrie

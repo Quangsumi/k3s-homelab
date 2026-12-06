@@ -30,7 +30,7 @@ Increase worker RAM first; allow at least 4 GiB of free schedulable RAM for Code
 and one workspace, plus headroom for builds and existing workloads. Longhorn
 storage requests consume additional physical space according to replica count.
 
-Add `coder.lab` in Pi-hole pointing to the same reachable Traefik address as
+Add `coder.lab` in Blip Unbound pointing to the same reachable Traefik address as
 `grafana.lab`. Devices need the existing lab DNS, CA trust, and LAN/Tailscale access.
 For VS Code Browser on shared workspaces, follow [Shared workspace access](#shared-workspace-access).
 
@@ -138,33 +138,36 @@ kubectl -n coder-workspaces describe pod <workspace-pod>
 
 Coder gives each browser editor its own hostname under `coder.lab`. That
 isolates the editor from the dashboard in the browser, which lets Coder grant
-access to collaborators. Pi-hole answers DNS lookups so the browser knows which
-IP to connect to. One wildcard rule covers all the editor hostnames.
+access to collaborators. Blip Unbound resolves workspace names to the
+Traefik LAN VIP.
 
 ```mermaid
 flowchart TD
   Browser["Browser opens the VS Code hostname"]
-  DNS["Pi-hole DNS on rpivn"]
-  Tailscale["Tailscale ingress at 100.85.79.219"]
-  Traefik["Traefik in K3s"]
+  DNS["Blip Unbound DNS"]
+  Traefik["Traefik LAN VIP at 192.168.30.210"]
   Coder["Coder checks workspace sharing permissions"]
   Editor["VS Code Browser in the owner's running workspace"]
 
   Browser -->|"1. Look up the editor hostname"| DNS
-  DNS -->|"2. Reply with 100.85.79.219"| Browser
-  Browser -->|"3. Connect over HTTPS using the editor hostname"| Tailscale
-  Tailscale -->|"4. Forward to the cluster"| Traefik
-  Traefik -->|"5. Use the *.coder.lab route"| Coder
-  Coder -->|"6. Forward the allowed user's connection"| Editor
+  DNS -->|"2. Reply with 192.168.30.210"| Browser
+  Browser -->|"3. Connect over HTTPS using the editor hostname"| Traefik
+  Traefik -->|"4. Use the *.coder.lab route"| Coder
+  Coder -->|"5. Forward the allowed user's connection"| Editor
 ```
 
-### 1. Check Pi-hole DNS
+### 1. Configure wildcard DNS in Blip
 
-Both domain should return the same IP
+In OPNsense, open **Services → Unbound DNS → Overrides → Host Overrides**.
+Add an A override with host `*`, domain `coder.lab`, and address
+`192.168.30.210` (Traefik's LAN VIP). Keep the existing `coder.lab` dashboard
+override. The wildcard covers the workspace app names Coder generates.
+
+Query Blip directly to verify that the workspace subdomain includes the LAN VIP:
 
 ```bash
-nslookup coder.lab       # Find the IP used by the Coder dashboard.
-nslookup test.coder.lab  # Check whether a subdomain gets the same IP.
+dig @192.168.40.1 coder.lab A +short
+dig @192.168.40.1 test.coder.lab A +short
 ```
 
 ### 2. Sync Coder and share the workspace

@@ -28,7 +28,7 @@ Infisical -> http://<website>/.well-known/acme-challenge/<token>
           -> Traefik :80 -> cert-manager solver
 ```
 
-For an enrollment that enforces HTTP-01, Infisical and cert-manager must resolve the hostname and reach port 80 on Traefik. Confirm Infisical can validate the private addresses used by the lab. Solver priority 10000 takes precedence over redirect priority 1000. The Coder workspace wildcard still uses the legacy issuer.
+For an enrollment that enforces HTTP-01, Infisical and cert-manager must resolve the hostname and reach port 80 on Traefik. Blip permits TCP 80 from Fusion (192.168.70.164) to the Traefik LAN VIP (192.168.30.210) for this check. Confirm Infisical can validate the private addresses used by the lab. Solver priority 10000 takes precedence over redirect priority 1000. The Coder workspace wildcard still uses the legacy issuer.
 
 ## Render and inspect
 

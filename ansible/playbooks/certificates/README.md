@@ -2,9 +2,8 @@
 
 This playbook reads the public roots in [`pki/`](../../../pki/README.md).
 It publishes Homelab Root CA v2 for K3s OIDC, Proxmox host trust, monitoring
-clients, and the Pi. It also keeps the Pi's native K3s and Proxmox API trust
-files current. The Pi dashboard's lab bundle contains v1 and v2 for legacy
-upstream compatibility.
+clients, and the Pi. The Pi uses Root CA v2 for Infisical and HTTPS dashboard
+upstreams. Its native K3s CA verifies the Kubernetes API on port 6443.
 
 ## Preview and apply
 
@@ -33,6 +32,6 @@ no Fluent Bit bearer token.
 - **Tantrum.** Recreate consumers that bind-mount
   `shared/trust/outbound-ca-bundle.pem` as a single file, then verify Keycloak
   discovery. Check new host logs at the telemetry gateway after Fluent Bit restarts.
-- **Valkyrie and Rpivn.** Reload consumers that cache the CA file, then test
-  Arcane and the dashboard upstreams. The deployed `tantrum-caddy.pem`
-  filename is kept for clients that refer to it. Its contents use v2.
+- **Valkyrie.** Verify the Arcane agent connects using Homelab Root CA v2
+  from its existing `tantrum-caddy.pem` path.
+- **Rpivn.** Verify the dashboard reaches Proxmox and the native Kubernetes API.

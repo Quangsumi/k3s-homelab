@@ -35,7 +35,7 @@ flowchart LR
    kubectl -n kube-system wait --for=condition=Ready externalsecret/traefik-otel-gateway-app-auth --timeout=120s
    ```
 
-4. Check DNS from a Traefik pod. Expect `192.168.63.66`:
+4. Check DNS from a Traefik pod. Expect `192.168.50.66`:
 
    ```bash
    kubectl -n kube-system exec deployment/traefik -- nslookup otel.tantrum.lab

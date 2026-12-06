@@ -22,3 +22,6 @@ This reports observations, rather than asserting everything is healthy.
 For Ubuntu DNS, also check `resolvectl status` and resolve a known internal name.
 Confirm Proxmox can communicate with the guest agent separately.
 Shared connection setup: [GUIDE](../../GUIDE.md).
+
+For initial guest discovery, include operating-system, netplan, and
+network-manager facts with `-e verify_details=true`.

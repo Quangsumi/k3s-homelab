@@ -44,4 +44,11 @@ ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no valkyrie@val
 ```
 
 The matching private key must be selected in WSL; see the shared guide.
-For a first exercise without Vault, use the [minimal example](beginner/README.md).
+For a first run without Vault, put the intended public key in
+`keys/laptop.pub` and check that `ssh_public_keys` selects it. Use your
+existing Valkyrie login for the initial SSH connection.
+
+```bash
+ansible-playbook playbooks/ssh-keys/main.yml --limit valkyrie --ask-pass --check
+ansible-playbook playbooks/ssh-keys/main.yml --limit valkyrie --ask-pass
+```

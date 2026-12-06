@@ -58,7 +58,7 @@ For a separate WSL key, generate it with `ssh-keygen -t ed25519`, then add its
 To avoid typing `--private-key` each time, add to `~/.ssh/config`:
 
 ```sshconfig
-Host *.lab 192.168.63.*
+Host *.lab 192.168.40.10 192.168.40.11
     IdentityFile ~/.ssh/homelab_laptop
     IdentitiesOnly yes
 ```
@@ -112,7 +112,7 @@ A host setting overrides a group setting. Command-line `-e` variables override b
 ```yaml
 tombstone:                       # inventory_hostname: stable inventory alias
   ansible_host: tombstone.lab     # SSH destination; a working DNS name or IP
-  network_address: 192.168.63.20  # Expected numeric guest IP
+  network_address: 192.168.30.20  # Expected numeric guest IP
   vmid: 100                      # Used only for Proxmox VM operations
   proxmox_name: tombstone        # Expected Proxmox name; catches wrong VM IDs
 ```

@@ -10,6 +10,7 @@ metadata:
     metallb.io/loadBalancerIPs: 192.168.30.210
 spec:
   type: LoadBalancer
+  loadBalancerClass: metallb.io/lan
   allocateLoadBalancerNodePorts: false
   selector:
     app.kubernetes.io/instance: traefik-kube-system

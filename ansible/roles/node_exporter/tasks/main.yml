@@ -1,7 +1,7 @@
 ---
 - name: Read minimal platform facts
   ansible.builtin.setup:
-    gather_subset: ['!all', min]
+    gather_subset: ['!all', min, network]
 
 - name: Validate the supported platform and private listen address
   ansible.builtin.assert:
@@ -10,11 +10,14 @@
       - ansible_facts.service_mgr == 'systemd'
       - node_exporter_listen_address is match('^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$')
       - node_exporter_listen_address != '0.0.0.0'
+      - node_exporter_listen_address in (ansible_facts.all_ipv4_addresses | default([]))
       - node_exporter_listen_address.split('.') | map('int') | min >= 0
       - node_exporter_listen_address.split('.') | map('int') | max <= 255
       - node_exporter_port | int > 0
       - node_exporter_port | int < 65536
-    fail_msg: This role needs Linux/systemd, a concrete node_exporter_listen_address (IPv4) and a valid port.
+    fail_msg: >-
+      This role needs Linux/systemd, a valid port, and an IPv4 listen address assigned
+      to this host. Check network_address in the inventory after an address change.
 
 - name: Freeze this machine's scrape target before any delegated probe
   ansible.builtin.set_fact:

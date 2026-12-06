@@ -29,3 +29,23 @@
           routes: "{{ effective_routes.stdout_lines }}"
           resolv_conf: "{{ resolver.content | b64decode }}"
           note: A local resolver stub may appear here; inspect resolvectl status and test a known internal DNS name separately.
+
+    - name: Report guest operating system and network ownership
+      when: verify_details | default(false) | bool
+      block:
+        - name: Find netplan configuration files
+          ansible.builtin.find:
+            paths: /etc/netplan
+            patterns: ['*.yaml', '*.yml']
+          register: netplan_files
+
+        - name: Report detailed guest network facts
+          ansible.builtin.debug:
+            msg:
+              host: "{{ inventory_hostname }}"
+              os: "{{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}"
+              default_ipv4: "{{ ansible_facts.default_ipv4 | default({}) }}"
+              interfaces: "{{ ansible_facts.interfaces | default([]) }}"
+              netplan_files: "{{ netplan_files.files | map(attribute='path') | list }}"
+              networkd: "{{ ansible_facts.services.get('systemd-networkd.service', {}) }}"
+              networkmanager: "{{ ansible_facts.services.get('NetworkManager.service', {}) }}"

@@ -38,7 +38,7 @@ flowchart LR
 4. Check DNS from a Traefik pod. Expect `192.168.50.66`:
 
    ```bash
-   kubectl -n kube-system exec deployment/traefik -- nslookup otel.tantrum.lab
+   kubectl -n kube-system exec daemonset/traefik -- nslookup otel.tantrum.lab
    ```
 
    If `nslookup` is unavailable, use another existing pod with that tool.
@@ -49,12 +49,12 @@ flowchart LR
    kubectl apply -k infrastructure/traefik
    ```
 
-   K3s's Helm controller updates the Deployment. Wait until its arguments show
+   K3s's Helm controller updates the DaemonSet. Wait until its arguments show
    `tracing.sampleRate=1`, the gateway HTTPS endpoint and the CA path:
 
    ```bash
-   kubectl -n kube-system get deployment traefik -o jsonpath='{.spec.template.spec.containers[0].args}'
-   kubectl -n kube-system rollout status deployment/traefik --timeout=300s
+   kubectl -n kube-system get daemonset traefik -o jsonpath='{.spec.template.spec.containers[0].args}'
+   kubectl -n kube-system rollout status daemonset/traefik --timeout=300s
    kubectl -n kube-system get pods -l app.kubernetes.io/name=traefik
    ```
 
@@ -62,7 +62,7 @@ flowchart LR
    15 minutes** for a fresh trace. For export errors, check all Traefik pods:
 
    ```bash
-   kubectl -n kube-system logs deployment/traefik --all-pods=true --since=10m --prefix
+   kubectl -n kube-system logs daemonset/traefik --all-pods=true --since=10m --prefix
    ```
 
 | Problem | Check |

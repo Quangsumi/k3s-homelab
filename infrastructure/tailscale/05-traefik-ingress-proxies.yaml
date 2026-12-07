@@ -21,15 +21,14 @@ spec:
                   - key: node-role.kubernetes.io/control-plane
                     operator: Exists
 
-      topologySpreadConstraints:                                  # spread pods across control-plane nodes
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: DoNotSchedule
-          labelSelector:
-            matchLabels:
-              tailscale.com/parent-resource-type: proxygroup
-              tailscale.com/parent-resource: traefik-ingress-proxies
-      
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  tailscale.com/parent-resource-type: proxygroup
+                  tailscale.com/parent-resource: traefik-ingress-proxies
+
       tolerations:                                                # allow scheduling on control-plane nodes
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
@@ -42,5 +41,6 @@ metadata:
   name: traefik-ingress-proxies
 spec:
   type: ingress
-  replicas: 3
+  # Scale to the number of available control-plane nodes.
+  replicas: 1
   proxyClass: control-plane-proxies

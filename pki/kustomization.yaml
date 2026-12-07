@@ -6,6 +6,7 @@ resources:
   - 10-homelab-outbound-trust.yaml
   - 20-homelab-service-trust.yaml
   - 30-coder-trust-bundle.yaml
+  - 40-proxmox-backend-trust.yaml
 
 configMapGenerator:
   - name: homelab-root-v2

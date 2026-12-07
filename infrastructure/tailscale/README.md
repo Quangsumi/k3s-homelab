@@ -73,3 +73,9 @@ sudo nano /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
 or refere to ../traefik/10-resource-config.yaml
 
 ```
+## Ingress proxy placement
+
+The Tailscale operator owns the ProxyGroup StatefulSet. The ProxyClass
+requires control-plane placement and prevents two ingress proxies from
+sharing a node. Use one replica with Whyachi online. Increase
+`ProxyGroup.spec.replicas` when the other control planes return.

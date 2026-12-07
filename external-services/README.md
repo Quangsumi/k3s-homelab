@@ -11,6 +11,6 @@ publish `proxmox-backend-trust` there. Wait for that ConfigMap before
 applying this directory. Both SSH routes continue to use the Tailscale
 service's TCP ports.
 
-Blip permits TCP 22 and 8006 from the Traefik control-plane hosts on
-VLAN 30 to only these two Proxmox management IPs on VLAN 40. When a
-control-plane address changes, update the `Traefik_Control_Planes` alias.
+The current Blip policy blocks these backend connections from VLAN 30.
+Use `https://endgame.host.lab:8006` or `https://deepsix.host.lab:8006`
+from a network with management access.

@@ -1,0 +1,30 @@
+---
+- name: Configure K3s control-plane networking add-ons
+  hosts: control_planes
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Check the packaged DNS manifest is present
+      ansible.builtin.stat:
+        path: /var/lib/rancher/k3s/server/manifests/coredns.yaml
+      register: coredns_manifest
+
+    - name: Require an installed K3s CoreDNS addon
+      ansible.builtin.assert:
+        that: coredns_manifest.stat.exists
+
+    - name: Keep the packaged CoreDNS resources in place and skip future addon reconciliation
+      ansible.builtin.copy:
+        content: ""
+        dest: /var/lib/rancher/k3s/server/manifests/coredns.yaml.skip
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Store Traefik Helm values in the K3s manifests directory
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../../infrastructure/traefik/10-resource-config.yaml"
+        dest: /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
+        owner: root
+        group: root
+        mode: "0644"

@@ -3,5 +3,4 @@ kind: Kustomization
 
 resources:
   - 10-network-policy.yaml
-  # The exporter deployment remains opt-in.
-  # - 03-postgres-exporter.yaml
+  - 03-postgres-exporter.yaml

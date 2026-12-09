@@ -1,25 +1,13 @@
-# PostgreSQL Security Model
+# PostgreSQL stack
 
-Each application connects to PostgreSQL with its own user/role/identity and controls only its own database.
+Argo CD deploys this directory as one application in namespace `postgres`.
 
-| Identity | Access |
+| Directory | Contents |
 | --- | --- |
-| `litellm_user` | Owns and manages only the `litellm` database |
-| `normal_ass_note_user` | Owns and manages only the `normal-ass-note` database |
-| `coder_user` | Owns and manages only the `coder` database; [manual setup](../coder/README.md) |
-| `postgres_exporter` | Reads monitoring statistics through `pg_monitor` |
-| `quangsumi` | Superuser used only for administration |
+| [postgres](postgres/) | Database StatefulSet, credential reference, Services and database access policy |
+| [pgadmin](pgadmin/) | pgAdmin deployment, ingress, OIDC configuration and access policy |
+| [postgres-exporter](postgres-exporter/) | Prometheus access policy and optional exporter deployment |
 
-Each database does not accept connections from PostgreSQL's general `PUBLIC` role. Access is granted explicitly to the matching application identity.
-```
-# default
-litellm_user ──> litellm              allowed
-random_user ───> litellm              also allowed to enter
-
-# explicitly grant
-REVOKE CONNECT ON DATABASE litellm FROM PUBLIC;
-GRANT CONNECT ON DATABASE litellm TO litellm_user;
-
-litellm_user -> litellm           allowed
-random_user --> litellm           rejected
-```
+The [LAN mTLS setup](postgres/lan/README.md) adds a private MetalLB endpoint
+to the same PostgreSQL instance when the existing Argo CD app selects
+`apps/postgres-lan`.

@@ -5,5 +5,3 @@ namespace: postgres
 
 resources:
   - postgres
-  - pgadmin
-  #- postgres-exporter

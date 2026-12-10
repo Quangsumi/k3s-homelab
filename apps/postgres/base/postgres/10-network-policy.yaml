@@ -13,13 +13,6 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: traefik-kube-system
-              app.kubernetes.io/name: traefik
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: coder
           podSelector:
             matchLabels:
@@ -36,18 +29,6 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: normal-ass-note
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: postgres
-          podSelector:
-            matchLabels:
-              app: pgadmin
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: postgres
-          podSelector:
-            matchLabels:
-              app: postgres-exporter
       ports:
         - protocol: TCP
           port: 5432

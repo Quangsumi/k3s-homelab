@@ -9,7 +9,7 @@ spec:
   source:
     repoURL: https://github.com/Quangsumi/k3s-homelab.git
     targetRevision: main
-    path: apps/postgres/overlays/internal
+    path: apps/postgres/overlays/dev
 
   destination:
     server: https://kubernetes.default.svc

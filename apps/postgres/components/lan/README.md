@@ -61,11 +61,11 @@ the client IP. The existing Traefik TCP route is unchanged.
 Render both paths locally:
 
 ```sh
-kubectl kustomize apps/postgres/overlays/internal
-kubectl kustomize apps/postgres/overlays/lan
+kubectl kustomize apps/postgres/overlays/dev
+kubectl kustomize apps/postgres/overlays/dev-lan
 ```
 
-After review, select `apps/postgres/overlays/lan` in place of the internal overlay
+After review, select `apps/postgres/overlays/dev-lan` in place of the dev overlay
 on the existing PostgreSQL Argo CD Application. This restarts the
 PostgreSQL pod to load TLS. Keep the same app and volume.
 
@@ -81,4 +81,4 @@ Expect the approved source address, `ssl = t` and a client DN for
 without a client cert, with `sslmode=disable`, and from an unapproved source
 including a VLAN 30 peer. All three attempts should fail. Verify pgAdmin
 and the existing app connections from inside K3s. Roll back by selecting
-`apps/postgres/overlays/internal` again. The StatefulSet name and PVC stay the same.
+`apps/postgres/overlays/dev` again. The StatefulSet name and PVC stay the same.

@@ -1,22 +1,25 @@
 # PostgreSQL stack
 
-One Argo CD application deploys the stack to the `postgres` namespace.
+One Argo CD application deploys this stack to the `postgres` namespace.
 
 | Directory | Contents |
 | --- | --- |
-| [base/postgres](base/postgres/) | StatefulSet, credentials, services and database access policy |
-| [base/pgadmin](base/pgadmin/) | pgAdmin deployment, ingress, OIDC configuration and access policy |
-| [base/postgres-exporter](base/postgres-exporter/) | Optional exporter deployment and scraper access policy |
-| [components/lan](components/lan/) | MetalLB endpoint, LAN access rules and PostgreSQL mTLS |
-| [overlays/internal](overlays/internal/) | Default deployment using the base |
-| [overlays/lan](overlays/lan/) | Base with the LAN component enabled |
+| [base](base/) | PostgreSQL StatefulSet, credentials, ClusterIP and access policy for existing K3s workloads |
+| [components/pgadmin](components/pgadmin/) | pgAdmin, OIDC, Ingress and its PostgreSQL access |
+| [components/postgres-exporter](components/postgres-exporter/) | Exporter, metrics Service, credentials and access policies |
+| [components/lan](components/lan/) | MetalLB endpoint and PostgreSQL mTLS, enabled together |
+| [overlays/dev](overlays/dev/) | Base, pgAdmin and the existing dev Traefik TCP route |
+| [overlays/dev-lan](overlays/dev-lan/) | Dev with the LAN component enabled |
 
-The [Application manifest](argocd-app.yaml) selects the internal overlay.
-The previous source path `apps/postgres` also renders that overlay so an
-existing Application can continue using its old path during migration.
+The [Application manifest](argocd-app.yaml) selects `overlays/dev`.
+The previous source path `apps/postgres` also renders dev during migration.
+The exporter can be selected by adding its component to an overlay.
+A future family or homelab overlay can start from `../../base` and choose
+its own components.
+
 To enable the LAN endpoint after review, follow the
 [LAN mTLS setup](components/lan/README.md) and switch the existing
-Application to `apps/postgres/overlays/lan`.
+Application to `apps/postgres/overlays/dev-lan`.
 
 ## Namespace migration
 
@@ -34,6 +37,7 @@ Pruning that namespace would also remove its workloads and PVCs.
 ## Render for review
 
 ```sh
-kubectl kustomize apps/postgres/overlays/internal
-kubectl kustomize apps/postgres/overlays/lan
+kubectl kustomize apps/postgres/base
+kubectl kustomize apps/postgres/overlays/dev
+kubectl kustomize apps/postgres/overlays/dev-lan
 ```

@@ -3,6 +3,8 @@ kind: Kustomization
 
 resources:
   - ../../base
+  - postgres-tailnet-route.yaml
+  - postgres-tailnet-policy.yaml
 
 components:
-  - ../../components/lan
+  - ../../components/pgadmin

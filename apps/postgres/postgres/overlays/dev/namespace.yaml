@@ -1,0 +1,7 @@
+apiVersion: builtin
+kind: NamespaceTransformer
+metadata:
+  name: dev-namespace
+  namespace: postgres
+# Leave the MetalLB resources in their controller namespace.
+unsetOnly: true

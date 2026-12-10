@@ -3,4 +3,4 @@ kind: Kustomization
 
 # Keep the previous Argo CD source path usable during migration.
 resources:
-  - overlays/dev
+  - postgres/overlays/dev

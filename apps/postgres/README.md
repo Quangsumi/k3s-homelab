@@ -1,44 +1,46 @@
-# PostgreSQL stack
+# PostgreSQL suite
 
-One Argo CD application deploys this stack to the `postgres` namespace.
+Each app has a namespace-neutral base and a dev overlay. The overlay sets
+the namespace, and Argo CD creates it with `CreateNamespace=true`.
 
-| Directory | Contents |
-| --- | --- |
-| [base](base/) | PostgreSQL StatefulSet, credentials, ClusterIP and access policy for existing K3s workloads |
-| [components/postgres-exporter](components/postgres-exporter/) | Exporter, metrics Service, credentials and access policies |
-| [components/lan](components/lan/) | MetalLB endpoint and PostgreSQL mTLS, enabled together |
-| [overlays/dev](overlays/dev/) | Base, LAN mTLS and the existing dev Traefik TCP route |
+| App | Argo CD Application | Dev namespace |
+| --- | --- | --- |
+| [PostgreSQL](postgres/) | [postgres](postgres/argocd-app.yaml) | `postgres` |
+| [pgAdmin](pgadmin/) | [pgadmin](pgadmin/argocd-app.yaml) | `pgadmin` |
+| [PostgreSQL exporter](exporter/) | [postgres-exporter](exporter/argocd-app.yaml) | `postgres-exporter` |
 
-The [Application manifest](argocd-app.yaml) selects `overlays/dev`.
-The previous source path `apps/postgres` also renders dev during migration.
-The exporter can be selected by adding its component to an overlay.
-A future family or homelab overlay can start from `../../base` and choose
-its own components.
+PostgreSQL's base contains the StatefulSet, credentials, ClusterIP and a
+default-deny ingress policy. Its dev overlay permits the selected dev
+workloads, pgAdmin and the exporter. It also configures the existing
+Traefik TCP route and the [LAN mTLS component](postgres/components/lan/README.md).
+Register the exporter Application separately if you want it deployed.
 
-[pgAdmin](../pgadmin/) is managed by its own Argo CD Application in the
-same namespace. Follow its [handoff steps](../pgadmin/README.md#hand-off-the-existing-deployment)
-before syncing the PostgreSQL split.
+The previous PostgreSQL source path `apps/postgres` still renders the
+database dev overlay. When updating the Argo CD Application manifest,
+use `apps/postgres/postgres/overlays/dev`. Future `shared` and `homelab`
+overlays can select their own namespaces, workload policies and components.
+An additional database instance also needs its own Argo CD Application and
+credentials.
 
-Before syncing this revision, follow the
-[LAN mTLS setup](components/lan/README.md). Both Application paths
-now include the LAN resources and require the TLS Secret on the first sync.
+## First sync of the split
 
-## Namespace migration
+Review the [pgAdmin data migration](pgadmin/README.md#move-an-existing-pgadmin)
+and prepare the [LAN mTLS Secret](postgres/components/lan/README.md) before
+syncing. Update the trust bundle distribution so pgAdmin can use Keycloak
+in its new namespace.
 
-Argo CD creates the destination namespace with `CreateNamespace=true`.
-The base still renders namespaced resources into `postgres`. For a direct
-Kustomize deployment, the namespace must already exist.
-
-The previous revision tracked `Namespace/postgres` explicitly. Before
-the first sync of this revision, confirm automated pruning is disabled on
-the live Application. Review the Argo CD diff and sync with **Prune**
-unchecked. If the old namespace still appears as a prune candidate later,
-leave pruning disabled until its old Argo CD tracking has been handled.
-Pruning that namespace would also remove its workloads and PVCs.
+The old PostgreSQL Application tracked `Namespace/postgres` explicitly.
+Disable automated pruning and leave **Prune** unchecked for the first sync.
+If the old namespace still appears as a prune candidate, keep pruning
+disabled until its old Argo CD tracking has been handled. Pruning the
+namespace would also remove the database and its PVCs. Retire the old
+pgAdmin resources individually after confirming the new instance works.
 
 ## Render for review
 
 ```sh
-kubectl kustomize apps/postgres/base
-kubectl kustomize apps/postgres/overlays/dev
+kubectl kustomize apps/postgres/postgres/base
+kubectl kustomize apps/postgres/postgres/overlays/dev
+kubectl kustomize apps/postgres/pgadmin/overlays/dev
+kubectl kustomize apps/postgres/exporter/overlays/dev
 ```

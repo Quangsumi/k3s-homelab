@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-lan-hba
+data:
+  pg_hba.conf: |
+    # PostgreSQL uses the first matching rule. An approved LAN IP can only
+    # match a TLS login in fusion_lan_group, with certificate CN equal to its
+    # username and a valid SCRAM password. SQL privileges still apply.
+    # TYPE   DATABASE USER              ADDRESS            METHOD / OPTIONS
+    hostssl  all      +fusion_lan_group 192.168.40.196/32   scram-sha-256 clientcert=verify-full
+    hostssl  all      +fusion_lan_group 192.168.90.196/32   scram-sha-256 clientcert=verify-full
+
+    # Reject every other connection from those LAN sources, including plaintext.
+    host     all      all               192.168.40.196/32   reject
+    host     all      all               192.168.90.196/32   reject
+
+    # Keep current local and in-cluster rules. The LAN Service and NetworkPolicy
+    # separately restrict sources reaching the pod through the new endpoint.
+    include '/var/lib/postgresql/data/pgdata/pg_hba.conf'

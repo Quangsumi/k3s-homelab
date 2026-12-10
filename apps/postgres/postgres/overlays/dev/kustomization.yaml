@@ -2,21 +2,28 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../../base
-  - client-access.yaml
-  - pgadmin-access.yaml
-  - exporter-access.yaml
-  - postgres-tailnet-route.yaml
-  - postgres-tailnet-policy.yaml
-  - metallb.yaml
-  - hba.yaml
-  - lan-client-access.yaml
+  - ../../../base/postgres
+  - access.yaml
 
 components:
   - ../../components/lan
 
 patches:
-  - path: lan-service.patch.yaml
+  # Allocate this VIP only to the PostgreSQL Service in dev's namespace.
+  - target:
+      kind: IPAddressPool
+      name: postgres-lan
+    patch: |-
+      - op: add
+        path: /spec/serviceAllocation/namespaces
+        value: [postgres]
 
 transformers:
-  - namespace.yaml
+  # Keep MetalLB resources in metallb-system.
+  - |-
+    apiVersion: builtin
+    kind: NamespaceTransformer
+    metadata:
+      name: dev-namespace
+      namespace: postgres
+    unsetOnly: true

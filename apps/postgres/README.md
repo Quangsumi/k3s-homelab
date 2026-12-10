@@ -9,10 +9,11 @@ the namespace, and Argo CD creates it with `CreateNamespace=true`.
 | [pgAdmin](pgadmin/) | [pgadmin](pgadmin/argocd-app.yaml) | `pgadmin` |
 | [PostgreSQL exporter](exporter/) | [postgres-exporter](exporter/argocd-app.yaml) | `postgres-exporter` |
 
-PostgreSQL's base contains the StatefulSet, credentials, ClusterIP and a
-default-deny ingress policy. Its dev overlay permits the selected dev
-workloads, pgAdmin and the exporter. It also configures the existing
-Traefik TCP route and the [LAN mTLS component](postgres/components/lan/README.md).
+The [PostgreSQL base](base/postgres/) contains the StatefulSet, credentials,
+ClusterIP and a default-deny ingress policy. Dev's [access file](postgres/overlays/dev/access.yaml)
+holds the client rules and existing Traefik TCP route. The
+[LAN component](postgres/components/lan/README.md) holds its Service,
+MetalLB configuration, mTLS and HBA together.
 Register the exporter Application separately if you want it deployed.
 
 The previous PostgreSQL source path `apps/postgres` still renders the
@@ -39,7 +40,7 @@ pgAdmin resources individually after confirming the new instance works.
 ## Render for review
 
 ```sh
-kubectl kustomize apps/postgres/postgres/base
+kubectl kustomize apps/postgres/base/postgres
 kubectl kustomize apps/postgres/postgres/overlays/dev
 kubectl kustomize apps/postgres/pgadmin/overlays/dev
 kubectl kustomize apps/postgres/exporter/overlays/dev

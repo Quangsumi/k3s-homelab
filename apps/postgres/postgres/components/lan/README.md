@@ -34,9 +34,8 @@ the client IP. The dev Traefik TCP route is retained.
 3. Confirm `SHOW hba_file;` on the existing instance returns
    `/var/lib/postgresql/data/pgdata/pg_hba.conf`. The overlay prepends the
    LAN checks and includes that original file for current apps. Review the
-   approved sources in dev’s [Service patch](../../overlays/dev/lan-service.patch.yaml),
-   [NetworkPolicy](../../overlays/dev/lan-client-access.yaml), and
-   [HBA](../../overlays/dev/hba.yaml). All three must list the same addresses. The two initial addresses match
+   approved sources in [access.yaml](access.yaml) and [hba.yaml](hba.yaml).
+   The Service, NetworkPolicy and HBA must list the same addresses. The two initial addresses match
    the named workstation sources used for Fusion.
 4. Create the PostgreSQL group and a dedicated login on this instance. The
    group has no password. The login's password is separate from its client
@@ -81,7 +80,7 @@ Expect the approved source address, `ssl = t` and a client DN for
 without a client cert, with `sslmode=disable`, and from an unapproved source
 including a VLAN 30 peer. All three attempts should fail. Verify pgAdmin
 and the existing app connections from inside K3s. To withdraw LAN access,
-remove the LAN component, its Service patch, and the dev LAN HBA,
-NetworkPolicy and MetalLB resources. Review the resulting Argo CD diff.
+remove the LAN component and its IP pool patch from dev. Review the
+resulting Argo CD diff.
 Prune only the LAN resources being withdrawn. Keep the namespace,
 StatefulSet and PVC.

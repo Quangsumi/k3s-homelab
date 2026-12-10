@@ -3,6 +3,8 @@ kind: Component
 
 resources:
   - access.yaml
+  - hba.yaml
+  - metallb.yaml
 
 patches:
   - path: postgres-tls.patch.yaml

@@ -8,8 +8,7 @@ One Argo CD application deploys this stack to the `postgres` namespace.
 | [components/pgadmin](components/pgadmin/) | pgAdmin, OIDC, Ingress and its PostgreSQL access |
 | [components/postgres-exporter](components/postgres-exporter/) | Exporter, metrics Service, credentials and access policies |
 | [components/lan](components/lan/) | MetalLB endpoint and PostgreSQL mTLS, enabled together |
-| [overlays/dev](overlays/dev/) | Base, pgAdmin and the existing dev Traefik TCP route |
-| [overlays/dev-lan](overlays/dev-lan/) | Dev with the LAN component enabled |
+| [overlays/dev](overlays/dev/) | Base, pgAdmin, LAN mTLS and the existing dev Traefik TCP route |
 
 The [Application manifest](argocd-app.yaml) selects `overlays/dev`.
 The previous source path `apps/postgres` also renders dev during migration.
@@ -17,9 +16,9 @@ The exporter can be selected by adding its component to an overlay.
 A future family or homelab overlay can start from `../../base` and choose
 its own components.
 
-To enable the LAN endpoint after review, follow the
-[LAN mTLS setup](components/lan/README.md) and switch the existing
-Application to `apps/postgres/overlays/dev-lan`.
+Before syncing this revision, follow the
+[LAN mTLS setup](components/lan/README.md). Both Application paths
+now include the LAN resources and require the TLS Secret on the first sync.
 
 ## Namespace migration
 
@@ -39,5 +38,4 @@ Pruning that namespace would also remove its workloads and PVCs.
 ```sh
 kubectl kustomize apps/postgres/base
 kubectl kustomize apps/postgres/overlays/dev
-kubectl kustomize apps/postgres/overlays/dev-lan
 ```

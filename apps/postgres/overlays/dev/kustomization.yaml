@@ -8,3 +8,4 @@ resources:
 
 components:
   - ../../components/pgadmin
+  - ../../components/lan

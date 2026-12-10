@@ -62,12 +62,11 @@ Render both paths locally:
 
 ```sh
 kubectl kustomize apps/postgres/overlays/dev
-kubectl kustomize apps/postgres/overlays/dev-lan
 ```
 
-After review, select `apps/postgres/overlays/dev-lan` in place of the dev overlay
-on the existing PostgreSQL Argo CD Application. This restarts the
-PostgreSQL pod to load TLS. Keep the same app and volume.
+After review and preparation, sync `apps/postgres/overlays/dev` on the
+existing PostgreSQL Argo CD Application. This restarts the PostgreSQL pod
+to load TLS. Keep the same app and volume.
 
 From an approved source and with the client key mode set to `0600`:
 
@@ -80,5 +79,7 @@ Expect the approved source address, `ssl = t` and a client DN for
 `wiki_user`. Check the effective HBA with `pg_hba_file_rules`. Repeat
 without a client cert, with `sslmode=disable`, and from an unapproved source
 including a VLAN 30 peer. All three attempts should fail. Verify pgAdmin
-and the existing app connections from inside K3s. Roll back by selecting
-`apps/postgres/overlays/dev` again. The StatefulSet name and PVC stay the same.
+and the existing app connections from inside K3s. To withdraw LAN access,
+remove the LAN component from dev and review the resulting Argo CD diff.
+Prune only the LAN resources being withdrawn. Keep the namespace,
+StatefulSet and PVC.

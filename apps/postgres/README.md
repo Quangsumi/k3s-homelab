@@ -5,16 +5,19 @@ One Argo CD application deploys this stack to the `postgres` namespace.
 | Directory | Contents |
 | --- | --- |
 | [base](base/) | PostgreSQL StatefulSet, credentials, ClusterIP and access policy for existing K3s workloads |
-| [components/pgadmin](components/pgadmin/) | pgAdmin, OIDC, Ingress and its PostgreSQL access |
 | [components/postgres-exporter](components/postgres-exporter/) | Exporter, metrics Service, credentials and access policies |
 | [components/lan](components/lan/) | MetalLB endpoint and PostgreSQL mTLS, enabled together |
-| [overlays/dev](overlays/dev/) | Base, pgAdmin, LAN mTLS and the existing dev Traefik TCP route |
+| [overlays/dev](overlays/dev/) | Base, LAN mTLS and the existing dev Traefik TCP route |
 
 The [Application manifest](argocd-app.yaml) selects `overlays/dev`.
 The previous source path `apps/postgres` also renders dev during migration.
 The exporter can be selected by adding its component to an overlay.
 A future family or homelab overlay can start from `../../base` and choose
 its own components.
+
+[pgAdmin](../pgadmin/) is managed by its own Argo CD Application in the
+same namespace. Follow its [handoff steps](../pgadmin/README.md#hand-off-the-existing-deployment)
+before syncing the PostgreSQL split.
 
 Before syncing this revision, follow the
 [LAN mTLS setup](components/lan/README.md). Both Application paths

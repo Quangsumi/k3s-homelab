@@ -3,8 +3,6 @@ kind: Application
 metadata:
   name: postgres
   namespace: argocd
-  labels:
-    env: shared
 spec:
   project: default
 
@@ -20,3 +18,7 @@ spec:
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        environment: shared
+        app: postgres

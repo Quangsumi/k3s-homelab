@@ -1,7 +1,7 @@
 # pgAdmin
 
 Runs pgAdmin at `https://pgadmin.lab` in the `dev-pgadmin` namespace via its
-own [Argo CD Application](argocd-app.yaml) (`env: dev`). External Secrets
+own [Argo CD Application](argocd-app.yaml). External Secrets
 provisions the application and OIDC secrets, and the
 [homelab PKI bundle](../../pki/) distributes outbound trust for Keycloak.
 

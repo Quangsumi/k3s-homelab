@@ -1,6 +1,6 @@
 # PostgreSQL exporter
 
-Optional [Argo CD Application](argocd-app.yaml) (`env: dev`) that deploys
+Optional [Argo CD Application](argocd-app.yaml) that deploys
 `postgres-exporter` into the `dev-postgres-exporter` namespace. The PostgreSQL
 `shared` overlay allows this namespace's pod to connect on TCP 5432.
 

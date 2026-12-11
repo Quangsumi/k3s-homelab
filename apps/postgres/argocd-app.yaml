@@ -22,4 +22,3 @@ spec:
       labels:
         environment: shared
         app: postgres
-        priority: homelab-dev

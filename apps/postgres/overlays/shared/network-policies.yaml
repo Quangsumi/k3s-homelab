@@ -46,7 +46,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: pgadmin
+              kubernetes.io/metadata.name: dev-pgadmin
           podSelector:
             matchLabels:
               app: pgadmin
@@ -68,7 +68,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: postgres-exporter
+              kubernetes.io/metadata.name: dev-postgres-exporter
           podSelector:
             matchLabels:
               app: postgres-exporter

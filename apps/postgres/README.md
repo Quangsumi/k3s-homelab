@@ -11,8 +11,8 @@ Future `dev` and `homelab` overlays can use `dev-` and `homelab-` prefixes.
 | App | Path | Environment | Argo CD Application | Namespace |
 | --- | --- | --- | --- | --- |
 | PostgreSQL | `apps/postgres` | `shared` | [argocd-app.yaml](argocd-app.yaml) | `postgres` |
-| pgAdmin | [apps/pgadmin](../pgadmin/) | `dev` | [argocd-app.yaml](../pgadmin/argocd-app.yaml) | `pgadmin` |
-| PostgreSQL exporter | [apps/postgres-exporter](../postgres-exporter/) | `dev` | [argocd-app.yaml](../postgres-exporter/argocd-app.yaml) | `postgres-exporter` |
+| pgAdmin | [apps/pgadmin](../pgadmin/) | `dev` | [argocd-app.yaml](../pgadmin/argocd-app.yaml) | `dev-pgadmin` |
+| PostgreSQL exporter | [apps/postgres-exporter](../postgres-exporter/) | `dev` | [argocd-app.yaml](../postgres-exporter/argocd-app.yaml) | `dev-postgres-exporter` |
 
 ## Layout
 

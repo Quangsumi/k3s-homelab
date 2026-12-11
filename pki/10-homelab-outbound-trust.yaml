@@ -19,7 +19,7 @@ spec:
         values:
         - argocd
         - postgres
-        - pgadmin
+        - dev-pgadmin
         - monitoring
         - longhorn-system
         - litellm

@@ -13,4 +13,4 @@ scrape_configs:
 - job_name: postgres-exporter
   static_configs:
   - targets:
-    - postgres-exporter.postgres-exporter.svc.cluster.local:9187
+    - postgres-exporter.dev-postgres-exporter.svc.cluster.local:9187

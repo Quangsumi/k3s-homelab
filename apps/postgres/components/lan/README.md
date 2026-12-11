@@ -1,4 +1,4 @@
-# PostgreSQL LAN mTLS Component
+# PostgreSQL LAN mTLS
 
 ```mermaid
 flowchart LR
@@ -7,20 +7,17 @@ flowchart LR
     Internal["pgAdmin & K3s apps"] -->|"ClusterIP"| Pod
 ```
 
-This reusable Kustomize `Component` adds the generic LAN mTLS plumbing:
+Self-contained Kustomize `Component` for LAN mTLS access (`pg-k3s.lab:5432`):
 
 - [service.yaml](service.yaml) — MetalLB `LoadBalancer` Service (`loadBalancerClass: metallb.io/lan`, `allocateLoadBalancerNodePorts: false`, `externalTrafficPolicy: Local`).
-- [tls-patch.yaml](tls-patch.yaml) — Patches `StatefulSet/postgres` to stage TLS certs from Secret `postgres-lan-tls`, enable `ssl=on`, and load `/run/postgres-lan/pg_hba.conf` from ConfigMap `postgres-lan-hba`.
-
-Each overlay that enables this component supplies its own environment-specific:
-1. MetalLB pool annotation/label and `loadBalancerSourceRanges` (e.g., [lan-service-patch.yaml](../../overlays/shared/lan-service-patch.yaml)).
-2. `postgres-lan-hba` ConfigMap via `configMapGenerator` (e.g., [pg_hba.conf](../../overlays/shared/pg_hba.conf)).
-3. LAN ingress `NetworkPolicy` (e.g., [network-policies.yaml](../../overlays/shared/network-policies.yaml)).
+- [network-policy.yaml](network-policy.yaml) — Allows TCP 5432 from approved LAN client CIDRs.
+- [pg_hba.conf](pg_hba.conf) — Generated into ConfigMap `postgres-lan-hba` via `configMapGenerator`.
+- [tls-patch.yaml](tls-patch.yaml) — Patches `StatefulSet/postgres` to stage TLS certs from Secret `postgres-lan-tls`, enable `ssl=on`, and load `/run/postgres-lan/pg_hba.conf`.
 
 The MetalLB `IPAddressPool` (`192.168.30.211/32`) and `L2Advertisement` are
 managed centrally in [infrastructure/metallb](../../../../infrastructure/metallb/).
 
-## Prerequisites (`shared` overlay)
+## Prerequisites
 
 1. **Reserve IP & DNS:** Confirm `192.168.30.211` is reserved outside DHCP on
    VLAN 30 and point `pg-k3s.lab` to `192.168.30.211` for LAN clients. Sync
@@ -40,8 +37,8 @@ managed centrally in [infrastructure/metallb](../../../../infrastructure/metallb
    rotating the Secret.
 3. **Verify `pg_hba.conf` & CIDRs:** Confirm `SHOW hba_file;` returns
    `/var/lib/postgresql/data/pgdata/pg_hba.conf`. Keep the approved client CIDRs
-   in sync across the overlay's `lan-service-patch.yaml`, `network-policies.yaml`,
-   and `pg_hba.conf`.
+   in sync across [service.yaml](service.yaml), [network-policy.yaml](network-policy.yaml),
+   and [pg_hba.conf](pg_hba.conf).
 4. **Create LAN role & client cert:**
 
    ```sql
@@ -75,6 +72,5 @@ unapproved VLAN 30 hosts. Confirm existing in-cluster apps and pgAdmin still con
 
 ## Disable LAN access
 
-Remove `- ../../components/lan`, `lan-service-patch.yaml`, the `postgres-lan-hba`
-`configMapGenerator`, and the LAN `NetworkPolicy` from the overlay, then prune
-only the removed LAN resources in Argo CD.
+Remove `- ../../components/lan` from `apps/postgres/overlays/shared/kustomization.yaml`
+and prune only the removed LAN resources in Argo CD.

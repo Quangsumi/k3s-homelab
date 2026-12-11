@@ -3,6 +3,12 @@ kind: Component
 
 resources:
   - service.yaml
+  - network-policy.yaml
+
+configMapGenerator:
+  - name: postgres-lan-hba
+    files:
+      - pg_hba.conf
 
 patches:
   - path: tls-patch.yaml

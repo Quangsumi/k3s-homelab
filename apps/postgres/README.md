@@ -17,8 +17,8 @@ Future `dev` and `homelab` overlays can use `dev-` and `homelab-` prefixes.
 ## Layout
 
 - `base/` — Generic StatefulSet, ExternalSecret, ClusterIP Service, and default-deny ingress NetworkPolicy.
-- `components/lan/` — Generic opt-in LAN mTLS plumbing (LoadBalancer Service skeleton + StatefulSet TLS/HBA patch). See [LAN mTLS runbook](components/lan/README.md).
-- `overlays/shared/` — Sets `namespace: postgres`, enables `components/lan`, patches `priorityClassName` and MetalLB pool/source ranges, supplies `pg_hba.conf`, adds client/LAN NetworkPolicies, and keeps the Traefik `IngressRouteTCP` route.
+- `components/lan/` — Self-contained opt-in LAN mTLS feature (LoadBalancer Service, LAN NetworkPolicy, `pg_hba.conf`, and StatefulSet TLS/HBA patch). See [LAN mTLS runbook](components/lan/README.md).
+- `overlays/shared/` — Sets `namespace: postgres`, enables `components/lan`, patches `priorityClassName`, adds in-cluster client NetworkPolicies, and keeps the Traefik `IngressRouteTCP` route.
 
 MetalLB IP allocation (`IPAddressPool/postgres-lan` and `L2Advertisement`) lives
 in [infrastructure/metallb](../../infrastructure/metallb/) alongside `traefik-lan`.

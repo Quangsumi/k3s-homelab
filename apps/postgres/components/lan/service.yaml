@@ -10,7 +10,13 @@ spec:
   type: LoadBalancer
   loadBalancerClass: metallb.io/lan
   allocateLoadBalancerNodePorts: false
+
+  # Disables SNAT (masquerading) on node so pod sees the real LAN IP (e.g., 192.168.40.196)
+  # instead of the K3s node's IP (192.168.30.x). The trade-off is that MetalLB only advertises
+  # the VIP from the node where the pod is actually running. So Speaker need to run on that node
   externalTrafficPolicy: Local
+
+  # Node fireall level, block before traffic hit the pods (hba, networkpolicy)
   loadBalancerSourceRanges:
     - 192.168.40.196/32
     - 192.168.90.196/32

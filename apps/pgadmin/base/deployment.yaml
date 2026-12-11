@@ -15,7 +15,6 @@ spec:
       labels:
         app: pgadmin
     spec:
-      priorityClassName: homelab-dev
       securityContext:
         fsGroup: 5050
         fsGroupChangePolicy: OnRootMismatch

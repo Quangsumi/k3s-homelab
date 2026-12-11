@@ -10,3 +10,12 @@ resources:
 
 components:
   - ../../components/lan
+
+configMapGenerator:
+  - name: postgres-lan-hba
+    files:
+      - pg_hba.conf
+
+patches:
+  - path: statefulset-patch.yaml
+  - path: lan-service-patch.yaml

@@ -1,7 +1,7 @@
 # PostgreSQL exporter
 
 Optional [Argo CD Application](argocd-app.yaml) that deploys `postgres-exporter`
-into its own `postgres-exporter` namespace. The PostgreSQL `dev` overlay allows
+into its own `postgres-exporter` namespace. The PostgreSQL `shared` overlay allows
 this namespace's pod to connect on TCP 5432.
 
 ## Configuration

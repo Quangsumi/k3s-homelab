@@ -1,22 +1,24 @@
 # PostgreSQL
 
-PostgreSQL uses a namespace-neutral `base/`, opt-in `components/`, and
-environment `overlays/`. Each overlay sets its own namespace and Argo CD creates
-it with `CreateNamespace=true`.
+PostgreSQL uses a generic, namespace-neutral `base/`, reusable opt-in
+`components/`, and environment `overlays/`. Environment-specific values
+(`namespace`, `priorityClassName`, MetalLB pool/source ranges, `pg_hba.conf`,
+and client NetworkPolicies) are patched or supplied by each overlay.
 
-Related apps live in their own directories and namespaces:
+The `shared` environment uses the plain namespace `postgres` (no prefix/suffix).
+Future `dev` and `homelab` overlays can use `dev-` and `homelab-` prefixes.
 
-| App | Path | Argo CD Application | Namespace |
-| --- | --- | --- | --- |
-| PostgreSQL | `apps/postgres` | [argocd-app.yaml](argocd-app.yaml) | `postgres` |
-| pgAdmin | [apps/pgadmin](../pgadmin/) | [argocd-app.yaml](../pgadmin/argocd-app.yaml) | `pgadmin` |
-| PostgreSQL exporter | [apps/postgres-exporter](../postgres-exporter/) | [argocd-app.yaml](../postgres-exporter/argocd-app.yaml) | `postgres-exporter` |
+| App | Path | Environment | Argo CD Application | Namespace |
+| --- | --- | --- | --- | --- |
+| PostgreSQL | `apps/postgres` | `shared` | [argocd-app.yaml](argocd-app.yaml) | `postgres` |
+| pgAdmin | [apps/pgadmin](../pgadmin/) | `dev` | [argocd-app.yaml](../pgadmin/argocd-app.yaml) | `pgadmin` |
+| PostgreSQL exporter | [apps/postgres-exporter](../postgres-exporter/) | `dev` | [argocd-app.yaml](../postgres-exporter/argocd-app.yaml) | `postgres-exporter` |
 
 ## Layout
 
-- `base/` — StatefulSet, ExternalSecret, ClusterIP Service, and default-deny ingress NetworkPolicy.
-- `components/lan/` — Opt-in LAN mTLS exposure (MetalLB LoadBalancer Service, LAN NetworkPolicy, `pg_hba.conf`, and StatefulSet TLS patch). See [LAN mTLS runbook](components/lan/README.md).
-- `overlays/dev/` — Sets `namespace: postgres`, enables `components/lan`, adds in-cluster client NetworkPolicies, and keeps the Traefik `IngressRouteTCP` route.
+- `base/` — Generic StatefulSet, ExternalSecret, ClusterIP Service, and default-deny ingress NetworkPolicy.
+- `components/lan/` — Generic opt-in LAN mTLS plumbing (LoadBalancer Service skeleton + StatefulSet TLS/HBA patch). See [LAN mTLS runbook](components/lan/README.md).
+- `overlays/shared/` — Sets `namespace: postgres`, enables `components/lan`, patches `priorityClassName` and MetalLB pool/source ranges, supplies `pg_hba.conf`, adds client/LAN NetworkPolicies, and keeps the Traefik `IngressRouteTCP` route.
 
 MetalLB IP allocation (`IPAddressPool/postgres-lan` and `L2Advertisement`) lives
 in [infrastructure/metallb](../../infrastructure/metallb/) alongside `traefik-lan`.
@@ -44,7 +46,7 @@ GRANT CONNECT ON DATABASE litellm TO litellm_user;
 
 1. Sync [infrastructure/metallb](../../infrastructure/metallb/) so `IPAddressPool/postgres-lan` is ready.
 2. Prepare the `postgres-lan-tls` Secret in namespace `postgres` (see [components/lan/README.md](components/lan/README.md)).
-3. Update the `postgres` Argo CD Application source path to `apps/postgres/overlays/dev`.
+3. Update the `postgres` Argo CD Application source path to `apps/postgres/overlays/shared`.
 4. **Disable automated pruning and leave Prune unchecked on the first sync.** The
    old monolithic Application tracked `Namespace/postgres` explicitly; pruning it
    would delete the database and its PVCs. Retire the old `pgadmin` resources in
@@ -54,7 +56,7 @@ GRANT CONNECT ON DATABASE litellm TO litellm_user;
 
 ```sh
 kubectl kustomize apps/postgres/base
-kubectl kustomize apps/postgres/overlays/dev
+kubectl kustomize apps/postgres/overlays/shared
 kubectl kustomize apps/pgadmin/overlays/dev
 kubectl kustomize apps/postgres-exporter/overlays/dev
 ```

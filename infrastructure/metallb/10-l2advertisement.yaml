@@ -6,3 +6,5 @@ metadata:
 spec:
   ipAddressPools:
     - traefik-lan
+    - postgres-lan
+

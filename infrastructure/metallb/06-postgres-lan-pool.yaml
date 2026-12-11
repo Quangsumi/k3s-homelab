@@ -1,0 +1,16 @@
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: postgres-lan
+  namespace: metallb-system
+spec:
+  # Reserved LAN VIP for PostgreSQL mTLS (confirm outside DHCP before sync).
+  addresses:
+    - 192.168.30.211/32
+  autoAssign: false
+  serviceAllocation:
+    namespaces:
+      - postgres
+    serviceSelectors:
+      - matchLabels:
+          app.kubernetes.io/name: postgres-lan

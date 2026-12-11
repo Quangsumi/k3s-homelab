@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: postgres-exporter
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    repoURL: https://github.com/Quangsumi/k3s-homelab.git
+    targetRevision: main
+    path: apps/postgres-exporter/overlays/dev
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: postgres-exporter
+
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

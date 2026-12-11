@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgadmin
+spec:
+  replicas: 1
+  strategy:
+    # Ensure only one pod mounts the RWO PVC at a time.
+    type: Recreate
+  selector:
+    matchLabels:
+      app: pgadmin
+  template:
+    metadata:
+      labels:
+        app: pgadmin
+    spec:
+      priorityClassName: homelab-dev
+      securityContext:
+        fsGroup: 5050
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        - name: fix-permissions
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              chown -R 5050:5050 /var/lib/pgadmin
+              chmod -R u+rwX,g+rwX /var/lib/pgadmin
+          volumeMounts:
+            - name: pgadmin-data
+              mountPath: /var/lib/pgadmin
+      containers:
+        - name: pgadmin
+          image: dpage/pgadmin4:9.18
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsUser: 5050
+            runAsGroup: 5050
+          ports:
+            - name: http
+              containerPort: 80
+          envFrom:
+            - secretRef:
+                name: pgadmin-secret-infisical
+          env:
+            - name: SSL_CERT_FILE
+              value: /etc/homelab/trust/ca-bundle.pem
+            - name: REQUESTS_CA_BUNDLE
+              value: /etc/homelab/trust/ca-bundle.pem
+          resources:
+            requests:
+              cpu: 50m
+              memory: 384Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: pgadmin-data
+              mountPath: /var/lib/pgadmin
+            - name: pgadmin-config
+              mountPath: /pgadmin4/config_local.py
+              subPath: config_local.py
+              readOnly: true
+            - name: pgadmin-oidc
+              mountPath: /etc/pgadmin/oidc
+              readOnly: true
+            - name: homelab-trust
+              mountPath: /etc/homelab/trust
+              readOnly: true
+      volumes:
+        - name: pgadmin-data
+          persistentVolumeClaim:
+            claimName: pgadmin-data
+        - name: pgadmin-config
+          configMap:
+            name: pgadmin-config
+        - name: pgadmin-oidc
+          secret:
+            secretName: pgadmin-oidc-secret
+            items:
+              - key: clientSecret
+                path: client-secret
+        - name: homelab-trust
+          configMap:
+            name: homelab-outbound-trust
+            items:
+              - key: ca-bundle.pem
+                path: ca-bundle.pem

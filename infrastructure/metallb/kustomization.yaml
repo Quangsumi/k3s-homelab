@@ -3,4 +3,5 @@ kind: Kustomization
 resources:
   #- 00-ipaddresspool.yaml
   - 05-traefik-lan-pool.yaml
+  - 06-postgres-lan-pool.yaml
   - 10-l2advertisement.yaml

@@ -22,3 +22,4 @@ spec:
       labels:
         environment: dev
         app: postgres-exporter
+        priority: homelab-diagnostics

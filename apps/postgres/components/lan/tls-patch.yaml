@@ -14,7 +14,7 @@ spec:
             - -ec
             - |
               umask 077
-              for file in tls.crt tls.key client-ca.crt; do
+              for file in tls.crt tls.key; do
                 cp "/run/postgres-tls-source/$file" "/run/postgres-tls/$file"
                 chown postgres:postgres "/run/postgres-tls/$file"
                 chmod 0600 "/run/postgres-tls/$file"
@@ -36,12 +36,15 @@ spec:
             - -c
             - ssl_key_file=/run/postgres-tls/tls.key
             - -c
-            - ssl_ca_file=/run/postgres-tls/client-ca.crt
+            - ssl_ca_file=/run/postgres-ca/ca-bundle.pem
             - -c
             - hba_file=/run/postgres-lan/pg_hba.conf
           volumeMounts:
             - name: postgres-lan-tls
               mountPath: /run/postgres-tls
+              readOnly: true
+            - name: postgres-lan-ca
+              mountPath: /run/postgres-ca
               readOnly: true
             - name: postgres-lan-hba
               mountPath: /run/postgres-lan
@@ -54,6 +57,12 @@ spec:
           secret:
             secretName: postgres-lan-tls
             defaultMode: 0400
+        - name: postgres-lan-ca
+          configMap:
+            name: homelab-service-trust
+            items:
+              - key: ca-bundle.pem
+                path: ca-bundle.pem
         - name: postgres-lan-hba
           configMap:
             name: postgres-lan-hba

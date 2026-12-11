@@ -20,3 +20,4 @@ spec:
         - external-secrets
         - monitoring
         - kube-system
+        - postgres

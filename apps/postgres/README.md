@@ -44,8 +44,8 @@ GRANT CONNECT ON DATABASE litellm TO litellm_user;
 
 ## First sync after the split
 
-1. Sync [infrastructure/metallb](../../infrastructure/metallb/) so `IPAddressPool/postgres-lan` is ready.
-2. Prepare the `postgres-lan-tls` Secret in namespace `postgres` (see [components/lan/README.md](components/lan/README.md)).
+1. Sync [infrastructure/metallb](../../infrastructure/metallb/) and [pki](../../pki/) so `IPAddressPool/postgres-lan` and `ConfigMap/homelab-service-trust` are ready.
+2. Add `/postgres/LAN_TLS_CRT` and `/postgres/LAN_TLS_KEY` in Infisical (synced automatically by `ExternalSecret/postgres-lan-tls`; see [components/lan/README.md](components/lan/README.md)).
 3. Update the `postgres` Argo CD Application source path to `apps/postgres/overlays/shared`.
 4. **Disable automated pruning and leave Prune unchecked on the first sync.** The
    old monolithic Application tracked `Namespace/postgres` explicitly; pruning it

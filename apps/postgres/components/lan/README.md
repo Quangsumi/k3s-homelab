@@ -9,32 +9,35 @@ flowchart LR
 
 Self-contained Kustomize `Component` for LAN mTLS access (`pg-k3s.lab:5432`):
 
+- [external-secret.yaml](external-secret.yaml) — Syncs `tls.crt` and `tls.key` from Infisical into Secret `postgres-lan-tls`.
 - [service.yaml](service.yaml) — MetalLB `LoadBalancer` Service (`loadBalancerClass: metallb.io/lan`, `allocateLoadBalancerNodePorts: false`, `externalTrafficPolicy: Local`).
 - [network-policy.yaml](network-policy.yaml) — Allows TCP 5432 from approved LAN client CIDRs.
 - [pg_hba.conf](pg_hba.conf) — Generated into ConfigMap `postgres-lan-hba` via `configMapGenerator`.
-- [tls-patch.yaml](tls-patch.yaml) — Patches `StatefulSet/postgres` to stage TLS certs from Secret `postgres-lan-tls`, enable `ssl=on`, and load `/run/postgres-lan/pg_hba.conf`.
+- [tls-patch.yaml](tls-patch.yaml) — Patches `StatefulSet/postgres` to stage `tls.crt`/`tls.key` from `postgres-lan-tls`, mount `homelab-service-trust` (`ca-bundle.pem`) for client cert verification, enable `ssl=on`, and load `/run/postgres-lan/pg_hba.conf`.
 
 The MetalLB `IPAddressPool` (`192.168.30.211/32`) and `L2Advertisement` are
-managed centrally in [infrastructure/metallb](../../../../infrastructure/metallb/).
+managed centrally in [infrastructure/metallb](../../../../infrastructure/metallb/),
+and `homelab-service-trust` is distributed by [pki/20-homelab-service-trust.yaml](../../../../pki/20-homelab-service-trust.yaml).
 
 ## Prerequisites
 
 1. **Reserve IP & DNS:** Confirm `192.168.30.211` is reserved outside DHCP on
    VLAN 30 and point `pg-k3s.lab` to `192.168.30.211` for LAN clients. Sync
-   `infrastructure/metallb` so the `postgres-lan` pool is active.
-2. **Server TLS Secret:** Issue a server leaf cert for `pg-k3s.lab` (Server Auth)
-   in Infisical and create Secret `postgres-lan-tls` in namespace `postgres`
-   outside Git:
+   `infrastructure/metallb` and `pki/` so `postgres-lan` pool and
+   `homelab-service-trust` ConfigMap are active.
+2. **Infisical server TLS secrets:** Issue a server leaf cert for `pg-k3s.lab`
+   (Server Auth) in Infisical and store two keys in Infisical Secrets (synced
+   automatically by [external-secret.yaml](external-secret.yaml)):
 
-   | Secret key | Contents |
-   | --- | --- |
-   | `tls.crt` | PostgreSQL server leaf + issuing intermediate |
-   | `tls.key` | Matching server private key |
-   | `client-ca.crt` | Public Homelab Root CA v2 PEM for client cert verification |
+   | Infisical key | Secret key | Contents |
+   | --- | --- | --- |
+   | `/postgres/LAN_TLS_CRT` | `tls.crt` | PostgreSQL server leaf + issuing intermediate |
+   | `/postgres/LAN_TLS_KEY` | `tls.key` | Matching server private key |
 
    The `stage-postgres-lan-tls` initContainer copies these into a memory-backed
    `emptyDir` owned by `postgres:postgres` (`0600`). Recreate the pod after
-   rotating the Secret.
+   rotating the cert. Client CA verification reads `ca-bundle.pem` directly from
+   `ConfigMap/homelab-service-trust`.
 3. **Verify `pg_hba.conf` & CIDRs:** Confirm `SHOW hba_file;` returns
    `/var/lib/postgresql/data/pgdata/pg_hba.conf`. Keep the approved client CIDRs
    in sync across [service.yaml](service.yaml), [network-policy.yaml](network-policy.yaml),

@@ -18,8 +18,9 @@ spec:
 
   # Node fireall level, block before traffic hit the pods (hba, networkpolicy)
   loadBalancerSourceRanges:
+    - 192.168.40.102/32
     - 192.168.40.196/32
-    - 192.168.90.196/32
+    - 192.168.90.90/32
   selector:
     app: postgres
   ports:

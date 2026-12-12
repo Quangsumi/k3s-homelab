@@ -3,6 +3,5 @@ kind: Kustomization
 
 resources:
   - ../../pki
-  - 01-external-secret.yaml
-  - 05-cluster-issuer.yaml
+  - local-signed
   - infisical-acme

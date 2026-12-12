@@ -18,4 +18,4 @@ patches:
     patch: |-
       - op: replace
         path: /spec/secretStoreRef/name
-        value: infisical-shared
+        value: eso-infisical-shared-store

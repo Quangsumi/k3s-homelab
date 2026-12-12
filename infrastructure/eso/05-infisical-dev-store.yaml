@@ -1,7 +1,7 @@
 apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
 metadata:
-  name: infisical-dev
+  name: eso-infisical-dev-store
 spec:
   conditions:
     - namespaceRegexes:
@@ -17,14 +17,14 @@ spec:
       auth:
         universalAuthCredentials:
           clientId:
-            name: infisical-universal-auth-dev
+            name: eso-dev-viewer
             namespace: external-secrets
             key: clientId
           clientSecret:
-            name: infisical-universal-auth-dev
+            name: eso-dev-viewer
             namespace: external-secrets
             key: clientSecret
       secretsScope:
-        projectSlug: k3s-j0tn
+        projectSlug: k3s
         environmentSlug: dev
         secretsPath: /

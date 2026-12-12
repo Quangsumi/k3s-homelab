@@ -13,4 +13,4 @@ patches:
     patch: |-
       - op: replace
         path: /spec/secretStoreRef/name
-        value: infisical-dev
+        value: eso-infisical-dev-store

@@ -2,10 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   # Manually apply credentials outside Git:
-  # - 02-infisical-universal-auth.yaml
-  # - 02-infisical-env-universal-auth.yaml
-  # Legacy store — remove once all apps migrate to infisical-{shared,dev,homelab}.
-  - 03-infisical-cluster-secret-store.yaml
+  # - 02-infisical-env-universal-auth.yaml.key
   - 04-infisical-shared-store.yaml
   - 05-infisical-dev-store.yaml
   - 06-infisical-homelab-store.yaml

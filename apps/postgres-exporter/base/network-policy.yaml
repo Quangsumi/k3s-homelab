@@ -12,14 +12,12 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: monitoring
+              kubernetes.io/metadata.name: prometheus-agent
           podSelector:
-            # Keep the old scraper working during the Agent migration.
             matchExpressions:
               - key: app
                 operator: In
                 values:
-                  - prometheus
                   - prometheus-agent
       ports:
         - protocol: TCP

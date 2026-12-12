@@ -18,12 +18,6 @@ spec:
               app.kubernetes.io/name: coder
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: litellm
-          podSelector:
-            matchLabels:
-              app: litellm
-        - namespaceSelector:
-            matchLabels:
               kubernetes.io/metadata.name: normal-ass-note
           podSelector:
             matchLabels:

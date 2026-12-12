@@ -3,13 +3,6 @@ kind: Kustomization
 namespace: monitoring
 resources:
 - shared
-# - grafana
-# - prometheus
-- prometheus-agent
-# - prometheus-oauth2-proxy
-- kube-state-metrics
-# - loki
-# - jaeger
-# - otel-gateway
 - fluent-bit
-# - aspire-dashboard
+- prometheus-agent
+- kube-state-metrics

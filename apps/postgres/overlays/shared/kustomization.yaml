@@ -13,3 +13,9 @@ components:
 
 patches:
   - path: statefulset-patch.yaml
+  - target:
+      kind: ExternalSecret
+    patch: |-
+      - op: replace
+        path: /spec/secretStoreRef/name
+        value: infisical-shared

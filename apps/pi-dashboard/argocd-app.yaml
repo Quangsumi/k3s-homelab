@@ -9,11 +9,11 @@ spec:
   source:
     repoURL: https://github.com/Quangsumi/k3s-homelab.git
     targetRevision: main
-    path: apps/pi-dashboard/overlays/dev
+    path: apps/pi-dashboard/overlays/homelab
 
   destination:
     server: https://kubernetes.default.svc
-    namespace: dev-pi-dashboard
+    namespace: homelab-pi-dashboard
 
   syncPolicy:
     automated:
@@ -23,7 +23,7 @@ spec:
       - CreateNamespace=true
     managedNamespaceMetadata:
       labels:
-        environment: dev
+        environment: homelab
         app: pi-dashboard
         pod-security.kubernetes.io/enforce: restricted
         pod-security.kubernetes.io/enforce-version: latest

@@ -1,0 +1,30 @@
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: infisical-homelab
+spec:
+  conditions:
+    - namespaceRegexes:
+        - "^homelab-"
+  provider:
+    infisical:
+      hostAPI: https://infisical.lab
+      caProvider:
+        type: ConfigMap
+        name: homelab-service-trust
+        namespace: external-secrets
+        key: ca-bundle.pem
+      auth:
+        universalAuthCredentials:
+          clientId:
+            name: infisical-universal-auth-homelab
+            namespace: external-secrets
+            key: clientId
+          clientSecret:
+            name: infisical-universal-auth-homelab
+            namespace: external-secrets
+            key: clientSecret
+      secretsScope:
+        projectSlug: k3s-j0tn
+        environmentSlug: homelab
+        secretsPath: /

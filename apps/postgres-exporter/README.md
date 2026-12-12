@@ -6,9 +6,11 @@ Optional [Argo CD Application](argocd-app.yaml) that deploys
 
 ## Configuration
 
-- Set Infisical `/postgres-exporter/DATA_SOURCE_URI` host to
-  `postgres.postgres.svc.cluster.local:5432` (keep existing database and options).
-- Credentials continue to come from `DATA_SOURCE_USER` and `DATA_SOURCE_PASS`.
+- In Infisical (`dev` environment), set `/dev-postgres-exporter/DATA_SOURCE_URI`
+  host to `postgres.postgres.svc.cluster.local:5432` (keep existing database and
+  options).
+- Credentials come from `/dev-postgres-exporter/DATA_SOURCE_USER` and
+  `/dev-postgres-exporter/DATA_SOURCE_PASS` via `ClusterSecretStore/infisical-dev`.
 - Prometheus scrape configs target `postgres-exporter.dev-postgres-exporter.svc.cluster.local:9187`.
 
 This app is stateless (no PVC). If an older exporter exists in `postgres`,

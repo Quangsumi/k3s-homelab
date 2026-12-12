@@ -26,8 +26,9 @@ and `homelab-service-trust` is distributed by [pki/20-homelab-service-trust.yaml
    `infrastructure/metallb` and `pki/` so `postgres-lan` pool and
    `homelab-service-trust` ConfigMap are active.
 2. **Infisical server TLS secrets:** Issue a server leaf cert for `pg-k3s.lab`
-   (Server Auth) in Infisical and store two keys in Infisical Secrets (synced
-   automatically by [external-secret.yaml](external-secret.yaml)):
+   (Server Auth) in Infisical and store two keys in Infisical's `shared`
+   environment (synced via `ClusterSecretStore/infisical-shared` by
+   [external-secret.yaml](external-secret.yaml)):
 
    | Infisical key | Secret key | Contents |
    | --- | --- | --- |

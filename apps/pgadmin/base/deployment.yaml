@@ -5,7 +5,7 @@ metadata:
 spec:
   replicas: 1
   strategy:
-    # Ensure only one pod mounts the RWO PVC at a time.
+    # Ensure only one Devployment mounts the RWO PVC at a time.
     type: Recreate
   selector:
     matchLabels:
@@ -42,7 +42,7 @@ spec:
               containerPort: 80
           envFrom:
             - secretRef:
-                name: pgadmin-secret-infisical
+                name: pgadmin-secrets
           env:
             - name: SSL_CERT_FILE
               value: /etc/homelab/trust/ca-bundle.pem
@@ -76,7 +76,7 @@ spec:
             name: pgadmin-config
         - name: pgadmin-oidc
           secret:
-            secretName: pgadmin-oidc-secret
+            secretName: pgadmin-oidc-secrets
             items:
               - key: clientSecret
                 path: client-secret

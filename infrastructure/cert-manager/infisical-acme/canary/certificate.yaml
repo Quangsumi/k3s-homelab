@@ -6,7 +6,7 @@ metadata:
 spec:
   secretName: infisical-acme-canary-tls
   issuerRef:
-    name: infisical-acme
+    name: homelab-root-ca-v2-issuer
     kind: ClusterIssuer
     group: cert-manager.io
   dnsNames:

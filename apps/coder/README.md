@@ -8,7 +8,7 @@ Browser and desktop VS Code connect to the same files. Git push triggers existin
 | Coder | Official chart/image `2.38.6`; 1 replica; request 1 CPU / 2 GiB RAM |
 | Database | Existing `postgres.postgres.svc.cluster.local:5432`; database `coder`, role `coder_user` |
 | Workspace | AMD64 worker; request 1 CPU / 2 GiB, limit 2 CPU / 4 GiB; 20 GiB Longhorn home |
-| Access | Traefik + `infisical-acme` for `coder.lab`; `*.coder.lab` with `homelab-ca` for workspace browser apps |
+| Access | Traefik + `homelab-root-ca-v2-issuer` for `coder.lab`; `*.coder.lab` with `homelab-root-ca-v1-issuer` for workspace browser apps |
 | Secrets | ESO `ClusterSecretStore/infisical`; no credentials in Git |
 
 **Commands below are manual rollout steps after PR review and merge.** Run from
@@ -23,7 +23,7 @@ kubectl get nodes -L kubernetes.io/arch,node-role.kubernetes.io/control-plane
 kubectl get storageclass longhorn
 kubectl -n postgres get statefulset/postgres service/postgres
 kubectl get clustersecretstore infisical
-kubectl get clusterissuer infisical-acme
+kubectl get clusterissuer homelab-root-ca-v2-issuer
 ```
 
 Increase worker RAM first; allow at least 4 GiB of free schedulable RAM for Coder
@@ -174,11 +174,11 @@ dig @192.168.40.1 test.coder.lab A +short
 
 1. After merging, sync **coder** in Argo CD. The wildcard Ingress sends editor
    requests to Coder. cert-manager issues its certificate from the existing
-   `homelab-ca` ClusterIssuer. The collaborator's browser needs to trust the
+   `homelab-root-ca-v1-issuer` ClusterIssuer. The collaborator's browser needs to trust the
    [Homelab v1 root](../../pki/public/homelab-root-v1.crt) for that hostname.
 
    ```bash
-   kubectl wait --for=condition=Ready clusterissuer/homelab-ca --timeout=180s
+   kubectl wait --for=condition=Ready clusterissuer/homelab-root-ca-v1-issuer --timeout=180s
    argocd app sync coder
    kubectl -n coder wait --for=condition=Ready certificate/coder-workspace-apps --timeout=180s
    kubectl -n coder rollout status deployment/coder --timeout=300s

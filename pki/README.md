@@ -11,7 +11,7 @@ trust-manager and the [Ansible certificate playbook](../ansible/playbooks/certif
 | `proxmox-cluster-ca.crt` and `endgame-selfsigned.crt` | Native Proxmox API certificates retained in `bundles/proxmox-api-trust.pem`. The live Pi dashboard reaches the v2-signed API endpoints. |
 
 Caddy and Traefik serve leaf certificates and their issuing intermediates.
-Distribute the public roots to clients. The legacy `homelab-ca` ClusterIssuer
+Distribute the public roots to clients. The legacy `homelab-root-ca-v1-issuer` ClusterIssuer
 still serves [the Coder workspace wildcard](../apps/coder/manifests/30-workspace-apps-ingress.yaml).
 Keep its signing Secret and v1 trust until that wildcard is replaced.
 

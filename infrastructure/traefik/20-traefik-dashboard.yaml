@@ -17,7 +17,7 @@ spec:
       services:
         - name: api@internal
           kind: TraefikService
-          
+
     # Keycloak's callback and other OAuth endpoints go directly to the
     # proxy Service so the proxy can establish the browser session.
     - match: Host(`traefik.lab`) && PathPrefix(`/oauth2/`)
@@ -50,8 +50,8 @@ spec:
       - __Host-traefik_dashboard_oauth2_3
 
 ---
-# normal Ingress works with cert-manager.io/cluster-issuer: infisical-acme
-# cert-manager's ingress-shim watches standard Kubernetes Ingress resources. 
+# normal Ingress works with cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+# cert-manager's ingress-shim watches standard Kubernetes Ingress resources.
 # It does not automatically do the same thing for Traefik's IngressRoute CRD.
 apiVersion: cert-manager.io/v1
 kind: Certificate
@@ -62,7 +62,7 @@ spec:
   secretName: traefik-lab-tls
 
   issuerRef:
-    name: infisical-acme
+    name: homelab-root-ca-v2-issuer
     kind: ClusterIssuer
 
   privateKey:

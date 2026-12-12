@@ -62,7 +62,7 @@ spec:
           ports:
             - name: http
               containerPort: 3000
-          
+
           readinessProbe:
             tcpSocket:
               port: 3000
@@ -116,7 +116,7 @@ spec:
             - name: outbound-trust
               mountPath: /etc/homelab/trust
               readOnly: true
-            
+
       volumes:
         - name: log-dashboard-provider
           configMap:
@@ -146,7 +146,7 @@ spec:
         - name: outbound-trust
           configMap:
             name: homelab-outbound-trust
-        
+
 
 ---
 apiVersion: v1
@@ -217,8 +217,8 @@ metadata:
   name: grafana
   namespace: monitoring
   annotations:
-    # cert-manager.io/cluster-issuer: homelab-ca
-    cert-manager.io/cluster-issuer: infisical-acme
+    # cert-manager.io/cluster-issuer: homelab-root-ca-v1-issuer
+    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always # Rotate the private key on every certificate renewal

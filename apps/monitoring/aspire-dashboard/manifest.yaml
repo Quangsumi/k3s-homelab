@@ -79,7 +79,7 @@ spec:
             - name: AUTHENTICATION__SCHEMES__OPENIDCONNECT__SCOPE__1
               value: profile
             - name: AUTHENTICATION__SCHEMES__OPENIDCONNECT__SCOPE__2
-              value: email            
+              value: email
             - name: DASHBOARD__FRONTEND__OPENIDCONNECT__REQUIREDCLAIMTYPE
               value: groups
             - name: DASHBOARD__FRONTEND__OPENIDCONNECT__REQUIREDCLAIMVALUE
@@ -171,8 +171,8 @@ metadata:
   name: aspire-dashboard
   namespace: monitoring
   annotations:
-    # cert-manager.io/cluster-issuer: homelab-ca
-    cert-manager.io/cluster-issuer: infisical-acme
+    # cert-manager.io/cluster-issuer: homelab-root-ca-v1-issuer
+    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always # Rotate the private key on every certificate renewal
@@ -201,7 +201,7 @@ metadata:
   name: aspire-dashboard-otlp-http
   namespace: monitoring
   annotations:
-    cert-manager.io/cluster-issuer: infisical-acme
+    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always

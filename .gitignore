@@ -1,9 +1,7 @@
 .evn
-.key
 
 **/.vscode/
 **/.agents/
 
 .vs/
 docs/operations/
-infrastructure/eso/02-infisical-env-universal-auth.yaml.key

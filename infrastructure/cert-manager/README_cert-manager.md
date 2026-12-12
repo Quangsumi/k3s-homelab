@@ -58,7 +58,7 @@ key and the leaf private key for each ingress in Kubernetes Secrets.
 Traefik serves the ingress leaf and intermediate. Clients get the public
 Homelab Root CA v2 from the platform trust store or a configured bundle.
 
-The legacy `homelab-ca` issuer and `homelab-ca-key-pair` Secret remain for
+The legacy `homelab-root-ca-v1-issuer` issuer and `homelab-root-ca-v1-issuer-key-pair` Secret remain for
 the Coder workspace wildcard. See [Infisical ACME](infisical-acme/README.md)
 for enrollment and [PKI distribution](../../pki/README.md) for trust.
 

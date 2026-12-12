@@ -177,7 +177,7 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 12
-          
+
           livenessProbe:
             tcpSocket:
               port: http
@@ -185,7 +185,7 @@ spec:
             periodSeconds: 20
             timeoutSeconds: 5
             failureThreshold: 12
-          
+
           startupProbe:
             tcpSocket:
               port: http
@@ -193,7 +193,7 @@ spec:
             periodSeconds: 20
             timeoutSeconds: 5
             failureThreshold: 120
-          
+
           resources:
             limits:
               memory: 2Gi
@@ -235,7 +235,7 @@ spec:
 
 # ---
 # apiVersion: v1
-# kind: Service 
+# kind: Service
 # metadata:
 #   name: litellm-lb
 #   namespace: litellm
@@ -276,8 +276,8 @@ metadata:
   name: litellm
   namespace: litellm
   annotations:
-    #cert-manager.io/cluster-issuer: homelab-ca
-    cert-manager.io/cluster-issuer: infisical-acme
+    #cert-manager.io/cluster-issuer: homelab-root-ca-v1-issuer
+    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always  # Rotate the private key on every certificate renewal

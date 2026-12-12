@@ -7,7 +7,7 @@ cert-manager -> Infisical ACME -> intermediate CA signs website certificate
 Website TLS Secret -> Traefik
 ```
 
-This base contains the enrollment ExternalSecret and `ClusterIssuer/infisical-acme`. The parent Kustomization deploys the issuer and enrollment secret. The canary is a separate base.
+This base contains the enrollment ExternalSecret and `ClusterIssuer/homelab-root-ca-v2-issuer`. The parent Kustomization deploys the issuer and enrollment secret. The canary is a separate base.
 
 ## Configuration
 
@@ -19,7 +19,7 @@ This base contains the enrollment ExternalSecret and `ClusterIssuer/infisical-ac
 - Keep the HMAC's unpadded base64url value; do not encode it again.
 - `spec.acme.caBundle`: Homelab Root CA v2 for **infisical.lab HTTPS**. See [trust maintenance](../../../pki/README.md#kubernetes-distribution).
 
-CA private keys stay in Infisical Certificate Manager. ESO copies the enrollment credential. Keep the legacy `homelab-ca` signer until migration and rollback requirements are resolved.
+CA private keys stay in Infisical Certificate Manager. ESO copies the enrollment credential. Keep the legacy `homelab-root-ca-v1-issuer` signer until migration and rollback requirements are resolved.
 
 ## HTTP-01
 
@@ -38,7 +38,7 @@ Repository root:
 kubectl kustomize infrastructure/cert-manager/infisical-acme
 kubectl kustomize infrastructure/cert-manager/infisical-acme/canary
 kubectl -n cert-manager get externalsecret infisical-acme-eab
-kubectl get clusterissuer infisical-acme
+kubectl get clusterissuer homelab-root-ca-v2-issuer
 kubectl -n cert-manager get certificate infisical-acme-canary
 kubectl -n cert-manager get certificaterequest,order,challenge
 ```

@@ -82,7 +82,7 @@ data:
         spike_limit_mib: 96
 
       # Log pipeline use this.
-      # Handle host journal logs (systemd, non-K8s) 
+      # Handle host journal logs (systemd, non-K8s)
       # These copies keep the original fields and leave the message text unchanged.
       # Which new fields become Grafana labels? See ../loki/manifest.yaml.
       transform/host:
@@ -122,7 +122,7 @@ data:
       #     "pod_ip": "..."
       #   }
       # }
-      # This processor promotes those nested fields up to the resource level (the OTel Resource), 
+      # This processor promotes those nested fields up to the resource level (the OTel Resource),
       # where downstream tools (Loki, Grafana, Jaeger) expect them
       transform/fluentbit_k8s:
         error_mode: ignore
@@ -193,16 +193,16 @@ data:
               key: app.kubernetes.io/name
               from: pod
         pod_association:        # tells the processor how to find the pod. It uses two lookup keys
-          - sources:  
+          - sources:
               - from: resource_attribute
                 name: k8s.pod.uid         # from transform/fluentbit_k8s processor above
           - sources:
               - from: resource_attribute
                 name: k8s.pod.ip
-          # for external logs coming through Traefik, the source IP is the Traefik pod's IP, 
-          # not the actual sender. If the processor tried to associate by IP, 
-          # it would incorrectly tag external host logs as belonging to the Traefik ingress pod. 
-          # The k8s.pod.uid association is the primary reliable path; IP association is secondary 
+          # for external logs coming through Traefik, the source IP is the Traefik pod's IP,
+          # not the actual sender. If the processor tried to associate by IP,
+          # it would incorrectly tag external host logs as belonging to the Traefik ingress pod.
+          # The k8s.pod.uid association is the primary reliable path; IP association is secondary
           # and only used when UID is absent
 
       # Tag everything with the cluster name
@@ -495,8 +495,8 @@ metadata:
   name: otel-gateway-otlp-http
   namespace: monitoring
   annotations:
-    # cert-manager.io/cluster-issuer: homelab-ca
-    cert-manager.io/cluster-issuer: infisical-acme
+    # cert-manager.io/cluster-issuer: homelab-root-ca-v1-issuer
+    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always # Rotate the private key on every certificate renewal

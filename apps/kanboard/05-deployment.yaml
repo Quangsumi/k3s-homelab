@@ -10,7 +10,7 @@ spec:
   resources:
     requests:
       storage: 3Gi
-      
+
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -123,8 +123,8 @@ metadata:
     # Wave 1 also moves the public route to the proxy after the wave 0 setup.
     # The Ingress and Deployment have no separate wait between them.
     argocd.argoproj.io/sync-wave: "1"
-    # cert-manager.io/cluster-issuer: homelab-ca
-    cert-manager.io/cluster-issuer: infisical-acme
+    # cert-manager.io/cluster-issuer: homelab-root-ca-v1-issuer
+    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always   # Rotate the private key on every certificate renewal

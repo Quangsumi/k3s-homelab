@@ -83,7 +83,7 @@ endpoint directly. [Kubernetes Services without selectors](https://kubernetes.io
 flowchart TD
     subgraph CLIENT["Browser to Traefik"]
         I["Ingress/deepsix or Ingress/endgame"]
-        CI["ClusterIssuer/infisical-acme"]
+        CI["ClusterIssuer/homelab-root-ca-v2-issuer"]
         CERT["Certificate/deepsix-lab-tls or Certificate/endgame-lab-tls"]
         SECRET["Secret/deepsix-lab-tls or Secret/endgame-lab-tls<br/>Serving certificate, chain, and private key"]
         I -->|cert-manager annotation leads ingress-shim to create| CERT

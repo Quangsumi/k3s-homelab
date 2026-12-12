@@ -1,7 +1,7 @@
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
-  name: infisical-acme
+  name: homelab-root-ca-v2-issuer
 spec:
   acme:
     # Copy the exact directory URL and KID from the profile in your installed UI.

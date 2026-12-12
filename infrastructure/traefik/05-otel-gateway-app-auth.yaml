@@ -4,17 +4,17 @@
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: traefik-otel-gateway-app-auth
+  name: eso-otel-gateway-app-token
   namespace: kube-system
 spec:
   refreshInterval: 1h
   secretStoreRef:
-    name: infisical
+    name: eso-infisical-shared-store
     kind: ClusterSecretStore
   target:
-    name: otel-gateway-app-auth
+    name: otel-gateway-app-token
     creationPolicy: Owner
   data:
     - secretKey: token
       remoteRef:
-        key: /otel-gateway/APP_BEARER_TOKEN
+        key: /traefik/OTEL_GATEWAY_APP_TOKEN

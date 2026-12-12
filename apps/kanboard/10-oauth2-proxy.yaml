@@ -1,14 +1,14 @@
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: kanboard-oauth2-proxy
+  name: eso-kanboard-oauth2-proxy-secrets
 spec:
   refreshInterval: 1h
   secretStoreRef:
-    name: infisical
+    name: eso-infisical-homelab-store
     kind: ClusterSecretStore
   target:
-    name: kanboard-oauth2-proxy-secret
+    name: kanboard-oauth2-proxy-secrets
     creationPolicy: Owner
   data:
     - secretKey: client-secret
@@ -101,7 +101,7 @@ spec:
             name: kanboard-oauth2-proxy-config
         - name: secrets
           secret:
-            secretName: kanboard-oauth2-proxy-secret
+            secretName: kanboard-oauth2-proxy-secrets
         - name: trust
           configMap:
             name: homelab-outbound-trust

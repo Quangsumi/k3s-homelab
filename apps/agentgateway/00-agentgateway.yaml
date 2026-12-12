@@ -6,15 +6,15 @@ metadata:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: agentgateway-credentials
+  name: eso-agentgateway-credentials
   namespace: agentgateway
 spec:
   refreshInterval: 1h
   secretStoreRef:
-    name: infisical
+    name: eso-infisical-dev-store
     kind: ClusterSecretStore
   target:
-    name: agentgateway-secret-infisical
+    name: agentgateway-secrets
     creationPolicy: Owner
   data:
     - secretKey: DATABASE_URL
@@ -182,27 +182,27 @@ spec:
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: agentgateway-secret-infisical
+                  name: agentgateway-secrets
                   key: DATABASE_URL
             - name: OPENROUTER_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: agentgateway-secret-infisical
+                  name: agentgateway-secrets
                   key: OPENROUTER_API_KEY
             - name: AGENTGATEWAY_CLIENT_KEY
               valueFrom:
                 secretKeyRef:
-                  name: agentgateway-secret-infisical
+                  name: agentgateway-secrets
                   key: AGENTGATEWAY_CLIENT_KEY
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: agentgateway-secret-infisical
+                  name: agentgateway-secrets
                   key: OIDC_CLIENT_SECRET
             - name: OIDC_COOKIE_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: agentgateway-secret-infisical
+                  name: agentgateway-secrets
                   key: OIDC_COOKIE_SECRET
             - name: SSL_CERT_FILE
               value: /etc/homelab/trust/ca-bundle.pem

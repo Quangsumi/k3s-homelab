@@ -7,15 +7,15 @@ metadata:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: normal-ass-note-credentials
+  name: eso-normal-ass-note-credentials
   namespace: normal-ass-note
 spec:
   refreshInterval: 1h
   secretStoreRef:
-    name: infisical
+    name: eso-infisical-dev-store
     kind: ClusterSecretStore
   target:
-    name: normal-ass-note-secret-infisical
+    name: normal-ass-note-credentials
     creationPolicy: Owner
   data:
     - secretKey: ConnectionStrings__DefaultConnection
@@ -69,7 +69,7 @@ spec:
             - configMapRef:
                 name: normal-ass-note-config
             - secretRef:
-                name: normal-ass-note-secret-infisical
+                name: normal-ass-note-credentials
           readinessProbe:
             httpGet:
               path: /healthz

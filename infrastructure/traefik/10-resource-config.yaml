@@ -8,7 +8,7 @@ spec:
     service:
       spec:
         type: ClusterIP # override default (LB), LB is now using Tailscale. TailScale LB -> Traefik -> app pods
-    
+
     deployment:
       kind: DaemonSet
 
@@ -22,7 +22,7 @@ spec:
       - key: node-role.kubernetes.io/control-plane
         operator: Exists
         effect: NoSchedule
-    
+
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
@@ -30,7 +30,7 @@ spec:
             - matchExpressions:
               - key: node-role.kubernetes.io/control-plane
                 operator: Exists
-    
+
     ports:
       web:
         http:
@@ -41,14 +41,14 @@ spec:
               permanent: true
               # ACME solver routers use priority 10000; normal HTTP still redirects.
               priority: 1000
-      
+
       postgres:
         port: 5432
         expose:
           default: true
         exposedPort: 5432
         protocol: TCP
-      
+
       ssh-deepsix:
         port: 2222          # Traefik pod 2222
         expose:
@@ -62,20 +62,18 @@ spec:
           default: true
         exposedPort: 2222   # ssh -> tailscale 2222 -> Traefik service 2222 -> Traefik pod 2223 -> endgame 22
         protocol: TCP
-    
+
     metrics:
       prometheus:
         addEntryPointsLabels: true
         addRoutersLabels: true
         addServicesLabels: true
 
-    # Secret otel-gateway-app-auth, key token, becomes this container variable.
-    # The value is the gateway's existing app token, fetched from Infisical.
     env:
       - name: OTEL_GATEWAY_APP_TOKEN
         valueFrom:
           secretKeyRef:
-            name: otel-gateway-app-auth
+            name: otel-gateway-app-token
             key: token
 
     # ConfigMap key ca-bundle.pem becomes this file inside each Traefik pod:
@@ -108,13 +106,13 @@ spec:
             ca: /etc/traefik/homelab-service-trust/ca-bundle.pem
         grpc:
           enabled: false
-    
+
     providers:
       kubernetesIngress:
         publishedService:
           enabled: true
           pathOverride: kube-system/traefik-tailscale-ha  # fix ArgoCD stuck at Processing
-    
+
     resources:
       requests:
         cpu: 25m

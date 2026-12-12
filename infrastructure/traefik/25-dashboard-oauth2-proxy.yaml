@@ -110,12 +110,12 @@ spec:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: traefik-dashboard-oauth2-proxy
+  name: eso-traefik-dashboard-oauth2-proxy-secret
   namespace: kube-system
 spec:
   refreshInterval: 1h
   secretStoreRef:
-    name: infisical
+    name: eso-infisical-shared-store
     kind: ClusterSecretStore
   target:
     name: traefik-dashboard-oauth2-proxy-secret

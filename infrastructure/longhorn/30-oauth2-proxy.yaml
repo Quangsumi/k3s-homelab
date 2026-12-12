@@ -1,11 +1,11 @@
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: longhorn-oauth2-proxy
+  name: eso-longhorn-oauth2-proxy-secret
 spec:
   refreshInterval: 1h
   secretStoreRef:
-    name: infisical
+    name: eso-infisical-shared-store
     kind: ClusterSecretStore
   target:
     name: longhorn-oauth2-proxy-secret
@@ -52,7 +52,7 @@ spec:
                   app.kubernetes.io/name: oauth2-proxy
                   app.kubernetes.io/instance: longhorn
               topologyKey: kubernetes.io/hostname
-              
+
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

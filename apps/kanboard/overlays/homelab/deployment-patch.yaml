@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kanboard
+spec:
+  template:
+    spec:
+      priorityClassName: homelab-dev
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kanboard-oauth2-proxy
+spec:
+  template:
+    spec:
+      priorityClassName: homelab-optional

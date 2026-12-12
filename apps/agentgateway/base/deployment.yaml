@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentgateway
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: agentgateway
+  template:
+    metadata:
+      labels:
+        app: agentgateway
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: agentgateway
+          image: cr.agentgateway.dev/agentgateway:v1.7.0
+          imagePullPolicy: IfNotPresent
+          args: ["-f", "/config/config.yaml"]
+          ports:
+            - name: http
+              containerPort: 4000
+            - name: health
+              containerPort: 15021
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: agentgateway-secrets
+                  key: DATABASE_URL
+            - name: OPENROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agentgateway-secrets
+                  key: OPENROUTER_API_KEY
+            - name: AGENTGATEWAY_CLIENT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agentgateway-secrets
+                  key: AGENTGATEWAY_CLIENT_KEY
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: agentgateway-secrets
+                  key: OIDC_CLIENT_SECRET
+            - name: OIDC_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: agentgateway-secrets
+                  key: OIDC_COOKIE_SECRET
+            - name: SSL_CERT_FILE
+              value: /etc/homelab/trust/ca-bundle.pem
+          startupProbe:
+            httpGet:
+              path: /healthz/ready
+              port: health
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz/ready
+              port: health
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: trust
+              mountPath: /etc/homelab/trust
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: agentgateway-config
+        - name: trust
+          configMap:
+            name: homelab-outbound-trust

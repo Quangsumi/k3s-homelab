@@ -1,0 +1,106 @@
+config:
+  adminAddr: "127.0.0.1:15000"
+  database:
+    url: "$DATABASE_URL"
+  storage:
+    mode: hybrid
+
+frontendPolicies:
+  http:
+    maxBufferSize: 8388608
+
+  accessLog:
+    database:
+      llm: full
+      add:
+        debug.request_body: >-
+          request.path.startsWith("/v1/")
+          ? default(string(request.body), "[body unavailable]")
+          : null
+
+        debug.response_body: >-
+          request.path.startsWith("/v1/")
+          ? default(string(response.body), "[body unavailable]")
+          : null
+
+        debug.response_body_prefix: >-
+          request.path.startsWith("/v1/")
+          ? default(string(response.bodyPrefix), "[prefix unavailable]")
+          : null
+
+        debug.tool_calls: 'default(llm.toolCalls, [])'
+        debug.parameters: 'default(llm.params, {})'
+        debug.requested_model: 'default(llm.requestModel, "")'
+        debug.actual_model: 'default(llm.responseModel, "")'
+        debug.streaming: 'default(llm.streaming, false)'
+
+        debug.origin: 'default(request.headers["origin"], "")'
+        debug.key_name: 'default(apiKey.name, "")'
+        debug.backend: 'default(backend.name, "")'
+        debug.upstream_duration: 'default(proxy.upstreamDuration, "")'
+        debug.time_to_first_token: 'default(llm.timeToFirstToken, "")'
+
+gateways:
+  default:
+    port: 4000
+
+ui:
+  gateways: [default]
+  policies:
+    oidc:
+      issuer: https://auth.lab/realms/homelab
+      clientId: agentgateway-ui
+      clientSecret: "$OIDC_CLIENT_SECRET"
+      redirectURI: https://agentgateway.lab/oauth/callback
+      scopes: [profile, email]
+      # Keycloak refresh? Yes. After the ID token expires (Access Token
+      # Lifespan = 5m), the next request uses the separate refresh cookie.
+      # Success reissues the session and refresh cookies for 7d. If the gateway
+      # cannot renew the session, a new browser visit starts sign-in.
+      # Local session? A 7d cookie (sessionTtl default) still needs a valid ID token.
+      # Keycloak limits refresh by SSO Session Idle (sliding 12h) and
+      # SSO Session Max (hard 7d cap). The sign-in state cookie lasts 5m.
+      credentials: session
+    authorization:
+      # Keycloak adds this client-role claim to the browser's ID token.
+      rules:
+        - '"cr-agentgateway-ui-access" in default(jwt.agentgateway_roles, [])'
+
+llm:
+  gateways: [default]
+  policies:
+    # v1.7.0 loses the response body snapshot when it re-encodes compressed LLM replies.
+    transformations:
+      request:
+        set:
+          accept-encoding: '"identity"'
+    apiKey:
+      mode: strict
+      keys:
+        - key: "$AGENTGATEWAY_CLIENT_KEY"
+          metadata:
+            name: homelab-pilot
+            user: homelab
+          allowedModels: [chat-fast]
+  models:
+    - name: nvidia/nemotron-3-ultra-550b-a55b:free
+      visibility: internal
+      provider: openrouter
+      params:
+        apiKey: "$OPENROUTER_API_KEY"
+        model: nvidia/nemotron-3-ultra-550b-a55b:free
+    - name: nvidia/nemotron-3.5-super-vl:free
+      visibility: internal
+      provider: openrouter
+      params:
+        apiKey: "$OPENROUTER_API_KEY"
+        model: nvidia/nemotron-3.5-super-vl:free
+  virtualModels:
+    - name: chat-fast
+      routing:
+        failover:
+          targets:
+            - model: nvidia/nemotron-3-ultra-550b-a55b:free
+              priority: 0
+            - model: nvidia/nemotron-3.5-super-vl:free
+              priority: 1

@@ -9,12 +9,16 @@ spec:
   source:
     repoURL: https://github.com/Quangsumi/k3s-homelab.git
     targetRevision: main
-    path: apps/agentgateway
+    path: apps/agentgateway/overlays/dev
 
   destination:
     server: https://kubernetes.default.svc
-    namespace: agentgateway
+    namespace: dev-agentgateway
 
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        environment: dev
+        app: agentgateway

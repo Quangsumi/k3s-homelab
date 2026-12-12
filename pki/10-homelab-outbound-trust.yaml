@@ -20,9 +20,10 @@ spec:
         - argocd
         - postgres
         - dev-pgadmin
+        - dev-agentgateway
+        - homelab-kanboard
         - monitoring
         - longhorn-system
-        - litellm
-        - agentgateway
-        - kanboard
+        - agentgateway   # legacy namespace; remove after agentgateway migration
+        - kanboard       # legacy namespace; remove after kanboard migration
         - kube-system

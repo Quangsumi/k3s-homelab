@@ -1,0 +1,12 @@
+# Stremio 4.22.0's root redirect uses the backend socket's HTTP scheme,
+# ignoring X-Forwarded-Proto. Intercept only / at the TLS-terminating ingress.
+# API, torrent video and heartbeat paths continue to the server unchanged.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: stremio-web-redirect
+spec:
+  redirectRegex:
+    regex: '^https?://stremio\.lab(:[0-9]+)?/([?].*)?$'
+    replacement: 'https://web.stremio.com/?streamingServerUrl=https%3A%2F%2Fstremio.lab'
+    permanent: false

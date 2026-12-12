@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stremio
+  annotations:
+    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+    cert-manager.io/private-key-algorithm: RSA
+    cert-manager.io/private-key-size: "2048"
+    cert-manager.io/private-key-rotation-policy: Always
+    traefik.ingress.kubernetes.io/router.middlewares: SET_IN_OVERLAY
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - stremio.lab
+      secretName: stremio-lab-tls
+  rules:
+    - host: stremio.lab
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: stremio
+                port:
+                  number: 11470

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev-coder-workspaces
+  labels:
+    environment: dev
+    app: coder-workspaces
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"

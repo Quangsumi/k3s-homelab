@@ -12,7 +12,6 @@ spec:
         - cert-manager
         - kube-system
         - monitoring
-        - prometheus-agent
   provider:
     infisical:
       hostAPI: https://infisical.lab

@@ -4,7 +4,7 @@ resources:
   - manifest.yaml
   - network-policy.yaml
   - rbac.yaml
-  - gateway-auth.yaml
+  - otel-gateway-app-token.yaml
 
 # Standard Kustomize file loading. kubectl and Argo CD build this directly.
 # The hash and immutability keep existing pods on their current config snapshot.

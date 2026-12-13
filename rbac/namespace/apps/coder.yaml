@@ -2,7 +2,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: keycloak-apps-admins
-  namespace: coder
+  namespace: dev-coder
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -16,7 +16,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: keycloak-apps-viewers
-  namespace: coder
+  namespace: dev-coder
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -30,7 +30,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: keycloak-apps-admins
-  namespace: coder-workspaces
+  namespace: dev-coder-workspaces
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -44,7 +44,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: keycloak-apps-viewers
-  namespace: coder-workspaces
+  namespace: dev-coder-workspaces
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole

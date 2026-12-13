@@ -5,13 +5,20 @@ metadata:
   namespace: argocd
 spec:
   project: default
+
   source:
     repoURL: https://github.com/Quangsumi/k3s-homelab.git
     targetRevision: main
-    path: apps/kanboard
+    path: apps/kanboard/overlays/homelab
+
   destination:
     server: https://kubernetes.default.svc
-    namespace: kanboard
+    namespace: homelab-kanboard
+
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        environment: homelab
+        app: kanboard

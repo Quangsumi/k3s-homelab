@@ -11,6 +11,7 @@ spec:
         - tailscale
         - cert-manager
         - kube-system
+        - monitoring
         - prometheus-agent
   provider:
     infisical:

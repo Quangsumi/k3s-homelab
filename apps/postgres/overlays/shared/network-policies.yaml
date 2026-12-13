@@ -12,6 +12,25 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: dev-coder
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: coder
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dev-normal-ass-note
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: normal-ass-note
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: dev-agentgateway
+          podSelector:
+            matchLabels:
+              app: agentgateway
+        # Legacy namespaces; remove after each app finishes migrating.
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: coder
           podSelector:
             matchLabels:
@@ -22,6 +41,12 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: normal-ass-note
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agentgateway
+          podSelector:
+            matchLabels:
+              app: agentgateway
       ports:
         - protocol: TCP
           port: 5432

@@ -1,0 +1,94 @@
+coder:
+  replicaCount: 1
+  # In 2.38.6 the equivalent CODER_EXTERNAL_AUTH_* env name collides with
+  # the numbered-provider parser. Keep this setting as a CLI flag.
+  commandArgs:
+    - server
+    - --external-auth-github-default-provider-enable=false
+  resources:
+    requests:
+      cpu: "1"
+      memory: 1Gi
+    limits:
+      memory: 2Gi
+  service:
+    type: ClusterIP
+  serviceAccount:
+    name: coder
+    # Provision only in the workspace namespace through the explicit RoleBinding.
+    workspacePerms: false
+    enableDeployments: false
+  securityContext:
+    capabilities:
+      drop: [ALL]
+  env:
+    - name: CODER_ACCESS_URL
+      value: https://coder.lab
+    # Shared workspace apps need a separate browser origin from the Coder UI.
+    - name: CODER_WILDCARD_ACCESS_URL
+      value: "*.coder.lab"
+    - name: CODER_PG_CONNECTION_URL
+      valueFrom:
+        secretKeyRef:
+          name: coder-db-secrets
+          key: url
+    - name: CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE
+      value: "false"
+    - name: CODER_TELEMETRY_ENABLE
+      value: "false"
+    - name: CODER_PROVISIONER_DAEMONS
+      value: "1"
+    - name: CODER_SECURE_AUTH_COOKIE
+      value: "true"
+    # Keycloak refresh? Yes. Coder tries it on use after the access token expires
+    # (Access Token Lifespan = 5m). On failure, Coder rejects the request.
+    # Local session? The cookie lasts 1 year. Coder checks a separate sliding
+    # 24h server session (CODER_SESSION_DURATION) and extends it on activity.
+    # Keycloak refresh updates the saved token and keeps the same cookie.
+    # Keycloak's SSO Session Idle (sliding 12h) and SSO Session Max (hard 7d cap)
+    # can force a new sign-in sooner.
+    - name: CODER_OIDC_ISSUER_URL
+      value: https://auth.lab/realms/homelab
+    - name: CODER_OIDC_CLIENT_ID
+      value: coder
+    - name: CODER_OIDC_SIGN_IN_TEXT
+      value: Sign in with Keycloak
+    - name: CODER_OIDC_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: coder-oidc
+          key: client-secret
+    # An administrator provisions accounts and assigns Coder permissions.
+    - name: CODER_OIDC_ALLOW_SIGNUPS
+      value: "false"
+    - name: SSL_CERT_FILE
+      value: /etc/homelab/trust/ca-bundle.pem
+  volumes:
+    - name: homelab-trust
+      configMap:
+        name: coder-trust-bundle
+  volumeMounts:
+    - name: homelab-trust
+      mountPath: /etc/homelab/trust
+      readOnly: true
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+              - key: node-role.kubernetes.io/master
+                operator: DoesNotExist
+  ingress:
+    enable: true
+    className: traefik
+    host: coder.lab
+    annotations:
+      cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+      cert-manager.io/private-key-algorithm: RSA
+      cert-manager.io/private-key-size: "2048"
+      cert-manager.io/private-key-rotation-policy: Always
+    tls:
+      enable: true
+      secretName: coder-lab-tls

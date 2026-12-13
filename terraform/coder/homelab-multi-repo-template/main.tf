@@ -119,7 +119,7 @@ variable "workspace_image" {
 }
 
 locals {
-  namespace  = "coder-workspaces"
+  namespace  = "dev-coder-workspaces"
   repo_root  = "/home/coder/repos"
   repo_urls  = [for line in split("\n", data.coder_parameter.repo_urls.value) : trimspace(line) if trimspace(line) != ""]
   repo_names = [for url in local.repo_urls : trimsuffix(basename(url), ".git")]

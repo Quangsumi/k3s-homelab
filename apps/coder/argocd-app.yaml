@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
 spec:
   project: default
+
   sources:
     - repoURL: https://helm.coder.com/v2
       chart: coder
@@ -12,15 +13,22 @@ spec:
       helm:
         releaseName: coder
         valueFiles:
-          - $values/apps/coder/values.yaml
+          - $values/apps/coder/base/values.yaml
+          - $values/apps/coder/overlays/dev/values.yaml
     - repoURL: https://github.com/Quangsumi/k3s-homelab.git
       targetRevision: main
       ref: values
-      path: apps/coder/manifests
+      path: apps/coder/overlays/dev
+
   destination:
     server: https://kubernetes.default.svc
-    namespace: coder
-  # Manual sync only. Review README.md prerequisites before the first sync.
+    namespace: dev-coder
+
+  # Manual sync only. Review README.md prerequisites before syncing.
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        environment: dev
+        app: coder

@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kanboard
+  annotations:
+    # Argo CD applies the proxy and NetworkPolicies in wave 0.
+    # Enable trusted-header login in wave 1, after policies are in place.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  replicas: 1
+  # SQLite and the RWO volume must have only one application writer.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kanboard
+  template:
+    metadata:
+      labels:
+        app: kanboard
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: kanboard
+          image: kanboard/kanboard:v1.2.54
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            - name: DB_DRIVER
+              value: sqlite
+            - name: PLUGIN_INSTALLER
+              value: "false"
+            - name: LOG_DRIVER
+              value: stderr
+            - name: REVERSE_PROXY_AUTH
+              value: "true"
+            # PHP exposes the proxy's X-Forwarded-Preferred-Username and
+            # X-Forwarded-Email headers under these HTTP_* names.
+            - name: REVERSE_PROXY_USER_HEADER
+              value: HTTP_X_FORWARDED_PREFERRED_USERNAME
+            - name: REVERSE_PROXY_EMAIL_HEADER
+              value: HTTP_X_FORWARDED_EMAIL
+            # Kanboard requires a trusted source IP before accepting identity
+            # headers. NetworkPolicy restricts ingress to Kanboard's proxy pods.
+            - name: TRUSTED_PROXY_NETWORKS
+              value: 10.42.0.0/16
+            - name: HIDE_LOGIN_FORM
+              value: "true"
+          startupProbe:
+            httpGet:
+              path: /healthcheck.php
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthcheck.php
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthcheck.php
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/www/app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kanboard-data

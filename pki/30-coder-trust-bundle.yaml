@@ -19,4 +19,8 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [coder, coder-workspaces]
+          values:
+            - dev-coder
+            - dev-coder-workspaces
+            - coder              # legacy namespace; remove after coder migration
+            - coder-workspaces   # legacy namespace; remove after coder migration

@@ -64,7 +64,7 @@ spec:
             - name: OTEL_GATEWAY_APP_BEARER_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: otel-gateway-app-auth
+                  name: otel-gateway-app-token
                   key: token
 
           # Kustomize turns gateway.env into this shared settings ConfigMap.

@@ -1,6 +1,3 @@
-# Infisical creates Secret otel-gateway-app-auth in kube-system.
-# Key: token. Value: the raw app token, without the "Bearer " prefix.
-# Used as container variable OTEL_GATEWAY_APP_TOKEN; no token file is mounted.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -17,4 +14,4 @@ spec:
   data:
     - secretKey: token
       remoteRef:
-        key: /traefik/OTEL_GATEWAY_APP_TOKEN
+        key: /otel-gateway/OTEL_GATEWAY_APP_TOKEN

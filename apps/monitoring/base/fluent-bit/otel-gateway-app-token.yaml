@@ -1,17 +1,16 @@
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: otel-gateway-app-auth
+  name: eso-otel-gateway-app-token
 spec:
   refreshInterval: 1h
   secretStoreRef:
     name: SET_IN_OVERLAY
     kind: ClusterSecretStore
   target:
-    name: otel-gateway-app-auth
+    name: otel-gateway-app-token
     creationPolicy: Owner
   data:
     - secretKey: token
       remoteRef:
-        # Set this to Tantrum's existing app token before replacing collectors.
-        key: /otel-gateway/APP_BEARER_TOKEN
+        key: /otel-gateway/OTEL_GATEWAY_APP_TOKEN

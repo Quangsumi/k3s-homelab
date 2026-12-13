@@ -1,8 +1,13 @@
-oauth:
-  clientId: xxx
-  clientSecret: xxx
+installCRDs: true
+
+oauthSecretVolume:
+  secret:
+    secretName: operator-oauth
 
 operatorConfig:
+  hostname: homelab-k8s-operator
+  defaultTags:
+    - tag:k8s-operator
   priorityClassName: homelab-foundation
   resources:
     requests:
@@ -14,7 +19,6 @@ operatorConfig:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
       effect: NoSchedule
-
   affinity:
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
@@ -22,3 +26,6 @@ operatorConfig:
           - matchExpressions:
               - key: node-role.kubernetes.io/control-plane
                 operator: Exists
+
+proxyConfig:
+  defaultTags: tag:k8s

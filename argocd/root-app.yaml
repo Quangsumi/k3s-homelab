@@ -6,7 +6,7 @@ metadata:
   labels:
     env: shared
 spec:
-  project: default
+  project: root
 
   source:
     repoURL: https://github.com/Quangsumi/k3s-homelab.git

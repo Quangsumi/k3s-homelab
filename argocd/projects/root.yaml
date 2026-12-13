@@ -7,6 +7,13 @@ metadata:
     argocd.argoproj.io/sync-wave: "-30"
 spec:
   description: Least-privilege project for the root App-of-Apps inventory
+
+  # Rules for Application under this AppProject:
+  # Only can sync from this source repo
+  # to destination namespace is "argocd".
+  # Block sync all namespaced resources (Dep, Sts, Service, ...) with explicit empty []
+  # and allow 2 cluster-wide object type Application, AppProject from argoproj.io
+
   sourceRepos:
     - https://github.com/Quangsumi/k3s-homelab.git
   destinations:

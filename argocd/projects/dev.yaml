@@ -7,6 +7,13 @@ metadata:
     argocd.argoproj.io/sync-wave: "-30"
 spec:
   description: Personal development applications and workspaces
+
+  # Rules for Application under this AppProject:
+  # Only can sync from this source repo
+  # to destination namespace start with "dev-".
+  # Can sync namespaced resources (Dep, Sts, Service, ...) by default
+  # and allow 1 cluster-wide object type (Namespace), named dev-*
+
   sourceRepos:
     - https://github.com/Quangsumi/k3s-homelab.git
     - https://helm.coder.com/v2
@@ -16,3 +23,4 @@ spec:
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
+      name: "dev-*"

@@ -7,6 +7,13 @@ metadata:
     argocd.argoproj.io/sync-wave: "-30"
 spec:
   description: Family and daily-use homelab applications
+
+  # Rules for Application under this AppProject:
+  # Only can sync from this source repo
+  # to destination namespace start with "homelab-".
+  # Can sync namespaced resources (Dep, Sts, Service, ...) by default
+  # and allow 1 cluster-wide object type (Namespace), named homelab-*
+
   sourceRepos:
     - https://github.com/Quangsumi/k3s-homelab.git
   destinations:
@@ -15,3 +22,4 @@ spec:
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
+      name: "homelab-*"

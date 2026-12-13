@@ -86,7 +86,7 @@ the override once cluster DNS returns the VM IP, or update it if Tantrum moves.
 
 `clusterIP: None` means this Service's DNS returns pod IPs directly, without a
 separate Service IP. It supplies the StatefulSet's stable pod name; it does not
-restrict who can connect. The `prometheus-agent-private-ui` NetworkPolicy provides
+restrict who can connect. The `deny-all-ingress-to-prometheus-agent` NetworkPolicy provides
 that separate restriction: block direct incoming pod connections to diagnostics.
 It is not required to scrape/send metrics; outgoing requests, node health probes
 and authenticated port-forward still work.

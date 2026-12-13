@@ -24,7 +24,6 @@ spec:
     server: https://kubernetes.default.svc
     namespace: dev-coder
 
-  # Manual sync only. Review README.md prerequisites before syncing.
   syncPolicy:
     syncOptions:
       - CreateNamespace=true

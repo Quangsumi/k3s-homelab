@@ -4,7 +4,7 @@
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: stremio-web-redirect
+  name: stremio-redirect-middleware
 spec:
   redirectRegex:
     regex: '^https?://stremio\.lab(:[0-9]+)?/([?].*)?$'

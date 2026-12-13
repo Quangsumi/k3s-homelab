@@ -5,6 +5,7 @@ kind: ServiceAccount
 metadata:
   name: homelab-dashboard
   namespace: kube-system
+# Sets the default for Pods using this account.
 automountServiceAccountToken: false
 
 ---

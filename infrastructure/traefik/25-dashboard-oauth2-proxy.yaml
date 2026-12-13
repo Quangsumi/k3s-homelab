@@ -132,7 +132,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: traefik-dashboard-oauth2-proxy-ingress
+  name: allow-traefik-to-traefik-dashboard-oauth2-proxy
   namespace: kube-system
 spec:
   podSelector:

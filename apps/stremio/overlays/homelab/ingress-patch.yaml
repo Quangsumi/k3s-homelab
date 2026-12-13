@@ -3,4 +3,4 @@ kind: Ingress
 metadata:
   name: stremio
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: homelab-stremio-stremio-web-redirect@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: homelab-stremio-stremio-redirect-middleware@kubernetescrd

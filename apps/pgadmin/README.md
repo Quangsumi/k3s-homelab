@@ -1,7 +1,7 @@
 # pgAdmin
 
 Runs pgAdmin at `https://pgadmin.lab` in the `dev-pgadmin` namespace via its
-own [Argo CD Application](argocd-app.yaml). External Secrets
+own [Argo CD Application](../../argocd/envs/dev/pgadmin.yaml). External Secrets
 provisions the application and OIDC secrets, and the
 [homelab PKI bundle](../../pki/) distributes outbound trust for Keycloak.
 
@@ -36,7 +36,7 @@ Because `PersistentVolume` (PV) is cluster-scoped while `PersistentVolumeClaim`
    kubectl get pv "$PV"   # confirm STATUS is Available
    ```
 7. **Sync `pki/`** so `homelab-outbound-trust` is created in `dev-pgadmin`, then
-   apply and sync [argocd-app.yaml](argocd-app.yaml). Verify `kubectl -n dev-pgadmin get pvc pgadmin-data`
+   apply and sync [pgadmin.yaml](../../argocd/envs/dev/pgadmin.yaml). Verify `kubectl -n dev-pgadmin get pvc pgadmin-data`
    is `Bound` to the same `$PV`.
 8. **Verify** `https://pgadmin.lab`, Keycloak login, and server registrations
    (update any registration using short host `postgres` to

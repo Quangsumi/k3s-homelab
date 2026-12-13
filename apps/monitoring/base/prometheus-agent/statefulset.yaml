@@ -128,7 +128,6 @@ spec:
       # |   |-- external-secrets.yml
       # |   `-- storage.yml
       # `-- secrets/
-      #     |-- litellm/LITELLM_MASTER_KEY
       #     `-- remote-write/
       #         |-- token
       #         `-- ca.crt
@@ -166,16 +165,6 @@ spec:
                 path: scrapes/external-secrets.yml
               - key: storage.yml
                 path: scrapes/storage.yml
-          - secret:
-              # Secret name: litellm-prometheus-job-secret-infisical
-              # Key: LITELLM_MASTER_KEY
-              # Value: fetched from Infisical /prometheus/LITELLM_MASTER_KEY.
-              # Mounted at: /etc/prometheus/secrets/litellm/LITELLM_MASTER_KEY
-              # Used by: applications.yml to authenticate the LiteLLM scrape.
-              name: litellm-prometheus-job-secret-infisical
-              items:
-              - key: LITELLM_MASTER_KEY
-                path: secrets/litellm/LITELLM_MASTER_KEY
           - secret:
               # Secret name: prometheus-agent-remote-write-token
               # Key: token

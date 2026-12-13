@@ -1,0 +1,12 @@
+priorityClassName: homelab-optional
+
+resources:
+  requests:
+    cpu: 5m
+    memory: 32Mi
+  limits:
+    memory: 96Mi
+
+app:
+  trust:
+    namespace: cert-manager

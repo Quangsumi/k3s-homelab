@@ -24,6 +24,4 @@ spec:
         - homelab-kanboard
         - monitoring
         - longhorn-system
-        - agentgateway   # legacy namespace; remove after agentgateway migration
-        - kanboard       # legacy namespace; remove after kanboard migration
         - kube-system

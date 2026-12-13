@@ -1,0 +1,52 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  labels:
+    env: shared
+  annotations:
+    argocd.argoproj.io/sync-wave: "-15"
+spec:
+  project: shared
+
+  sources:
+    - repoURL: https://charts.jetstack.io
+      chart: cert-manager
+      targetRevision: v1.21.0
+      helm:
+        releaseName: cert-manager
+        valueFiles:
+          - $values/infrastructure/cert-manager/values-cert-manager.yaml
+    - repoURL: https://charts.jetstack.io
+      chart: trust-manager
+      targetRevision: v0.24.0
+      helm:
+        releaseName: trust-manager
+        valueFiles:
+          - $values/infrastructure/cert-manager/values-trust-manager.yaml
+    - repoURL: https://github.com/Quangsumi/k3s-homelab.git
+      targetRevision: main
+      ref: values
+      path: infrastructure/cert-manager
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+
+  # Kubernetes adds this no-conversion default to the chart's CRD.
+  ignoreDifferences:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: bundles.trust.cert-manager.io
+      jqPathExpressions:
+        - '.spec.conversion | select(.strategy == "None")'
+
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    managedNamespaceMetadata:
+      labels:
+        environment: shared
+        app: cert-manager

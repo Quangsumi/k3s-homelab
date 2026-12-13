@@ -107,11 +107,15 @@ spec:
         grpc:
           enabled: false
 
+    # Read the address of traefik-lan OR traefik-tailscale-ha
+    #  → copy it into each managed Ingress's status
+    #  → kubectl displays it under ingress ADDRESS
     providers:
       kubernetesIngress:
         publishedService:
           enabled: true
-          pathOverride: kube-system/traefik-tailscale-ha  # fix ArgoCD stuck at Processing
+          pathOverride: kube-system/traefik-lan
+          # pathOverride: kube-system/traefik-tailscale-ha
 
     resources:
       requests:

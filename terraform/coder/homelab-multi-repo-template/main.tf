@@ -76,6 +76,10 @@ data "coder_parameter" "memory" {
     value = "2"
   }
   option {
+    name  = "3 GiB"
+    value = "3"
+  }
+  option {
     name  = "4 GiB"
     value = "4"
   }
@@ -99,8 +103,20 @@ data "coder_parameter" "home_disk_size" {
     value = "5"
   }
   option {
+    name  = "8 GiB"
+    value = "8"
+  }
+  option {
     name  = "10 GiB"
     value = "10"
+  }
+  option {
+    name  = "13 GiB"
+    value = "13"
+  }
+  option {
+    name  = "16 GiB"
+    value = "16"
   }
   option {
     name  = "20 GiB"
@@ -285,7 +301,7 @@ resource "kubernetes_deployment_v1" "workspace" {
           image_pull_policy = "IfNotPresent"
           # Bootstrap and agent traffic stay inside the cluster, independent of
           # client-side .lab DNS/Tailscale reachability.
-          command = ["sh", "-c", replace(coder_agent.main.init_script, data.coder_workspace.me.access_url, "http://coder.coder.svc.cluster.local")]
+          command = ["sh", "-c", replace(coder_agent.main.init_script, data.coder_workspace.me.access_url, "http://coder.dev-coder.svc.cluster.local")]
           env {
             name  = "CODER_AGENT_TOKEN"
             value = coder_agent.main.token

@@ -1,12 +1,19 @@
-# Stremio 4.22.0's root redirect uses the backend socket's HTTP scheme,
-# ignoring X-Forwarded-Proto. Intercept only / at the TLS-terminating ingress.
-# API, torrent video and heartbeat paths continue to the server unchanged.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: stremio-redirect-middleware
 spec:
   redirectRegex:
+    # Requests to API, video and heartbeat paths are not redirected.
     regex: '^https?://stremio\.lab(:[0-9]+)?/([?].*)?$'
+
+    # Traefik terminate TLS, send HTTP to stremio backend. Traefik include
+    # "X-Forwarded-Proto: https" to tell backend but Stremio 4.22.0 ignores it.
+    # Streamio sees the HTTP from traefik and contructs redirect url from HTTP.
+    #
+    # This middleware make Traefik handle the redirect itself,
+    # and explicitly supplying the HTTPS backend
     replacement: 'https://web.stremio.com/?streamingServerUrl=https%3A%2F%2Fstremio.lab'
+
+    # Tell browser it's only temporary redirect and not remember it permanently
     permanent: false

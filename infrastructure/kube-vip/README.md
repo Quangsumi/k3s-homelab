@@ -1,3 +1,6 @@
+## Notes:
+`192.168.63.69` is not a permanent IP assigned to one VM. It is a virtual IP that can move from 1 VM to another.
+
 ```
 Laptop
   |
@@ -12,32 +15,11 @@ one healthy control-plane API server
 Kubernetes API
 ```
 
-### 192.168.63.69 is not permanently assigned to one VM. It is a movable IP.
-```
-tombstone
-  kube-vip pod
-  VIP owner = YES
-  interface:
-    192.168.63.20
-    192.168.63.69  <-- virtual IP
+## tls-san
 
-valkyrie
-  kube-vip pod
-  VIP owner = NO
-  interface:
-    192.168.63.22
-
-whyachi
-  kube-vip pod
-  VIP owner = NO
-  interface:
-    192.168.63.21
-```
-
-### tsl-san
-1/ k3s control plane add tls-san for 192.168.63.69
-```
-cat /etc/rancher/k3s/config.yaml
+```sh
+# on control-plane /etc/rancher/k3s/config.yaml
+# 
 write-kubeconfig-mode: "0644"   # non-root users can use kubeconfig without sudo
 cluster-init: true              # init cluster multi nodes + etcd (default is sqlite)
 kube-apiserver-arg:
@@ -46,8 +28,8 @@ tls-san:
   - "192.168.63.69"
   - "kube-vip.lab"
 ```
-tls-san tells k3s: "When generating the Kubernetes API server certificate, also include 192.168.63.69 as a valid identity."
-Then the certificate contains:
+
+`tls-san` tells k3s to include `192.168.63.69` and `kube-vip.lab` in the certificate. Then the certificate contains:
 ```
 Subject Alternative Names:
 
@@ -56,23 +38,16 @@ IP: 192.168.63.20
 IP: 192.168.63.21
 IP: 192.168.63.22
 IP: 192.168.63.69    <-- added by tls-san
+IP: kube-vip.lab     <-- added by tls-san
 DNS: kubernetes
 DNS: kubernetes.default
 ...
 ```
 
-2/ laptop connect to https://192.168.63.69:6443
+When laptop connect to `https://192.168.63.69:6443`. API Server send TLS cert for `https://192.168.63.69`. Laptop check the cert if it's valid based on `kubeconfig` on laptop.
 
-3/ api server send cert for https://192.168.63.69
+If only configured kube-vip deployment: 
+`192.168.63.69` exists, traffic reaches API server but TLS reject it because `192.168.63.69` not included in tls-san.
 
-4/ laptop check cert if it's valid for 192.168.63.69 based on kubeconfig
-
-If you configured only kube-vip:
-192.168.63.69 exists
-traffic reaches API server
-but TLS may reject it
-
-If you configured only tls-san:
-certificate accepts 192.168.63.69
-but nobody owns 192.168.63.69
-so connection fails
+If only configured tls-san on k3s: 
+k3s certificate accepts `192.168.63.69` but nobody owns `192.168.63.69` so connection fails.

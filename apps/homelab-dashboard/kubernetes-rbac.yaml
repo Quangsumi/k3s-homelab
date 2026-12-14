@@ -1,11 +1,10 @@
-# Apply manually using README.md. This file is outside Argo CD/kustomization.
-# Uses the existing kube-system namespace; no dashboard workload in K3s.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: homelab-dashboard
   namespace: kube-system
-# Sets the default for Pods using this account.
+# Pods using this ServiceAccount will have
+# this setting by default if not override
 automountServiceAccountToken: false
 
 ---

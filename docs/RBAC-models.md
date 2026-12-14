@@ -113,7 +113,7 @@ jwt:
     # RBAC rules bind with extracted username/group,
     # it's succeeded if there are role bindings configured for them
     # 
-    # see ../rbac/cluster/
+    # see rbac/
 ```
 
 ### ServiceAccount

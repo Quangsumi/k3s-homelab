@@ -1,7 +1,7 @@
-# control plane config 2 way of mapping
-# from jwt token scopes to k8s RBAC subjects
-#
 # /etc/rancher/k3s/authentication.yaml
+# Control plane can configs 2 way of mapping from
+# keycloak JWT token scopes to k8s RBAC subjects (username and groups)
+#
 # claimMappings:
 #       username:
 #         claim: preferred_username
@@ -10,7 +10,6 @@
 #         claim: groups
 #         prefix: "oidc:"
 
-# map from group claim to Group subject
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:

@@ -17,10 +17,10 @@ jwt:
         - kubelogin-standard-flow
         - kubelogin-device-flow
         - headlamp-tantrum
-      
+
       # Accept ID tokens with an audience from the list above.
-      audienceMatchPolicy: MatchAny  
-    
+      audienceMatchPolicy: MatchAny
+
     # Authentication: extract these claims from id token (preferred_username and groups)
     claimMappings:
       username:
@@ -31,4 +31,4 @@ jwt:
         prefix: "oidc:"
 
     # Authorization: k3s RBAC mapping succeeds if role bindings are configured for them, Group or User or both
-    # see ../../rbac/cluster/ 
+    # see rbac/

@@ -13,3 +13,5 @@ roleRef:
   kind: ClusterRole
   name: view
   apiGroup: rbac.authorization.k8s.io
+
+# view: does not allow reading Secrets or RBAC objects, or opening a shell with `kubectl exec`.

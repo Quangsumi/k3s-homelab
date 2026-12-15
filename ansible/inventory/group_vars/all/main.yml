@@ -4,10 +4,3 @@ bootstrap_password_auth: false
 # account Ansible uses to log in over SSH
 ansible_user: "{{ inventory_hostname }}"
 ansible_password: "{{ vault_hosts[inventory_hostname].ssh_password if bootstrap_password_auth | bool else none }}"
-
-ssh_public_keys:
-  # Personal laptop
-  - filename: laptop.pub
-    state: present
-  # Agent on Pi
-  # Agent on Valkyrie

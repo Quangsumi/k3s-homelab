@@ -4,6 +4,13 @@
   become: false
   serial: 1
   any_errors_fatal: true
+  vars:
+    ssh_public_keys:
+      # Personal laptop
+      - filename: laptop.pub
+        state: present
+      # Agent on Pi
+      # Agent on Valkyrie
   tasks:
     - name: Add or revoke the specified key for the login account
       ansible.posix.authorized_key:

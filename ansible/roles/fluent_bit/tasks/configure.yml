@@ -44,7 +44,7 @@
 - name: Copy public gateway trust bundle
   ansible.builtin.copy:
     src: "{{ fluent_bit_ca_source }}"
-    dest: /etc/fluent-bit/gateway-ca.pem
+    dest: "{{ pki_gateway_ca }}"
     owner: root
     group: root
     mode: '0644'

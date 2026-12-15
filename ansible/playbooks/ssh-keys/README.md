@@ -1,17 +1,9 @@
-## First installation using saved VM passwords
-
 ```bash
-ansible-playbook playbooks/ssh-keys/main.yml -e @vault/vault.yml --ask-vault-pass -e bootstrap_password_auth=true --check
-
-ansible-playbook playbooks/ssh-keys/main.yml -e @vault/vault.yml --ask-vault-pass -e bootstrap_password_auth=true
-
-# Later runs using the working SSH key, no vault needed
-ansible-playbook playbooks/ssh-keys/main.yml
-
-# Test key login without password fallback:
-ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no valkyrie@valkyrie.lab
-
-# Use your existing Valkyrie login for the initial SSH connection.
-ansible-playbook playbooks/ssh-keys/main.yml --limit valkyrie --ask-pass --check
-ansible-playbook playbooks/ssh-keys/main.yml --limit valkyrie --ask-pass
+cd ansible
+ssh-keygen -lf playbooks/ssh-keys/keys/winterfell.pub
+ansible-playbook playbooks/ssh-keys/main.yml --syntax-check
+ansible-playbook playbooks/ssh-keys/main.yml --list-hosts
+ansible-playbook playbooks/ssh-keys/main.yml --private-key ~/.ssh/homelab_laptop --check --diff
+ansible-playbook playbooks/ssh-keys/main.yml --private-key ~/.ssh/homelab_laptop
+ssh -o BatchMode=yes -o IdentitiesOnly=yes -i ~/.ssh/homelab_laptop root@endgame.host.lab true
 ```

@@ -16,7 +16,7 @@
     argv:
       - "{{ ansible_facts.python.executable }}"
       - -c
-      - "{{ lookup('ansible.builtin.file', playbook_dir + '/files/check-gateway.py') }}"
+      - "{{ lookup('ansible.builtin.file', role_path + '/files/check-gateway.py') }}"
     stdin: >-
       {{ {'host': fluent_bit_gateway_host, 'port': fluent_bit_gateway_port | int,
           'tls_name': fluent_bit_gateway_tls_name, 'logs_uri': fluent_bit_gateway_logs_uri,

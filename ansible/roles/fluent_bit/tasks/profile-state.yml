@@ -24,7 +24,7 @@
     argv:
       - "{{ ansible_facts.python.executable }}"
       - -c
-      - "{{ lookup('ansible.builtin.file', playbook_dir + '/files/profile-state.py') }}"
+      - "{{ lookup('ansible.builtin.file', role_path + '/files/profile-state.py') }}"
       - inspect
     stdin: "{{ fluent_bit_state_request | to_json }}"
   vars:
@@ -95,7 +95,7 @@
     argv:
       - "{{ ansible_facts.python.executable }}"
       - -c
-      - "{{ lookup('ansible.builtin.file', playbook_dir + '/files/profile-state.py') }}"
+      - "{{ lookup('ansible.builtin.file', role_path + '/files/profile-state.py') }}"
       - reset
     stdin: >-
       {{ {'directory': fluent_bit_state_directory,

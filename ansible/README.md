@@ -67,3 +67,26 @@ ansible-vault encrypt vault/vault.yml
 | `--ask-become-pass` | Type one shared sudo password instead |
 | `-e ansible_user=root` | Use root for this run, after root access is ready |
 | `--syntax-check` | Check Ansible syntax without running tasks |
+
+
+# Roles, modules, collections and Galaxy
+
+| Term | What it contains | Example |
+| --- | --- | --- |
+| Module | One kind of action used by a task | `ansible.builtin.apt` installs a package |
+| Role | Related tasks + inputs + supporting files | `node_exporter/` |
+| Collection | A versioned bundle of roles, modules and/or plugins | `ansible.posix` |
+| Ansible Galaxy | A place to find/share roles and collections | Download with `ansible-galaxy` |
+
+```bash
+# requirements.yml already download a community 
+# collection `ansible.posix` for ssh-key job
+# 
+ansible-galaxy collection install -r requirements.yml
+```
+
+```bash
+# Download a standalone community role
+# 
+ansible-galaxy role install geerlingguy.apache --roles-path ./vendor_roles
+```

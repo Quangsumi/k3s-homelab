@@ -6,5 +6,9 @@
   become: true
   serial: 1
   any_errors_fatal: true
+  vars:
+    # Lab-specific inputs; override for a run with -e.
+    node_exporter_listen_address: "{{ network_address | default(ansible_host | default('')) }}"
+    node_exporter_verify_from: tantrum
   roles:
     - node_exporter

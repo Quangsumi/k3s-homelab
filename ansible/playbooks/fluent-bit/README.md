@@ -12,10 +12,10 @@ Run from the repository's **`ansible/` folder on your Linux/WSL controller**:
 
 ```bash
 ansible-playbook playbooks/fluent-bit/main.yml --limit valkyrie --check --diff \
-  -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
+  -e @vault/vault.yml -e @vault/logging-vault.yml --ask-vault-pass \
   -e '{"fluent_bit_verify_delivery":true}'
 ansible-playbook playbooks/fluent-bit/main.yml --limit valkyrie \
-  -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
+  -e @vault/vault.yml -e @vault/logging-vault.yml --ask-vault-pass \
   -e '{"fluent_bit_verify_delivery":true}'
 ```
 
@@ -34,7 +34,7 @@ Fluent Bit restarts only when configuration changes. No VM/K3s restart is perfor
 
 ## Apply a gateway change to all host senders
 
-Set the shared destination in [inventory](../../inventory/group_vars/all/fluent-bit.yml).
+Set the shared destination in [settings](settings.yml).
 Keep the selected profile and overrides aligned with what you intend to deploy.
 The same playbook reconciles the whole agent configuration, including the
 profile. Use the preview flags above to review the existing settings first.
@@ -43,7 +43,7 @@ Run from the `ansible/` directory:
 
 ```bash
 ansible-playbook playbooks/fluent-bit/main.yml --limit 'linux_vms:proxmox_hosts' \
-  -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass \
+  -e @vault/vault.yml -e @vault/logging-vault.yml --ask-vault-pass \
   -e '{"fluent_bit_verify_delivery":true}'
 ```
 
@@ -57,7 +57,7 @@ uses the monitoring application in Argo CD.
   to query its Loki from the Grafana container. Include Tantrum's credentials in the host Vault as needed.
 - Gateway: `otel.tantrum.lab:443` by default. The certificate and HTTP name are `otel.tantrum.lab`.
   `fluent_bit_gateway_logs_uri: /host/v1/logs` selects host ingestion; `/v1/logs` uses the separate app receiver.
-- Settings live in [inventory Fluent Bit vars](../../inventory/group_vars/all/fluent-bit.yml).
+- Settings live in [Fluent Bit settings](settings.yml).
   Both the agent and connection check read the same path variable.
 - The logging Vault must contain `otel_gateway_host_bearer_token` set to the contents of
   Tantrum's `apps/otel-gateway/secrets/otel-host-otlp-bearer-token`, without `Bearer `.
@@ -77,7 +77,7 @@ uses the monitoring application in Argo CD.
 Before running, edit your encrypted logging vars:
 
 ```bash
-ansible-vault edit secrets/logging-vault.yml
+ansible-vault edit vault/logging-vault.yml
 ```
 
 Rename the old `fluent_bit_external_token` key to `otel_gateway_host_bearer_token`
@@ -103,7 +103,7 @@ Fusion and requires the host-ingestion credential in the logging Vault.
 ```bash
 ansible-playbook playbooks/node-exporter/main.yml --limit fusion
 ansible-playbook playbooks/fluent-bit/main.yml --limit fusion \
-  -e @secrets/logging-vault.yml --ask-vault-pass -e fluent_bit_install_package=true
+  -e @vault/logging-vault.yml --ask-vault-pass -e fluent_bit_install_package=true
 ```
 
 The exporter must pass a probe from Tantrum. The log play writes a unique
@@ -130,3 +130,5 @@ Grafana → **Dashboards → Logs**:
 
 [New gateway paths](https://github.com/Quangsumi/tantrum-monitoring/blob/main/apps/otel-gateway/README.md).
 Pod-state [migration and cleanup](../../archive/fluent-bit-state-migration/README.md) are archived one-time jobs.
+
+Settings in settings.yml are loaded through vars_files and override inventory values. Use -e for temporary run overrides; keep credentials in Vault.

@@ -8,7 +8,7 @@ their current layout. Preparing this example has not run anything on a host.
 flowchart TD
   C["ansible-playbook playbooks/node-exporter/main.yml"] --> P["Playbook: hosts, sudo, one host at a time"]
   P --> R["roles: node_exporter"]
-  I["Inventory: machine addresses + lab settings"] --> R
+  I["Inventory: machine addresses"] --> R
   D["Role defaults: port 9100, package/service names"] --> R
   R --> T["Role tasks: inspect, reuse/install, configure, verify"]
   T -->|"managed file changed"| H["Handler: restart Node Exporter"]
@@ -22,10 +22,9 @@ ansible/
 ├── requirements.yml                    # Downloaded collection dependencies
 ├── inventory/
 │   ├── hosts.yml                        # Machines and groups
-│   ├── group_vars/all/node-exporter.yml # Our lab's role inputs
 │   └── host_vars/                       # Settings for one machine
 ├── playbooks/node-exporter/
-│   ├── main.yml                         # Choose targets; call the role
+│   ├── main.yml                         # Choose targets and lab inputs; call the role
 │   └── README.md                        # Manual preview/run guide
 ├── roles/node_exporter/                 # Our reusable implementation
 │   ├── defaults/main.yml                # Fallback inputs
@@ -102,7 +101,7 @@ node_exporter_port: 9100
 node_exporter_verify_from: ''     # No extra monitoring-machine probe by default
 ```
 
-[Our inventory settings](inventory/group_vars/all/node-exporter.yml):
+[Our playbook inputs](playbooks/node-exporter/main.yml):
 
 ```yaml
 node_exporter_listen_address: "{{ network_address | default(ansible_host | default('')) }}"
@@ -110,8 +109,8 @@ node_exporter_verify_from: tantrum
 ```
 
 The same role therefore works with each machine's own address. The reusable
-code does not need to know the name Tantrum. Inventory overrides role defaults;
-a host-specific inventory value can specialize a group setting. `-e` can override
+code does not need to know the name Tantrum. Playbook inputs override inventory and role defaults;
+machine addresses still come from inventory. `-e` can override
 these inputs for a deliberate run. Secrets remain in the existing encrypted vars.
 
 | Role folder | Purpose | Loaded/run how? |
@@ -135,7 +134,7 @@ For example, a future job for newly created non-K3s VMs could call the same role
 
 ```yaml
 - name: Add host metrics to ordinary VMs
-  hosts: other_vms
+  hosts: agent:observability
   become: true
   roles:
     - node_exporter

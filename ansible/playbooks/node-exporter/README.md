@@ -9,7 +9,7 @@ including on K3s nodes; it does not change Kubernetes resources.
 
 The playbook chooses the hosts and calls the shared
 [node_exporter role](../../roles/node_exporter/README.md). Lab addresses/verification
-live in [inventory settings](../../inventory/group_vars/all/node-exporter.yml).
+live in [playbook inputs](main.yml).
 See the [roles walkthrough](../../ROLES.md)
 for how Ansible connects these files. The existing run commands below still apply.
 
@@ -55,7 +55,7 @@ ansible-playbook playbooks/node-exporter/main.yml --limit endgame --check --diff
 ansible-playbook playbooks/node-exporter/main.yml --limit endgame
 ```
 
-Use existing SSH/Vault setup (`-e @secrets/vault.yml --ask-vault-pass`) or
+Use existing SSH/Vault setup (`-e @vault/vault.yml --ask-vault-pass`) or
 `--ask-become-pass` as appropriate. No passwords/keys are added to this job.
 If a host uses a different sudo executable, override its existing inventory
 setting; e.g. `-e ansible_sudo_exe=/usr/bin/sudo` where required.
@@ -68,7 +68,7 @@ post-install reachability checks are skipped where they cannot run in check mode
 
 | Setting | Default / use |
 | --- | --- |
-| `node_exporter_listen_address` | Role default is empty (required input); lab inventory supplies `network_address`, falling back to numeric `ansible_host` for Proxmox hosts |
+| `node_exporter_listen_address` | Role default is empty (required input); the playbook supplies `network_address`, falling back to numeric `ansible_host` for Proxmox hosts |
 | `node_exporter_port` | 9100 |
 | `node_exporter_verify_from` | Role default `''` disables the extra probe; lab inventory selects `tantrum` for read-only HTTP verification |
 | `node_exporter_known_services` | Distro, `node_exporter`, `node-exporter` systemd unit names |

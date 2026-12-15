@@ -56,7 +56,7 @@ was not identified; it does not mean non-error logs were excluded.
 
 ```bash
 ansible-playbook playbooks/fluent-bit/main.yml --limit tombstone \
-  -e @secrets/vault.yml -e @secrets/logging-vault.yml --ask-vault-pass
+  -e @vault/vault.yml -e @vault/logging-vault.yml --ask-vault-pass
 ```
 
 This command changes the selected host. Add `--check --diff` for preview; the token/config diff is hidden.

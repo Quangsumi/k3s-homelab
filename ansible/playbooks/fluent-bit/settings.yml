@@ -1,4 +1,39 @@
 ---
+# Host log destination, package and journal settings.
+# Override only after verifying the vendor publishes packages for the actual OS.
+# Never silently point a newer Ubuntu release at an older release's repository.
+fluent_bit_repository_codename: "{{ ansible_facts.distribution_release }}"
+fluent_bit_package_version: '5.1.2'
+# Select a named host profile below.
+# Send host logs to the new monitoring VM, leaving pod collection in K3s alone.
+fluent_bit_gateway_host: otel.tantrum.lab
+fluent_bit_gateway_port: 443
+# Verify the gateway certificate against its service name.
+fluent_bit_gateway_tls_name: otel.tantrum.lab
+fluent_bit_gateway_logs_uri: /host/v1/logs
+# Tantrum checks its Docker Loki for each host's test message.
+fluent_bit_monitoring_host: tantrum
+fluent_bit_monitoring_ssh_user: tantrum
+fluent_bit_monitoring_directory: /home/tantrum/tantrum-monitoring
+fluent_bit_ca_source: "{{ inventory_dir }}/../../pki/public/homelab-root-v2.crt"
+# Supply otel_gateway_host_bearer_token in the encrypted logging vars file.
+# Use the contents of Tantrum's otel-host-otlp-bearer-token, without "Bearer ".
+# Buffer sizes and profile overrides are defined below.
+# Fresh installations start with new entries instead of importing all journal history.
+# Existing saved cursors still resume; this does not clear or skip an existing queue.
+# Profiles without saved positions leave existing state unused.
+# All profiles share the existing host folder; returning to saved state requires a choice.
+fluent_bit_read_from_tail: true
+fluent_bit_extra_files: []
+# Example optional file (no broad /var/log glob, which duplicates journal/syslog):
+# fluent_bit_extra_files:
+#   - name: pveproxy-access
+#     path: /var/log/pveproxy/access.log
+fluent_bit_journal_max_use: 256M
+fluent_bit_journal_runtime_max_use: 64M
+fluent_bit_journal_keep_free: 1G
+fluent_bit_journal_retention: 7day
+
 # Choose a complete profile from PROFILES.md. Nothing applies until you run main.yml.
 fluent_bit_profile: buffered
 

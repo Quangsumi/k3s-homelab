@@ -6,9 +6,14 @@ artifacts/
 __pycache__/
 *.pyc
 
-playbooks/ssh-keys/keys/*.pub
+playbooks/ssh-keys/keys/*
 
 vault/*.yml
 vault/*.yaml
 !vault/*.example.yml
 !vault/*.example.yaml
+
+# Only the three reviewed public identities belong in Git.
+!playbooks/ssh-keys/keys/winterfell.pub
+!playbooks/ssh-keys/keys/valkyrie.pub
+!playbooks/ssh-keys/keys/rpivn.pub

@@ -106,7 +106,7 @@
     TLS.Verify                On
     TLS.Verify_Hostname       On
     TLS.vhost                 {{ fluent_bit_gateway_tls_name }}
-    TLS.CA_File               /etc/fluent-bit/gateway-ca.pem
+    TLS.CA_File               {{ pki_gateway_ca }}
     Retry_Limit               no_limits
 {% if fluent_bit_settings.disk_buffering | bool %}
     storage.total_limit_size  {{ fluent_bit_settings.queue_limit }}

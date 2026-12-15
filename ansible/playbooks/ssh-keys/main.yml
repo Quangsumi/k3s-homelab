@@ -11,7 +11,9 @@
         key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/keys/' ~ item.filename) }}"
         state: "{{ item.state }}"
         exclusive: false
-        manage_dir: true
+        # Proxmox links root’s file into the shared cluster filesystem.
+        follow: true
+        manage_dir: "{{ inventory_hostname not in groups['proxmox_hosts'] }}"
       loop: "{{ ssh_public_keys }}"
       loop_control:
         label: "{{ item.filename }}: {{ item.state }}"

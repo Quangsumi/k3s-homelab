@@ -1,0 +1,55 @@
+---
+# Repository public material. The Fluent Bit installer uses this same mapping.
+homelab_service_ca_src: "{{ inventory_dir }}/../../pki/public/homelab-root-v2.crt"
+k3s_server_ca_src: "{{ inventory_dir }}/../../pki/public/k3s-server-ca.crt"
+pki_gateway_ca: /etc/fluent-bit/gateway-ca.pem
+pki_gateway_hosts: "{{ groups['linux_vms'] + groups['proxmox_hosts'] }}"
+pki_system_ca: /usr/local/share/ca-certificates/homelab-root-v2.crt
+pki_system_hosts: "{{ groups['proxmox_hosts'] }}"
+pki_oidc_hosts: "{{ groups['control_planes'] }}"
+pki_oidc_ca: /etc/rancher/k3s/certs/homelab-root-v2.crt
+pki_oidc_config: /etc/rancher/k3s/authentication.yaml
+
+# Existing application directories only. Every entry is public trust, mode 0644.
+pki_app_files:
+  rpivn:
+    - consumer: Caddy and Uptime Kuma
+      src: "{{ homelab_service_ca_src }}"
+      dest: /home/pi/Desktop/rpivn-app/ca/homelab-root-v2.crt
+      owner: pi
+    - consumer: Caddy dashboard Kubernetes upstream
+      src: "{{ k3s_server_ca_src }}"
+      dest: /home/pi/Desktop/rpivn-app/ca/k3s-ca.pem
+      owner: pi
+  tantrum:
+    - consumer: Caddy ACME
+      src: "{{ homelab_service_ca_src }}"
+      dest: /home/tantrum/tantrum-monitoring/apps/proxy/config/trust/homelab-root-v2.crt
+      owner: root
+    - consumer: Grafana, OAuth2 proxies, Aspire, Headlamp and Arcane
+      src: "{{ homelab_service_ca_src }}"
+      dest: /home/tantrum/tantrum-monitoring/shared/trust/outbound-ca-bundle.pem
+      owner: root
+  fusion:
+    - consumer: Caddy ACME and Keycloak
+      src: "{{ homelab_service_ca_src }}"
+      dest: /home/fusion/fusion/caddy/trust/homelab-root-v2.crt
+      owner: fusion
+    - consumer: PostgreSQL client authentication
+      src: "{{ homelab_service_ca_src }}"
+      dest: /home/fusion/fusion/postgres/lan-tls/client-ca.crt
+      owner: fusion
+    - consumer: Redis client authentication
+      src: "{{ homelab_service_ca_src }}"
+      dest: /home/fusion/fusion/redis/lan-tls/client-ca.crt
+      owner: fusion
+  valkyrie:
+    - consumer: Arcane agent (single CA file mount)
+      src: "{{ homelab_service_ca_src }}"
+      dest: /home/valkyrie/ca/tantrum-caddy.pem
+      owner: valkyrie
+
+# These two agents also need the public Internet roots from their own host.
+pki_arcane_bundles:
+  fusion: /home/fusion/fusion/arcane-agent/trust/ca-bundle.pem
+  rpivn: /home/pi/Desktop/rpivn-app/arcane-agent/trust/ca-bundle.pem

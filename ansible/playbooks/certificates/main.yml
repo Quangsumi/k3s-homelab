@@ -1,12 +1,16 @@
-# From ansible/: ansible-playbook playbooks/certificates/main.yml --limit rpivn --check --diff
-# Distribute public trust files and render K3s OIDC configuration.
+#
+# ansible-playbook playbooks/certificates/main.yml --syntax-check
+# ansible-playbook playbooks/certificates/main.yml --limit pki_consumers --list-hosts
+# ansible-playbook playbooks/certificates/main.yml --limit pki_consumers --check --diff
+# ansible-playbook playbooks/certificates/main.yml --limit rpivn --check --diff
+# ansible-playbook playbooks/certificates/main.yml --limit pki_consumers --diff
+
 - name: Distribute public trust to selected hosts
   hosts: pki_consumers
   gather_facts: false
   vars:
     pki_dir: "{{ playbook_dir }}/../../../pki"
-    homelab_service_ca_src: "{{ pki_dir }}/public/homelab-root-v2.crt"
-
+    homelab-root-v2: "{{ pki_dir }}/public/homelab-root-v2.crt"
   tasks:
     - name: Require explicitly selected hosts
       ansible.builtin.assert:
@@ -28,21 +32,21 @@
         - { src: public/k3s-server-ca.crt, dest: k3s-ca.pem }
       when: inventory_hostname == 'rpivn'
 
-    - name: Publish service trust for the Arcane agent on Valkyrie
-      ansible.builtin.copy:
-        src: "{{ homelab_service_ca_src }}"
-        dest: /home/valkyrie/ca/tantrum-caddy.pem
-        owner: valkyrie
-        group: valkyrie
-        mode: '0644'
-        backup: true
-      when: inventory_hostname == 'valkyrie'
+    # - name: Publish service trust for the Arcane agent on Valkyrie
+    #   ansible.builtin.copy:
+    #     src: "{{ homelab-root-v2 }}"
+    #     dest: /home/valkyrie/ca/tantrum-caddy.pem
+    #     owner: valkyrie
+    #     group: valkyrie
+    #     mode: '0644'
+    #     backup: true
+    #   when: inventory_hostname == 'valkyrie'
 
     # Tantrum containers mount the outbound bundle to verify Keycloak and lab services.
     - name: Publish the outbound CA bundle for Tantrum monitoring
       become: true
       ansible.builtin.copy:
-        src: "{{ homelab_service_ca_src }}"
+        src: "{{ homelab-root-v2 }}"
         dest: /home/tantrum/tantrum-monitoring/shared/trust/outbound-ca-bundle.pem
         owner: root
         group: root
@@ -57,7 +61,7 @@
         # Proxmox uses the host trust store when it contacts auth.lab.
         - name: Install Homelab Root CA v2
           ansible.builtin.copy:
-            src: "{{ homelab_service_ca_src }}"
+            src: "{{ homelab-root-v2 }}"
             dest: /usr/local/share/ca-certificates/homelab-root-v2.crt
             owner: root
             group: root
@@ -84,7 +88,7 @@
 
         - name: Copy Homelab Root CA v2 for the OIDC CA file option
           ansible.builtin.copy:
-            src: "{{ homelab_service_ca_src }}"
+            src: "{{ homelab-root-v2 }}"
             dest: /etc/rancher/k3s/certs/homelab-root-v2.crt
             owner: root
             group: root
@@ -115,7 +119,7 @@
 
         - name: Install the public CA used by the telemetry gateway
           ansible.builtin.copy:
-            src: "{{ homelab_service_ca_src }}"
+            src: "{{ homelab-root-v2 }}"
             dest: /etc/fluent-bit/gateway-ca.pem
             owner: root
             group: root

@@ -1,9 +1,9 @@
 - name: Maintain authorized public keys without deleting unrelated keys
-  hosts: linux_vms:proxmox_hosts  # run on both groups
+  hosts: linux_vms:proxmox_hosts
   gather_facts: false
-  become: false           # Do not escalate privileges; keys are for the login account, not root.
-  serial: 1               # Run the entire play on one VM before starting the next VM.
-  any_errors_fatal: true  # Stop the play if any host fails; don't continue to the next host.
+  become: false
+  serial: 1
+  any_errors_fatal: true
   tasks:
     - name: Add or revoke the specified key for the login account
       ansible.posix.authorized_key:

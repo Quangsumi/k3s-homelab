@@ -4,6 +4,14 @@
   become: false
   serial: 1
   any_errors_fatal: true
+  vars:
+    ssh_public_keys:
+      - filename: winterfell.pub
+        state: present
+      - filename: valkyrie.pub
+        state: present
+      - filename: rpivn.pub
+        state: present
   tasks:
     - name: Add or revoke the specified key for the login account
       ansible.posix.authorized_key:

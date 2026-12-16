@@ -1,0 +1,41 @@
+---
+- name: Create Node Exporter textfile collector directory
+  ansible.builtin.file:
+    path: "{{ node_exporter_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: node_exporter_textfile_enabled | bool
+
+- name: Install Docker container state/health textfile collector script
+  ansible.builtin.copy:
+    src: homelab-docker-metrics.py
+    dest: /usr/local/bin/homelab-docker-metrics.py
+    owner: root
+    group: root
+    mode: '0755'
+  when: node_exporter_docker_collector_enabled | bool
+
+- name: Install Docker container metrics systemd unit and timer
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - homelab-docker-metrics.service
+    - homelab-docker-metrics.timer
+  notify: Reload systemd for docker metrics timer
+  when: node_exporter_docker_collector_enabled | bool
+
+- name: Enable and start Docker container metrics timer
+  ansible.builtin.systemd_service:
+    name: homelab-docker-metrics.timer
+    daemon_reload: true
+    enabled: true
+    state: started
+  when:
+    - node_exporter_docker_collector_enabled | bool
+    - not ansible_check_mode

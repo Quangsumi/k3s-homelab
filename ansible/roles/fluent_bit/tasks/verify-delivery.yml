@@ -5,56 +5,73 @@
   when: ansible_check_mode
 
 - name: Verify actual log delivery
+  vars:
+    fluent_bit_probe_retries: 24
   when: not ansible_check_mode
   block:
-    - name: Choose a unique test message for this machine
-      ansible.builtin.set_fact:
-        fluent_bit_probe: "host-log-check-{{ inventory_hostname }}-{{ now(utc=true, fmt='%Y%m%dT%H%M%S') }}-{{ 999999999 | random }}"
-
-    - name: Write the test message into this machine's journal
-      ansible.builtin.command:
-        argv: [logger, --tag, fluent-bit-check, --, "{{ fluent_bit_probe }}"]
-      changed_when: false
-
-    - name: Wait until Loki returns this machine's test message
-      ansible.builtin.command:
-        argv:
-          - docker
-          - compose
-          - --project-directory
-          - "{{ fluent_bit_monitoring_directory }}"
-          - exec
-          - -T
-          - grafana
-          - wget
-          - -q
-          - -T
-          - '10'
-          - -U
-          - agent-local
-          - -O
-          - '-'
-          - "http://loki:3100/loki/api/v1/query_range?query={{ fluent_bit_probe_query | urlencode }}&since=10m&limit=1"
-      delegate_to: "{{ fluent_bit_monitoring_host }}"
-      become: true
-      vars:
-        ansible_user: "{{ fluent_bit_monitoring_ssh_user }}"
-        ansible_password: >-
-          {{ (vault_hosts | default({})).get(fluent_bit_monitoring_host, {}).get('ssh_password', none)
-             if bootstrap_password_auth | default(false) | bool else none }}
-        ansible_become_password: >-
-          {{ (vault_hosts | default({})).get(fluent_bit_monitoring_host, {}).get('sudo_password', none) }}
-        fluent_bit_probe_query: >-
-          {service_namespace="homelab-hosts"} | host_name={{ inventory_hostname | to_json }}
-          | SYSLOG_IDENTIFIER="fluent-bit-check" |= {{ fluent_bit_probe | to_json }}
-      register: fluent_bit_delivery
-      changed_when: false
-      until: >-
-        fluent_bit_delivery.rc == 0
-        and ((fluent_bit_delivery.stdout | from_json).data.result | length > 0)
-      retries: 24
-      delay: 5
+    - name: Send a probe and wait for delivery
+      ansible.builtin.import_tasks: delivery-probe.yml
 
     - name: Confirm this host's log arrived
       ansible.builtin.debug:
         msg: "Verified {{ inventory_hostname }} -> Fluent Bit -> gateway -> Loki. Test message: {{ fluent_bit_probe }}"
+
+  rescue:
+    # A failed logger, transport error or invalid response cannot prove a delivery timeout.
+    - name: Recover only after Loki successfully queried an empty result through all retries
+      ansible.builtin.assert:
+        that:
+          - ansible_failed_result.attempts | default(0) | int >= fluent_bit_probe_retries | int
+          - ansible_failed_result.rc | default(-1) == 0
+          - (ansible_failed_result.stdout | from_json).status == 'success'
+          - (ansible_failed_result.stdout | from_json).data.result == []
+        fail_msg: "Delivery test failed in {{ ansible_failed_task.name }}. Skipping the recovery restart."
+
+    # Fluent Bit writes [error] messages to stdout, sometimes at journal priority info.
+    - name: Capture recent Fluent Bit errors before restarting
+      ansible.builtin.command:
+        argv:
+          - journalctl
+          - --unit=fluent-bit.service
+          - --since=7 days ago
+          - --no-pager
+          - --lines=20
+          - --case-sensitive=no
+          - --grep=error|failed|fatal|cannot
+      register: fluent_bit_journal
+      changed_when: false
+      failed_when: false
+      no_log: true
+
+    - name: Show recent errors without the gateway token
+      ansible.builtin.debug:
+        msg: >-
+          {{ (fluent_bit_journal.stdout | default('', true)
+              | replace(otel_gateway_host_bearer_token, '[redacted]'))
+             or 'No matching Fluent Bit errors available.' }}
+
+    - name: Stop before restarting if Loki is unavailable
+      ansible.builtin.import_tasks: check-loki.yml
+
+    - name: Try one recovery restart and verify a fresh message
+      block:
+        - name: Restart the local Fluent Bit service once
+          ansible.builtin.systemd_service:
+            name: fluent-bit
+            state: restarted
+
+        - name: Send a new probe after restart and wait for delivery
+          ansible.builtin.import_tasks: delivery-probe.yml
+
+        - name: Warn that log delivery required recovery
+          ansible.builtin.debug:
+            msg: >-
+              WARNING - {{ inventory_hostname }} delivered {{ fluent_bit_probe }} only after
+              a recovery restart. Review the preceding Fluent Bit errors.
+      rescue:
+        - name: Stop after the single recovery attempt
+          ansible.builtin.fail:
+            msg: >-
+              {{ inventory_hostname }} failed during {{ ansible_failed_task.name }}.
+              Delivery remains unverified. See the Fluent Bit errors above.
+              No further restart will be attempted.

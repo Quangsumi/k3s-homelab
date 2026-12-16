@@ -1,3 +1,8 @@
+# ansible-playbook playbooks/node-exporter/main.yml --syntax-check
+# ansible-playbook playbooks/node-exporter/main.yml --list-hosts
+# ansible-playbook playbooks/node-exporter/main.yml -e @vault/vault.yml --ask-vault-pass --check --diff
+# ansible-playbook playbooks/node-exporter/main.yml -e @vault/vault.yml --ask-vault-pass
+
 - name: Ensure Linux VMs and Proxmox hosts expose systemd host metrics
   hosts: linux_vms:proxmox_hosts
   gather_facts: false

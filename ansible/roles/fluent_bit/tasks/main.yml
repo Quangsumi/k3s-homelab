@@ -16,11 +16,14 @@
 
 - name: Validate the complete profile and selected overrides
   ansible.builtin.import_tasks: validate-settings.yml
+
 - name: Check the gateway before changing this host
   ansible.builtin.import_tasks: check-gateway.yml
   when: fluent_bit_verify_delivery | bool
+
 - name: Check existing reading positions before changing settings
   ansible.builtin.import_tasks: profile-state.yml
+
 - name: Measure existing load when requested
   ansible.builtin.script:
     cmd: "sample-load.py --seconds {{ fluent_bit_observe_seconds }}"
@@ -29,18 +32,23 @@
   changed_when: false
   failed_when: false
   when: fluent_bit_observe_load | bool and not ansible_check_mode
+
 - name: Install only when explicitly requested
   ansible.builtin.include_tasks: install.yml
   when: fluent_bit_install_package | bool
+
 - name: Configure and start the agent
   ansible.builtin.import_tasks: configure.yml
+
 - name: Prove this host sends new logs to Loki
   ansible.builtin.import_tasks: verify-delivery.yml
   when: fluent_bit_verify_delivery | bool
+
 - name: State when delivery verification was disabled
   ansible.builtin.debug:
     msg: Profile applied. Delivery verification was disabled; Loki delivery has not been proved by this run.
   when: not fluent_bit_verify_delivery | bool
+
 - name: Measure the selected profile when requested
   ansible.builtin.script:
     cmd: "sample-load.py --seconds {{ fluent_bit_observe_seconds }}"
@@ -48,6 +56,7 @@
   register: fluent_bit_after_raw
   changed_when: false
   when: fluent_bit_observe_load | bool and not ansible_check_mode
+
 - name: Show measurements for the operator to judge
   ansible.builtin.debug:
     msg:

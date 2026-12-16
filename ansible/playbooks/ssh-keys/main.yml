@@ -1,3 +1,14 @@
+# Displays the key’s fingerprint
+# ssh-keygen -lf playbooks/ssh-keys/keys/winterfell.pub
+#
+# ansible-playbook playbooks/ssh-keys/main.yml --syntax-check
+# ansible-playbook playbooks/ssh-keys/main.yml --list-hosts
+# ansible-playbook playbooks/ssh-keys/main.yml --private-key ~/.ssh/winterfell.key --check --diff
+# ansible-playbook playbooks/ssh-keys/main.yml --private-key ~/.ssh/winterfell.key
+#
+# Tests if SSH can login as root with key, without asking for passwords
+# ssh -o BatchMode=yes -o IdentitiesOnly=yes -i ~/.ssh/winterfell.key root@endgame.host.lab true
+
 - name: Maintain authorized public keys without deleting unrelated keys
   hosts: linux_vms:proxmox_hosts
   gather_facts: false
@@ -18,10 +29,19 @@
         user: "{{ ansible_user }}"
         key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/keys/' ~ item.filename) }}"
         state: "{{ item.state }}"
+
+        # Add/remove key, while leaving unrelated keys that not in the list alone.
         exclusive: false
+
+        # Follow a file shortcut to its target.
+        # If authorized_keys is a symbolic link, Ansible updates the destination file instead of replacing the link
         # Proxmox links root’s file into the shared cluster filesystem.
         follow: true
+
+        # proxmox_hosts: leaves dir creation, ownership and permissions alone
+        # others: creates dir if needed and manages its ownership and permissions
         manage_dir: "{{ inventory_hostname not in groups['proxmox_hosts'] }}"
+
       loop: "{{ ssh_public_keys }}"
       loop_control:
         label: "{{ item.filename }}: {{ item.state }}"

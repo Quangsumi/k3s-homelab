@@ -9,29 +9,29 @@
 #
 vault_hosts:
   tombstone:
-    ssh_password: password01
-    sudo_password: password01
+    ssh_password: password
+    sudo_password: password
   whyachi:
-    ssh_password: password02
-    sudo_password: password02
+    ssh_password: password
+    sudo_password: password
   biteforce:
     # No ssh_password, use ssh key
-    sudo_password: password03
+    sudo_password: password
   huge:
-    ssh_password: password04
-    sudo_password: password04
+    ssh_password: password
+    sudo_password: password
   minotaur:
-    ssh_password: password05
-    sudo_password: password05
+    ssh_password: password
+    sudo_password: password
   valkyrie:
-    ssh_password: password06
-    sudo_password: password06
+    ssh_password: password
+    sudo_password: password
   hydra:
-    ssh_password: password07
+    ssh_password: password
     # no sudo_password, already ssh as root
   endgame:
-    ssh_password: password07
+    ssh_password: password
     # no sudo_password, already ssh as root
   deepsix:
-    ssh_password: password07
+    ssh_password: password
     # no sudo_password, already ssh as root

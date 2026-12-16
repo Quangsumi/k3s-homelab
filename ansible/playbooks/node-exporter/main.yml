@@ -3,8 +3,8 @@
 # ansible-playbook playbooks/node-exporter/main.yml -e @vault/vault.yml --ask-vault-pass --check --diff
 # ansible-playbook playbooks/node-exporter/main.yml -e @vault/vault.yml --ask-vault-pass
 
-- name: Ensure Linux VMs and Proxmox hosts expose systemd host metrics
-  hosts: linux_vms:proxmox_hosts
+- name: Ensure Linux VMs, Proxmox hosts, and Pi expose systemd host metrics
+  hosts: linux_vms:proxmox_hosts:pi_hosts
   gather_facts: false
   become: true
   serial: 1

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-lan-hba
+  namespace: postgres
+data:
+  pg_hba.conf: |
+    # Replace the example IP with the approved client IP and scope its login.
+    hostnossl all   all        192.0.2.10/32 reject
+    hostssl   appdb app_login  192.0.2.10/32 scram-sha-256
+    host      all   all        192.0.2.10/32 reject
+
+    # Preserve the original socket, in-cluster and Traefik client rules.
+    include '/var/lib/postgresql/data/pgdata/pg_hba.conf'

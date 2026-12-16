@@ -5,6 +5,7 @@ global:
   # Applied to every outgoing series, including generated up/scrape metrics.
   external_labels:
     cluster: k3s-homelab
+    scraper: k3s-agent
 scrape_config_files:
   # Relative to THIS main file's directory, /etc/prometheus inside the container.
   # Example match: /etc/prometheus/scrapes/kubernetes.yml (not a Git folder lookup).

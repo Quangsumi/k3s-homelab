@@ -6,5 +6,6 @@ After=network-online.target
 
 [Service]
 ExecStart=
-ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}
+ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}{% if node_exporter_textfile_enabled %} --collector.textfile.directory={{ node_exporter_textfile_dir }}{% endif %}
+
 RestartSec=5s

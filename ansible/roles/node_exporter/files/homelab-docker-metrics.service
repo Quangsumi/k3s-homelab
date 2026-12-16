@@ -1,0 +1,7 @@
+[Unit]
+Description=Export Docker container state and health metrics to Node Exporter textfile collector
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/homelab-docker-metrics.py

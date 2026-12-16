@@ -34,6 +34,15 @@
     group: root
     mode: '0755'
 
+- name: Create textfile collector directory before starting node exporter
+  ansible.builtin.file:
+    path: "{{ node_exporter_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: node_exporter_textfile_enabled | bool
+
 - name: Bind the managed exporter to this machine's inventory address
   ansible.builtin.template:
     src: listen.conf.j2

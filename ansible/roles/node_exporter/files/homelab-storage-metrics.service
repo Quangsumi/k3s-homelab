@@ -1,0 +1,6 @@
+[Unit]
+Description=Export physical drive SMART, ZFS pool, and NFS metrics to Node Exporter textfile collector
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/homelab-storage-metrics.py

@@ -19,3 +19,5 @@ node_exporter_textfile_enabled: true
 node_exporter_textfile_dir: /var/lib/node_exporter/textfile_collector
 # Enable lightweight Docker container state & health textfile metrics on Docker hosts.
 node_exporter_docker_collector_enabled: false
+# Enable lightweight SMART, ZFS pool, and NFS textfile metrics on NAS & Proxmox hosts.
+node_exporter_storage_collector_enabled: false

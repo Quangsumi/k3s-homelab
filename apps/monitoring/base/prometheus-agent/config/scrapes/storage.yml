@@ -34,6 +34,15 @@ scrape_configs:
     target_label: component
   - target_label: cluster
     replacement: k3s-homelab
+  # Drop unused high-cardinality Longhorn Go REST client histograms (~4.6k series, ~2.8% of TSDB).
+  # Re-enable by deleting this metric_relabel_configs block and syncing Argo CD:
+  # - longhorn_rest_client_rate_limiter_latency_seconds_bucket (~2.4k series): Go client rate-limiter latency; unused.
+  # - longhorn_rest_client_request_latency_seconds_bucket (~2.2k series): Go client HTTP latency; unused.
+  metric_relabel_configs:
+  - source_labels:
+    - __name__
+    action: drop
+    regex: longhorn_rest_client_(rate_limiter|request)_latency_seconds_bucket
 - job_name: longhorn-manager
   scrape_interval: 30s
   kubernetes_sd_configs:
@@ -68,3 +77,12 @@ scrape_configs:
     target_label: component
   - target_label: cluster
     replacement: k3s-homelab
+  # Drop unused high-cardinality Longhorn Go REST client histograms (~4.6k series, ~2.8% of TSDB).
+  # Re-enable by deleting this metric_relabel_configs block and syncing Argo CD:
+  # - longhorn_rest_client_rate_limiter_latency_seconds_bucket (~2.4k series): Go client rate-limiter latency; unused.
+  # - longhorn_rest_client_request_latency_seconds_bucket (~2.2k series): Go client HTTP latency; unused.
+  metric_relabel_configs:
+  - source_labels:
+    - __name__
+    action: drop
+    regex: longhorn_rest_client_(rate_limiter|request)_latency_seconds_bucket

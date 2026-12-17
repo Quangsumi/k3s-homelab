@@ -40,6 +40,17 @@
     - node_exporter_docker_collector_enabled | bool
     - not ansible_check_mode
 
+- name: Ensure smartmontools is installed for physical drive SMART metrics
+  ansible.builtin.apt:
+    name: smartmontools
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+  when:
+    - node_exporter_storage_collector_enabled | bool
+    - ansible_facts.os_family == 'Debian'
+
 - name: Install storage SMART/ZFS/NFS textfile collector script
   ansible.builtin.copy:
     src: homelab-storage-metrics.py
@@ -47,6 +58,7 @@
     owner: root
     group: root
     mode: '0755'
+  notify: Reload systemd for storage metrics timer
   when: node_exporter_storage_collector_enabled | bool
 
 - name: Install storage metrics systemd unit and timer
@@ -59,6 +71,7 @@
   loop:
     - homelab-storage-metrics.service
     - homelab-storage-metrics.timer
+  notify: Reload systemd for storage metrics timer
   when: node_exporter_storage_collector_enabled | bool
 
 - name: Enable and start storage metrics timer
@@ -70,3 +83,18 @@
   when:
     - node_exporter_storage_collector_enabled | bool
     - not ansible_check_mode
+
+- name: Check whether initial storage metrics file already exists
+  ansible.builtin.stat:
+    path: "{{ node_exporter_textfile_dir }}/storage_health.prom"
+  register: node_exporter_storage_prom
+  when: node_exporter_storage_collector_enabled | bool
+
+- name: Run initial SMART/ZFS/NFS collection once
+  ansible.builtin.systemd_service:
+    name: homelab-storage-metrics.service
+    state: started
+  when:
+    - node_exporter_storage_collector_enabled | bool
+    - not ansible_check_mode
+    - not (node_exporter_storage_prom.stat.exists | default(false))

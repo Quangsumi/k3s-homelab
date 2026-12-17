@@ -1,6 +1,6 @@
 ---
 - name: Apply the selected host log profile one machine at a time
-  hosts: linux_vms:proxmox_hosts
+  hosts: linux_vms:proxmox_hosts:pi_hosts
   become: true
   gather_facts: false  # The role gathers its own minimal facts.
   serial: 1

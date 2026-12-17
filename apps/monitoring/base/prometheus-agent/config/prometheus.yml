@@ -1,10 +1,12 @@
 global:
-  # Higher scrape_interval = fewer samples written per hour -> significantly reduces
-  # Agent WAL + central Tantrum TSDB disk usage (and slightly reduces head RAM).
+  # Higher scrape_interval = fewer samples written per hour 
+  # -> significantly reduces TSDB disk & WAL size 
+  # -> slightly reduces head-block chunk allocations in RAM
   # Raised from 15s -> 30s to match all K3s scrape jobs and fit 30d retention on Tantrum.
   scrape_interval: 30s
   scrape_timeout: 10s
   evaluation_interval: 30s
+  
   # Applied to every outgoing series, including generated up/scrape metrics.
   external_labels:
     cluster: k3s-homelab

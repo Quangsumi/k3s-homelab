@@ -1,8 +1,3 @@
-- **survival:** Least agent work; no queue/database writes. Can fall behind during noisy periods.
-- **light:** More collection capacity, still RAM-only. Good when delivery is reliable and restart gaps are acceptable.
-- **buffered:** Saves reading positions with a small disk queue. Candidate for healthy storage.
-- **busy:** Higher CPU/collection budget for a noisy machine. Measure disk waits before keeping it.
-
 ## Choose and apply
 
 1. Edit `fluent_bit_profile` in settings.yml.
@@ -46,6 +41,11 @@ Example: the bookmark says **100**, but RAM mode already sent **101–200**:
 > Keep `fluent_bit_position_action: ask` in the settings file. For one unattended run, deliberately add `-e fluent_bit_position_action=resume` or `-e fluent_bit_position_action=new_entries`.
 
 ## Profile settings
+
+- **survival:** Least agent work; no queue/database writes. Can fall behind during noisy periods.
+- **light:** More collection capacity, still RAM-only. Good when delivery is reliable and restart gaps are acceptable.
+- **buffered:** Saves reading positions with a small disk queue. Candidate for healthy storage.
+- **busy:** Higher CPU/collection budget for a noisy machine. Measure disk waits before keeping it.
 
 | Setting key | `survival` | `light` | `buffered` | `busy` | Description |
 | --- | --- | --- | --- | --- | --- |

@@ -8,16 +8,21 @@ node_exporter_service: prometheus-node-exporter.service
 node_exporter_binary: /usr/bin/prometheus-node-exporter
 node_exporter_dropin_dir: /etc/systemd/system/prometheus-node-exporter.service.d
 node_exporter_dropin: "{{ node_exporter_dropin_dir }}/20-homelab-listen.conf"
+
 node_exporter_known_services:
   - prometheus-node-exporter.service
   - node_exporter.service
   - node-exporter.service
+
 # Read-only network verification from the monitoring VM; '' disables that probe.
 node_exporter_verify_from: ''
+
 # Optional Node Exporter textfile collector directory for host-local lab_* metrics.
 node_exporter_textfile_enabled: true
 node_exporter_textfile_dir: /var/lib/node_exporter/textfile_collector
+
 # Enable lightweight Docker container state & health textfile metrics on Docker hosts.
 node_exporter_docker_collector_enabled: false
+
 # Enable lightweight SMART, ZFS pool, and NFS textfile metrics on NAS & Proxmox hosts.
 node_exporter_storage_collector_enabled: false

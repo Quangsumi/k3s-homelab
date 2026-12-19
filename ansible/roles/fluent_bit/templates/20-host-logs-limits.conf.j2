@@ -1,4 +1,24 @@
+# Systemd override for Fluent Bit (installed at /etc/systemd/system/fluent-bit.service.d/20-host-logs-limits.conf).
+# Controls both startup reliability (keep retrying if anything fails at boot)
+# and resource limits (keep log shipping low-priority so it never starves apps/K3s).
+
+# [Unit] controls WHEN Fluent Bit starts and its restart rate limit.
+[Unit]
+# Wait until the machine's network/IP is ready before starting Fluent Bit.
+Wants=network-online.target
+After=network-online.target
+
+# Turn off systemd's default "5 crashes in 10s = give up forever" limit so Fluent Bit
+# keeps retrying after a messy boot or transient disk/state error.
+StartLimitIntervalSec=0
+
+# [Service] controls restart behavior and CPU/disk priority.
 [Service]
+# Always restart Fluent Bit automatically if it exits or crashes.
+Restart=always
+# Wait 5 seconds between restart attempts instead of retrying every 0.1 seconds.
+RestartSec=5s
+
 # Keep log collection below the priority of Kubernetes and normal applications.
 CPUQuota={{ fluent_bit_settings.cpu_quota_percent }}%
 Nice=19

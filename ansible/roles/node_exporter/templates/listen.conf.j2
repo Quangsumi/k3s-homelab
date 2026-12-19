@@ -31,9 +31,9 @@ ExecStart=
 # The actual command to run node-exporter:
 # - {{ node_exporter_binary }}: path to the program (/usr/bin/prometheus-node-exporter).
 # - --web.listen-address=IP:PORT: only accept metric scrapes on this machine's IP & port (9100).
-# - Optional extra flags: on Proxmox hosts (deepsix/endgame), this adds
-#   --collector.textfile.directory=... so node-exporter also reads our SMART/ZFS health file.
-ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}{{ ' ' + node_exporter_extra_args if node_exporter_extra_args | default('') else '' }}
+# - --collector.textfile.directory=...: when node_exporter_textfile_enabled is true, also reads
+#   custom .prom metric files (e.g. SMART/ZFS/Docker health) from {{ node_exporter_textfile_dir }}.
+ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}{% if node_exporter_textfile_enabled %} --collector.textfile.directory={{ node_exporter_textfile_dir }}{% endif %}
 
 # If node-exporter exits with an error (e.g., it crashes, or fails at boot with
 # "cannot assign requested address" because the IP isn't ready yet), restart it automatically.

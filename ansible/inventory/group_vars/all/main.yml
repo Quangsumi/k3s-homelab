@@ -1,6 +1,7 @@
 # Supply a saved SSH password during initial setup. Host settings can override it.
 bootstrap_password_auth: false
 
-# account Ansible uses to log in over SSH
-ansible_user: "{{ inventory_hostname }}"
+# SSH password used only when bootstrap_password_auth is true.
+# ansible_user is set explicitly per host in hosts.yml (or group_vars/proxmox_hosts.yml)
+# so delegate_to tasks always use the delegated host's user instead of inventory_hostname.
 ansible_password: "{{ vault_hosts[inventory_hostname].ssh_password if bootstrap_password_auth | bool else none }}"

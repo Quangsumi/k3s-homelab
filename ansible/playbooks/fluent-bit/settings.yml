@@ -5,7 +5,6 @@
 fluent_bit_gateway_host: otel.tantrum.lab
 fluent_bit_gateway_tls_name: otel.tantrum.lab
 fluent_bit_monitoring_host: tantrum
-fluent_bit_monitoring_ssh_user: tantrum
 fluent_bit_monitoring_directory: /home/tantrum/tantrum-monitoring
 fluent_bit_ca_source: "{{ homelab_service_ca_src }}"
 

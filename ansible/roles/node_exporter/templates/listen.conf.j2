@@ -1,11 +1,43 @@
-# Managed only for the distro exporter installed by this playbook.
-# Wait for the assigned service address before binding.
+# Ubuntu/Debian already ships a default systemd config file for node-exporter.
+# this file overrides some of default behavior:
+#   /etc/systemd/system/prometheus-node-exporter.service.d/20-homelab-listen.conf
+#
+# Default node-exporter listen on 0.0.0.0. This override only allow to bind to specific IP.
+# The catch: after power-on/reboot, VMs boot faster than the Blip, so a VM may not have 
+# its IP address yet when node-exporter first starts. This could make node-exporter fails to start
+# The settings below tell systemd to wait for the network and keep retrying until it works.
+
+# [Unit] controls WHEN this program starts and how it depends on other parts of the OS.
+# "network-online.target" means "the machine has finished setting up its network/IP".
+# Wants = ask systemd to activate network-online.target.
+# After = do not start node-exporter until network-online.target is ready.
 [Unit]
 Wants=network-online.target
 After=network-online.target
 
+# By default, if a program crashes 5 times within 10 seconds, systemd assumes it is
+# permanently broken and stops trying to start it ever again.
+# Setting StartLimitIntervalSec=0 turns that limit OFF so systemd will keep retrying
+# even if the router/DHCP takes a minute or two to hand out an IP after a reboot.
+StartLimitIntervalSec=0
+
+# [Service] controls HOW the program is launched and what to do if it crashes.
+# In a systemd override file, you cannot just replace the launch command (ExecStart)
+# directly -- systemd would try to run BOTH the old command and the new one.
+# Putting an empty "ExecStart=" line first clears the package's default launch command.
 [Service]
 ExecStart=
-ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}{% if node_exporter_textfile_enabled %} --collector.textfile.directory={{ node_exporter_textfile_dir }}{% endif %}
 
+# The actual command to run node-exporter:
+# - {{ node_exporter_binary }}: path to the program (/usr/bin/prometheus-node-exporter).
+# - --web.listen-address=IP:PORT: only accept metric scrapes on this machine's IP & port (9100).
+# - Optional extra flags: on Proxmox hosts (deepsix/endgame), this adds
+#   --collector.textfile.directory=... so node-exporter also reads our SMART/ZFS health file.
+ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}{{ ' ' + node_exporter_extra_args if node_exporter_extra_args | default('') else '' }}
+
+# If node-exporter exits with an error (e.g., it crashes, or fails at boot with
+# "cannot assign requested address" because the IP isn't ready yet), restart it automatically.
+Restart=on-failure
+
+# Wait 5 seconds between each restart attempt instead of retrying every 0.1 seconds.
 RestartSec=5s

@@ -1,25 +1,17 @@
-# What is this file?
-# On Linux, "systemd" is the background manager that starts and restarts programs
-# automatically when a machine boots.
-#
-# When we install node-exporter, Ubuntu/Debian already ships a default systemd config file.
-# Instead of editing that package file directly (which an OS update could overwrite),
-# systemd lets us place a small "override" file here:
+# Ubuntu/Debian already ships a default systemd config file for node-exporter.
+# this file overrides some of default behavior:
 #   /etc/systemd/system/prometheus-node-exporter.service.d/20-homelab-listen.conf
-# Anything in this file overrides or adds to the default settings.
 #
-# Why do we need this override?
-# By default, node-exporter listens on all network interfaces (0.0.0.0).
-# We want it to listen ONLY on this machine's specific private IP address.
-# The catch: after a full homelab power-on/reboot, VMs often boot faster than the
-# router (blip), so a VM may not have its IP address yet when node-exporter first starts.
+# Default node-exporter listen on 0.0.0.0. This override only allow to bind to specific IP.
+# The catch: after power-on/reboot, VMs boot faster than the Blip, so a VM may not have 
+# its IP address yet when node-exporter first starts. This could make node-exporter fails to start
 # The settings below tell systemd to wait for the network and keep retrying until it works.
 
 # [Unit] controls WHEN this program starts and how it depends on other parts of the OS.
-[Unit]
 # "network-online.target" means "the machine has finished setting up its network/IP".
 # Wants = ask systemd to activate network-online.target.
 # After = do not start node-exporter until network-online.target is ready.
+[Unit]
 Wants=network-online.target
 After=network-online.target
 
@@ -30,10 +22,10 @@ After=network-online.target
 StartLimitIntervalSec=0
 
 # [Service] controls HOW the program is launched and what to do if it crashes.
-[Service]
 # In a systemd override file, you cannot just replace the launch command (ExecStart)
 # directly -- systemd would try to run BOTH the old command and the new one.
 # Putting an empty "ExecStart=" line first clears the package's default launch command.
+[Service]
 ExecStart=
 
 # The actual command to run node-exporter:

@@ -1,2 +1,0 @@
-# account Ansible uses to log in over SSH
-ansible_user: root

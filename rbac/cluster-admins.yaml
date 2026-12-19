@@ -1,0 +1,42 @@
+# /etc/rancher/k3s/authentication.yaml
+# Control plane can configs 2 way of mapping from
+# keycloak JWT token scopes to k8s RBAC subjects (username and groups)
+#
+# claimMappings:
+#       username:
+#         claim: preferred_username
+#         prefix: "oidc:"
+#       groups:
+#         claim: groups
+#         prefix: "oidc:"
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: keycloak-cluster-admins
+subjects:
+  - kind: Group
+    name: oidc:grp-kubernetes-api-admin
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: oidc:grp-homelab-admin
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
+
+# ---
+# # map from preferred_username claim to User subject
+# apiVersion: rbac.authorization.k8s.io/v1
+# kind: ClusterRoleBinding
+# metadata:
+#   name: keycloak-cluster-admin-user
+# subjects:
+#   - kind: User
+#     name: oidc:clusteradmin        # preferred_username claim + oidc: prefix
+#     apiGroup: rbac.authorization.k8s.io
+# roleRef:
+#   kind: ClusterRole
+#   name: cluster-admin
+#   apiGroup: rbac.authorization.k8s.io

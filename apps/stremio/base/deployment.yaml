@@ -1,4 +1,3 @@
-# The official streaming server includes the BitTorrent engine and FFmpeg.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

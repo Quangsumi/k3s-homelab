@@ -3,8 +3,9 @@ kind: Deployment
 metadata:
   name: kanboard
   annotations:
-    # Argo CD applies the proxy and NetworkPolicies in wave 0.
-    # Enable trusted-header login in wave 1, after policies are in place.
+    # Oauth2 Proxy and NetworkPolicies synced in wave 0.
+    # This enabled trusted-header login (ENV below) synced
+    # in wave 1, after policies are in place.
     argocd.argoproj.io/sync-wave: "1"
 spec:
   replicas: 1
@@ -36,6 +37,9 @@ spec:
               value: stderr
             - name: REVERSE_PROXY_AUTH
               value: "true"
+            # Oauth2-proxy forwards siged-in user under these values:
+            #   X-Forwarded-Preferred-Username,
+            #   X-Forwarded-Email (see oauth2-proxy.cfg)
             # PHP exposes the proxy's X-Forwarded-Preferred-Username and
             # X-Forwarded-Email headers under these HTTP_* names.
             - name: REVERSE_PROXY_USER_HEADER
@@ -43,7 +47,7 @@ spec:
             - name: REVERSE_PROXY_EMAIL_HEADER
               value: HTTP_X_FORWARDED_EMAIL
             # Kanboard requires a trusted source IP before accepting identity
-            # headers. NetworkPolicy restricts ingress to Kanboard's proxy pods.
+            # headers, while NetworkPolicy restricts ingress to Kanboard's Proxy pods.
             - name: TRUSTED_PROXY_NETWORKS
               value: 10.42.0.0/16
             - name: HIDE_LOGIN_FORM

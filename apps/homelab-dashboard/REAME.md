@@ -1,17 +1,18 @@
-## Readonly token for homelab-dashboard to get metrics from K3s
+## Read-only token for homelab-dashboard to get metrics from K3s
 
 ~~~sh
-# Create the Kubernetes read-only credential
+# Create a read-only SA homelab-dashboard
 kubectl --context kube-vip apply -f deploy/kubernetes-rbac.yaml
 ~~~
 
 ~~~sh
-# short-lived token, replace it in the Pi env file
+# Create short-lived token for SA  homelab-dashboard, 
+# replace it in the Pi env file
 kubectl --context kube-vip -n kube-system create token homelab-dashboard --duration=24h
 ~~~
 
 ~~~sh
-# Optional: non-expiring token Secret.
+# Optional: persistent and non-expiring token Secret.
 # Delete the Secret to revoke a persistent token.
 # 
 kubectl --context kube-vip apply -f deploy/kubernetes-persistent-token.optional.yaml

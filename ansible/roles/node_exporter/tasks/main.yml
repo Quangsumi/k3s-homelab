@@ -116,6 +116,13 @@
   ansible.builtin.include_tasks: install.yml
   when: node_exporter_manage_package
 
+- name: Configure optional textfile, Docker, and storage collectors
+  ansible.builtin.include_tasks: docker-collector.yml
+  when: >-
+    node_exporter_textfile_enabled | bool
+    or node_exporter_docker_collector_enabled | bool
+    or node_exporter_storage_collector_enabled | bool
+
 - name: Apply a changed managed listener before verification
   ansible.builtin.meta: flush_handlers
 

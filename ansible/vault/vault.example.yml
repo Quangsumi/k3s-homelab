@@ -1,0 +1,37 @@
+# Example ONLY. Create vault/vault.yml with ansible-vault create.
+#
+# ssh_password:
+#   - password for authenticates SSH
+#
+# sudo_password:
+#   - the account's sudo password, NOT root's password.
+#   - omit it for accounts with passwordless sudo.
+#
+vault_hosts:
+  tombstone:
+    ssh_password: password
+    sudo_password: password
+  whyachi:
+    ssh_password: password
+    sudo_password: password
+  biteforce:
+    # No ssh_password, use ssh key
+    sudo_password: password
+  huge:
+    ssh_password: password
+    sudo_password: password
+  minotaur:
+    ssh_password: password
+    sudo_password: password
+  valkyrie:
+    ssh_password: password
+    sudo_password: password
+  hydra:
+    ssh_password: password
+    # no sudo_password, already ssh as root
+  endgame:
+    ssh_password: password
+    # no sudo_password, already ssh as root
+  deepsix:
+    ssh_password: password
+    # no sudo_password, already ssh as root

@@ -149,7 +149,6 @@ locals {
 resource "coder_agent" "main" {
   os                      = "linux"
   arch                    = "amd64"
-  dir                     = local.repo_root
   startup_script_behavior = "blocking"
   env = {
     REPO_ROOT           = local.repo_root

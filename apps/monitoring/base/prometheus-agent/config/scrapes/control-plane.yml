@@ -1,6 +1,6 @@
 # K3s shares Kubernetes metrics on :6443. These jobs keep separate metric groups.
 # No scheduler/controller-manager bind-address changes or private etcd keys are needed.
-# The etcd job needs etcd-expose-metrics: true on each etcd member; see INIT.md.
+# The etcd job needs etcd-expose-metrics: true on each etcd member.
 scrape_configs:
 - job_name: kubernetes-apiserver
   scrape_interval: 30s
@@ -39,6 +39,22 @@ scrape_configs:
     - __name__
     action: drop
     regex: kubelet_.*|volume_manager_.*|storage_operation_.*|process_.*|go_.*|rest_client_.*
+    
+  # Drop unused high-cardinality API server / etcd request histograms (~30.5k series, ~18.4% of TSDB).
+  # Note: 
+  # - apiserver_request_duration_seconds_bucket is intentionally KEPT for K3s Cluster P99 panels.
+  # - etcd_request_duration_seconds_bucket (~10.4k series): API->etcd op latency histogram; unused (etcd WAL fsync is kept).
+  # - apiserver_request_sli_duration_seconds_bucket (~8.3k series): duplicate SLI latency histogram; unused.
+  # - apiserver_watch_list_duration_seconds_bucket (~3.5k series): watch-list streaming latency histogram; unused.
+  # - apiserver_request_body_size_bytes_bucket (~3.2k series): HTTP request payload size histogram; unused.
+  # - apiserver_response_sizes_bucket (~2.6k series): HTTP response payload size histogram; unused.
+  # - apiserver_watch_cache_read_wait_seconds_bucket (~2.5k series): internal watch-cache wait histogram; unused.
+  # Re-enable any metric below by deleting its name from the regex and syncing Argo CD:
+  - source_labels:
+    - __name__
+    action: drop
+    regex: etcd_request_duration_seconds_bucket|apiserver_request_sli_duration_seconds_bucket|apiserver_watch_list_duration_seconds_bucket|apiserver_request_body_size_bytes_bucket|apiserver_response_sizes_bucket|apiserver_watch_cache_read_wait_seconds_bucket
+
 - job_name: kubernetes-scheduler
   scrape_interval: 30s
   scheme: https

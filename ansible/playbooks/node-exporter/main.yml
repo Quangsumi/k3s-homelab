@@ -1,10 +1,17 @@
----
-# Retire the old K3s Node Exporter DaemonSet before running on cluster nodes.
-- name: Ensure Linux VMs and Proxmox hosts expose systemd host metrics
-  hosts: linux_vms:proxmox_hosts
+# ansible-playbook playbooks/node-exporter/main.yml --syntax-check
+# ansible-playbook playbooks/node-exporter/main.yml --list-hosts
+# ansible-playbook playbooks/node-exporter/main.yml -e @vault/vault.yml --ask-vault-pass --check --diff
+# ansible-playbook playbooks/node-exporter/main.yml -e @vault/vault.yml --ask-vault-pass
+
+- name: Ensure Linux VMs, Proxmox hosts, and Pi expose systemd host metrics
+  hosts: linux_vms:proxmox_hosts:pi_hosts
   gather_facts: false
   become: true
   serial: 1
   any_errors_fatal: true
+  vars:
+    # Lab-specific inputs; override for a run with -e.
+    node_exporter_listen_address: "{{ network_address | default(ansible_host | default('')) }}"
+    node_exporter_verify_from: tantrum
   roles:
     - node_exporter

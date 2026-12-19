@@ -1,10 +1,11 @@
-# Proxmox routes through Traefik
-
-`endgame.lab` and `deepsix.lab` are the names clients use through Traefik.
-`endgame.host.lab` and `deepsix.host.lab` identify the Proxmox management
-endpoints and are the names Traefik verifies on the upstream certificates.
-
 ## Network path
+
+| Client address | Front door | Traefik entryPoint and Pod port | Proxmox destination |
+| --- | --- | --- | --- |
+| `https://deepsix.lab` | LAN or tailnet TCP 443 | `websecure` TCP 8443 | HTTPS `192.168.40.11:8006` |
+| `https://endgame.lab` | LAN or tailnet TCP 443 | `websecure` TCP 8443 | HTTPS `192.168.40.10:8006` |
+| `ssh -p 22 deepsix.lab` | Tailnet TCP 22 | `ssh-deepsix` TCP 2222 | SSH `192.168.40.11:22` |
+| `ssh -p 2222 endgame.lab` | Tailnet TCP 2222 | `ssh-endgame` TCP 2223 | SSH `192.168.40.10:22` |
 
 ```mermaid
 flowchart TD
@@ -32,25 +33,9 @@ flowchart TD
     BLIP --> END
 ```
 
-| Client address | Front door | Traefik entryPoint and Pod port | Proxmox destination |
-| --- | --- | --- | --- |
-| `https://deepsix.lab` | LAN or tailnet TCP 443 | `websecure` TCP 8443 | HTTPS `192.168.40.11:8006` |
-| `https://endgame.lab` | LAN or tailnet TCP 443 | `websecure` TCP 8443 | HTTPS `192.168.40.10:8006` |
-| `ssh -p 22 deepsix.lab` | Tailnet TCP 22 | `ssh-deepsix` TCP 2222 | SSH `192.168.40.11:22` |
-| `ssh -p 2222 endgame.lab` | Tailnet TCP 2222 | `ssh-endgame` TCP 2223 | SSH `192.168.40.10:22` |
 
-For SSH, use the tailnet VIP if DNS returns both addresses. The LAN
-`Service/traefik-lan` exposes only TCP 80 and 443. Both front-door Services
-use Pod label selectors to find Traefik. Under the current Blip policy,
-the two proxied HTTPS routes return HTTP 504. Direct access from the
-management network uses `https://deepsix.host.lab:8006` or
-`https://endgame.host.lab:8006`.
 
 ## Route objects and backend discovery
-
-The arrows below show references and discovery in the `external-services`
-Namespace. The manifests are ordered from the entry routes through the
-backend address, with the HTTPS transport settings last.
 
 ```mermaid
 flowchart LR
@@ -70,12 +55,6 @@ flowchart LR
     ET -->|backend port 22| ES
     ES -->|matches kubernetes.io/service-name label| EE
 ```
-
-Each manually maintained EndpointSlice lists its Proxmox host's IP and two
-named ports, `https` on TCP 8006 and `ssh` on TCP 22. Traefik reads the
-selectorless Service and its EndpointSlice to resolve the backend IP and
-port. With the current Traefik settings, the Traefik Pod dials that external
-endpoint directly. [Kubernetes Services without selectors](https://kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors) · [Traefik backend selection](https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/ingress/#on-service)
 
 ## TLS on the two HTTPS connections
 
@@ -103,14 +82,3 @@ flowchart TD
         BUNDLE -->|trust-manager publishes ca.crt| TRUST
     end
 ```
-
-The previous ServersTransport used `insecureSkipVerify: true`, so Traefik
-could open HTTPS to Proxmox without validating its certificate chain or
-hostname. The current ServersTransport validates both. The Bundle distributes
-the existing public Homelab Root CA v2 to the namespace where the transport
-reads it. The Bundle contains only the public root certificate. The SSH
-client performs its own host key verification through the TCP route.
-
-For a fresh deployment, apply `Namespace/external-services` before syncing
-the cert-manager application. Wait for trust-manager to publish
-`ConfigMap/external-services/proxmox-backend-trust` before applying the routes.

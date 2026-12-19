@@ -1,0 +1,98 @@
+fluent_bit_install_package: false
+fluent_bit_verify_delivery: true
+fluent_bit_observe_load: false
+fluent_bit_observe_seconds: 30
+fluent_bit_position_action: ask # ask, resume, new_entries.
+
+# Override only after verifying the vendor publishes packages for the actual OS.
+fluent_bit_repository_codename: "{{ ansible_facts.distribution_release }}"
+fluent_bit_package_version: '5.1.2'
+
+fluent_bit_gateway_host: ''
+fluent_bit_gateway_port: 443
+fluent_bit_gateway_tls_name: ''
+fluent_bit_gateway_logs_uri: /host/v1/logs
+fluent_bit_monitoring_host: ''
+fluent_bit_monitoring_ssh_user: ''
+fluent_bit_monitoring_directory: ''
+fluent_bit_ca_source: ''
+
+fluent_bit_read_from_tail: true
+fluent_bit_extra_files: []
+fluent_bit_journal_max_use: 256M
+fluent_bit_journal_runtime_max_use: 64M
+fluent_bit_journal_keep_free: 1G
+fluent_bit_journal_retention: 7day
+
+# Reusable defaults. The calling playbook may override these values.
+fluent_bit_profile: buffered
+fluent_bit_profile_overrides:
+  survival: {}
+  light: {}
+  buffered: {}
+  busy: {}
+
+fluent_bit_settings: >-
+  {{ fluent_bit_profiles[fluent_bit_profile] |
+     combine(fluent_bit_profile_overrides[fluent_bit_profile]) }}
+
+fluent_bit_manage_journal: false
+fluent_bit_state_directory: /var/lib/fluent-bit/host
+
+fluent_bit_profiles:
+  survival:
+    cpu_quota_percent: 5
+    flush_seconds: 10
+    agent_diagnostic_log_level: error
+    rate_records: 20
+    rate_bytes: 32K
+    memory_buffer: 1M
+    save_positions: false
+    disk_buffering: false
+    queue_limit: 64M
+    storage_max_chunks_up: 2
+    storage_backlog_memory: 1M
+    journal_max_entries: 20
+    tail_batch_size: 32K
+  light:
+    cpu_quota_percent: 5
+    flush_seconds: 10
+    agent_diagnostic_log_level: error
+    rate_records: 100
+    rate_bytes: 128K
+    memory_buffer: 2M
+    save_positions: false
+    disk_buffering: false
+    queue_limit: 64M
+    storage_max_chunks_up: 2
+    storage_backlog_memory: 1M
+    journal_max_entries: 50
+    tail_batch_size: 32K
+  buffered:
+    cpu_quota_percent: 5
+    flush_seconds: 10
+    agent_diagnostic_log_level: error
+    rate_records: 100
+    rate_bytes: 128K
+    memory_buffer: 2M
+    save_positions: true
+    disk_buffering: true
+    queue_limit: 64M
+    storage_max_chunks_up: 2
+    storage_backlog_memory: 1M
+    journal_max_entries: 50
+    tail_batch_size: 32K
+  busy:
+    cpu_quota_percent: 10
+    flush_seconds: 10
+    agent_diagnostic_log_level: error
+    rate_records: 200
+    rate_bytes: 256K
+    memory_buffer: 4M
+    save_positions: true
+    disk_buffering: true
+    queue_limit: 64M
+    storage_max_chunks_up: 4
+    storage_backlog_memory: 2M
+    journal_max_entries: 100
+    tail_batch_size: 64K

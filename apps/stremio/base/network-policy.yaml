@@ -20,5 +20,17 @@ spec:
       ports:
         - protocol: TCP
           port: 11470
-# Egress remains unrestricted: DNS, trackers, DHT and peers use dynamic
-# addresses and TCP/UDP ports. No public inbound BitTorrent port is exposed.
+
+# Browser/player
+#    │ asks backend to prepare/play a torrent
+#    │ identifies torrent and selected file
+#    ▼
+# Traefik → Stremio backend
+#               │
+#               │ Egress is unrestricted for:
+#               ├── discovers peers through trackers and/or DHT
+#               ├── connects to peers
+#               ├── receives pieces of the video file
+#               └── serves playable video data
+#                         │
+# Browser/player ← Traefik┘

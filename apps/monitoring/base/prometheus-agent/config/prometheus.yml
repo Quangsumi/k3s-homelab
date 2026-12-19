@@ -1,10 +1,16 @@
 global:
-  scrape_interval: 15s
+  # Higher scrape_interval = fewer samples written per hour 
+  # -> significantly reduces TSDB disk & WAL size 
+  # -> slightly reduces head-block chunk allocations in RAM
+  # Raised from 15s -> 30s to match all K3s scrape jobs and fit 30d retention on Tantrum.
+  scrape_interval: 30s
   scrape_timeout: 10s
-  evaluation_interval: 15s
+  evaluation_interval: 30s
+  
   # Applied to every outgoing series, including generated up/scrape metrics.
   external_labels:
     cluster: k3s-homelab
+    scraper: k3s-agent
 scrape_config_files:
   # Relative to THIS main file's directory, /etc/prometheus inside the container.
   # Example match: /etc/prometheus/scrapes/kubernetes.yml (not a Git folder lookup).

@@ -14,4 +14,4 @@ metadata:
 spec:
   template:
     spec:
-      priorityClassName: homelab-optional
+      priorityClassName: homelab-dev

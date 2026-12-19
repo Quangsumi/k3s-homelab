@@ -5,7 +5,7 @@ oauthSecretVolume:
     secretName: operator-oauth
 
 operatorConfig:
-  hostname: homelab-k8s-operator
+  hostname: tailscale-operator
   defaultTags:
     - tag:k8s-operator
   priorityClassName: homelab-foundation

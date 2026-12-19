@@ -21,7 +21,7 @@ spec:
               containerPort: 9187
           envFrom:
             - secretRef:
-                name: postgres-exporter-secret-infisical
+                name: postgres-exporter-secrets
           readinessProbe:
             httpGet:
               path: /metrics

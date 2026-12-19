@@ -1,10 +1,5 @@
 # Argo CD App-of-Apps
 
-Centralizes all Argo CD `AppProject` and `Application` definitions for this
-cluster. Workloads live under `apps/` (`base/` + `overlays/<env>/`), while
-cluster singletons stay flat under `infrastructure/` (with extracted Helm
-`values.yaml` files).
-
 ## Layout
 
 ```text
@@ -38,15 +33,8 @@ argocd/
    ```sh
    kubectl apply -f argocd/projects/root.yaml -f argocd/root-app.yaml
    ```
-2. In the Argo CD UI, open `root`, review the diff, and sync with **Prune UNCHECKED** —
-   Argo CD adopts existing Applications by name, moves them into `shared`/`homelab`/`dev`,
-   and registers `priority-classes`, `dns`, `tailscale`, `traefik`, and `external-services`.
+2. In Argo CD UI, open `root`, review the diff, and sync with **Prune UNCHECKED** — This creates the 4 `AppProjects (root, shared, homelab, dev)`, adopts all existing apps by name into their new projects, and registers priority-classes, dns, traefik, tailscale, and external-services.
 3. Sync **`argocd`** first so the updated RBAC policy (`*/*` for `role:deployer`) is active.
-4. Before syncing **`tailscale`**:
-   - Ensure Infisical `shared` environment has `/tailscale/OAUTH_CLIENT_ID` and
-     `/tailscale/OAUTH_CLIENT_SECRET`.
-   - Confirm the live installed `tailscale-operator` chart version matches
-     `targetRevision: 1.98.9` (or update it before syncing) and remove any manually
-     created `operator-oauth` Secret in `tailscale` once ESO takes ownership.
-5. Sync **`priority-classes`** before syncing **`rbac`** (with **Prune UNCHECKED** on
+4. Sync **`priority-classes`** before syncing **`rbac`** (with **Prune UNCHECKED** on
    `rbac` the first time so `PriorityClass` ownership transfers cleanly to `priority-classes`).
+5. Before syncing **`tailscale`**: Ensure Infisical `shared` environment has `/tailscale/OAUTH_CLIENT_ID` and `/tailscale/OAUTH_CLIENT_SECRET`.

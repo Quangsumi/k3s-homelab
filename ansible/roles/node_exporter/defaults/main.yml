@@ -3,8 +3,6 @@
 # The caller supplies the machine's private address; no lab machine names here.
 node_exporter_listen_address: ''
 node_exporter_port: 9100
-# Optional extra CLI flags appended to ExecStart (e.g. textfile collector on Proxmox hosts).
-node_exporter_extra_args: ''
 node_exporter_package: prometheus-node-exporter
 node_exporter_service: prometheus-node-exporter.service
 node_exporter_binary: /usr/bin/prometheus-node-exporter

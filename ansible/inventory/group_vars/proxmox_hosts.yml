@@ -1,6 +1,2 @@
 # Account Ansible uses to log in over SSH.
 ansible_user: root
-
-# Expose custom Proxmox SMART and ZFS health metrics written to storage_health.prom
-# in /var/lib/node_exporter/textfile_collector/.
-node_exporter_extra_args: '--collector.textfile.directory=/var/lib/node_exporter/textfile_collector'

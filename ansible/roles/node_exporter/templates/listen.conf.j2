@@ -1,33 +1,51 @@
-# Systemd drop-in override for the distro prometheus-node-exporter package.
-# Installed at /etc/systemd/system/prometheus-node-exporter.service.d/20-homelab-listen.conf.
+# What is this file?
+# On Linux, "systemd" is the background manager that starts and restarts programs
+# automatically when a machine boots.
 #
-# Why this exists:
-# We bind node-exporter to this host's specific IP instead of 0.0.0.0.
-# After a full cluster reboot, VMs can boot faster than the router/DHCP (blip),
-# so the IP may not exist yet when systemd first starts node-exporter.
+# When we install node-exporter, Ubuntu/Debian already ships a default systemd config file.
+# Instead of editing that package file directly (which an OS update could overwrite),
+# systemd lets us place a small "override" file here:
+#   /etc/systemd/system/prometheus-node-exporter.service.d/20-homelab-listen.conf
+# Anything in this file overrides or adds to the default settings.
+#
+# Why do we need this override?
+# By default, node-exporter listens on all network interfaces (0.0.0.0).
+# We want it to listen ONLY on this machine's specific private IP address.
+# The catch: after a full homelab power-on/reboot, VMs often boot faster than the
+# router (blip), so a VM may not have its IP address yet when node-exporter first starts.
+# The settings below tell systemd to wait for the network and keep retrying until it works.
 
+# [Unit] controls WHEN this program starts and how it depends on other parts of the OS.
 [Unit]
-# Tell systemd to wait until the network stack reports online (IP assigned)
-# before starting node-exporter.
+# "network-online.target" means "the machine has finished setting up its network/IP".
+# Wants = ask systemd to activate network-online.target.
+# After = do not start node-exporter until network-online.target is ready.
 Wants=network-online.target
 After=network-online.target
 
-# Disable systemd's default start-rate limit (normally 5 failures in 10s = give up forever).
-# Without this, if the IP takes a while to appear, systemd marks the service failed and stops retrying.
+# By default, if a program crashes 5 times within 10 seconds, systemd assumes it is
+# permanently broken and stops trying to start it ever again.
+# Setting StartLimitIntervalSec=0 turns that limit OFF so systemd will keep retrying
+# even if the router/DHCP takes a minute or two to hand out an IP after a reboot.
 StartLimitIntervalSec=0
 
+# [Service] controls HOW the program is launched and what to do if it crashes.
 [Service]
-# Clear the package's default ExecStart command.
-# Systemd requires a blank "ExecStart=" line before replacing ExecStart in a drop-in file.
+# In a systemd override file, you cannot just replace the launch command (ExecStart)
+# directly -- systemd would try to run BOTH the old command and the new one.
+# Putting an empty "ExecStart=" line first clears the package's default launch command.
 ExecStart=
 
-# Run node-exporter bound only to this host's inventory IP and port,
-# plus any optional per-group/per-host flags (e.g. textfile collector for SMART/ZFS on Proxmox hosts).
+# The actual command to run node-exporter:
+# - {{ node_exporter_binary }}: path to the program (/usr/bin/prometheus-node-exporter).
+# - --web.listen-address=IP:PORT: only accept metric scrapes on this machine's IP & port (9100).
+# - Optional extra flags: on Proxmox hosts (deepsix/endgame), this adds
+#   --collector.textfile.directory=... so node-exporter also reads our SMART/ZFS health file.
 ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}{{ ' ' + node_exporter_extra_args if node_exporter_extra_args | default('') else '' }}
 
-# Automatically restart node-exporter whenever it exits with a non-zero error
-# (for example, crash or "bind: cannot assign requested address" during boot).
+# If node-exporter exits with an error (e.g., it crashes, or fails at boot with
+# "cannot assign requested address" because the IP isn't ready yet), restart it automatically.
 Restart=on-failure
 
-# Wait 5 seconds before each restart attempt so it retries steadily instead of spamming.
+# Wait 5 seconds between each restart attempt instead of retrying every 0.1 seconds.
 RestartSec=5s

@@ -1,10 +1,33 @@
-# Managed only for the distro exporter installed by this playbook.
-# Wait for the assigned service address before binding.
+# Systemd drop-in override for the distro prometheus-node-exporter package.
+# Installed at /etc/systemd/system/prometheus-node-exporter.service.d/20-homelab-listen.conf.
+#
+# Why this exists:
+# We bind node-exporter to this host's specific IP instead of 0.0.0.0.
+# After a full cluster reboot, VMs can boot faster than the router/DHCP (blip),
+# so the IP may not exist yet when systemd first starts node-exporter.
+
 [Unit]
+# Tell systemd to wait until the network stack reports online (IP assigned)
+# before starting node-exporter.
 Wants=network-online.target
 After=network-online.target
 
+# Disable systemd's default start-rate limit (normally 5 failures in 10s = give up forever).
+# Without this, if the IP takes a while to appear, systemd marks the service failed and stops retrying.
+StartLimitIntervalSec=0
+
 [Service]
+# Clear the package's default ExecStart command.
+# Systemd requires a blank "ExecStart=" line before replacing ExecStart in a drop-in file.
 ExecStart=
-ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}
+
+# Run node-exporter bound only to this host's inventory IP and port,
+# plus any optional per-group/per-host flags (e.g. textfile collector for SMART/ZFS on Proxmox hosts).
+ExecStart={{ node_exporter_binary }} --web.listen-address={{ node_exporter_listen_address }}:{{ node_exporter_port }}{{ ' ' + node_exporter_extra_args if node_exporter_extra_args | default('') else '' }}
+
+# Automatically restart node-exporter whenever it exits with a non-zero error
+# (for example, crash or "bind: cannot assign requested address" during boot).
+Restart=on-failure
+
+# Wait 5 seconds before each restart attempt so it retries steadily instead of spamming.
 RestartSec=5s

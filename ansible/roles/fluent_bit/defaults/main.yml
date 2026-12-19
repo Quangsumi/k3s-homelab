@@ -13,7 +13,6 @@ fluent_bit_gateway_port: 443
 fluent_bit_gateway_tls_name: ''
 fluent_bit_gateway_logs_uri: /host/v1/logs
 fluent_bit_monitoring_host: ''
-fluent_bit_monitoring_ssh_user: ''
 fluent_bit_monitoring_directory: ''
 fluent_bit_ca_source: ''
 

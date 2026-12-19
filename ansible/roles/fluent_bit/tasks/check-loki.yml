@@ -18,13 +18,5 @@
       - http://loki:3100/ready
   delegate_to: "{{ fluent_bit_monitoring_host }}"
   become: true
-  vars:
-    # This check runs on the monitoring machine; use its login details.
-    ansible_user: "{{ fluent_bit_monitoring_ssh_user }}"
-    ansible_password: >-
-      {{ (vault_hosts | default({})).get(fluent_bit_monitoring_host, {}).get('ssh_password', none)
-         if bootstrap_password_auth | default(false) | bool else none }}
-    ansible_become_password: >-
-      {{ (vault_hosts | default({})).get(fluent_bit_monitoring_host, {}).get('sudo_password', none) }}
   changed_when: false
   check_mode: false

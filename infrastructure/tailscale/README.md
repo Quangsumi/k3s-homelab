@@ -39,6 +39,8 @@ k apply -f 05-traefik-ingress-proxies.yaml
 k apply -f 10-traefik-tailscale-service.yaml
 
 # 3/ Config Traefik as ClusterIP
-# or refere to ../traefik/10-resource-config.yaml
+# THIS NO LONGER NEEDED AS TRAEFIK NOW MOVE TO ArgoCD managed. Refere to ../traefik/
+# If Control Plane use this config, it will override with ArgoCD one, 
+# so remove this file or choose either one
 sudo nano /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
 ```

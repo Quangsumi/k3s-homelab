@@ -8,7 +8,7 @@
   gather_facts: false
   become: true
   serial: 1
-  any_errors_fatal: true
+  any_errors_fatal: false
   vars:
     # Lab-specific inputs; override for a run with -e.
     node_exporter_listen_address: "{{ network_address | default(ansible_host | default('')) }}"

@@ -19,7 +19,7 @@
 - name: Require installation before configuration
   ansible.builtin.assert:
     that: fluent_bit_binary.stat.exists
-    fail_msg: Set fluent_bit_install_package to true for a new host. Check mode cannot install a missing binary.
+    fail_msg: Fluent Bit binary is missing at /opt/fluent-bit/bin/fluent-bit. Check mode cannot install a missing binary; run without --check to install it.
 
 - name: Create configuration and persistent state directories
   ansible.builtin.file:

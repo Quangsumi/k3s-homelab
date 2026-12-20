@@ -1,4 +1,3 @@
-fluent_bit_install_package: false
 fluent_bit_verify_delivery: true
 fluent_bit_observe_load: false
 fluent_bit_observe_seconds: 30

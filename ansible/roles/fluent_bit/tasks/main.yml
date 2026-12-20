@@ -32,9 +32,14 @@
   failed_when: false
   when: fluent_bit_observe_load | bool and not ansible_check_mode
 
-- name: Install only when explicitly requested
+- name: Check whether Fluent Bit is already installed
+  ansible.builtin.stat:
+    path: /opt/fluent-bit/bin/fluent-bit
+  register: fluent_bit_binary_before
+
+- name: Install Fluent Bit when the binary is missing
   ansible.builtin.include_tasks: install.yml
-  when: fluent_bit_install_package | bool
+  when: not fluent_bit_binary_before.stat.exists
 
 - name: Configure and start the agent
   ansible.builtin.import_tasks: configure.yml

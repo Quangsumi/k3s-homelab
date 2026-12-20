@@ -1,0 +1,7 @@
+# These 3 work together.
+# When a task has "become: true"
+# Use sudo to swtch to root,
+# and use password from vault to switch to root.
+ansible_become_method: sudo
+ansible_become_user: root
+ansible_become_password: "{{ (vault_hosts | default({})).get(inventory_hostname, {}).get('sudo_password', none) }}"

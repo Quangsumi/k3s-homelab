@@ -35,3 +35,6 @@ vault_hosts:
   deepsix:
     ssh_password: password
     # no sudo_password, already ssh as root
+  rpivn:
+    ssh_password: password
+    sudo_password: password

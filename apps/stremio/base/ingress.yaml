@@ -7,6 +7,7 @@ metadata:
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always
+    cert-manager.io/usages: "digital signature,server auth"
 
     # Hit this first before hit the streamio backend
     traefik.ingress.kubernetes.io/router.middlewares: SET_IN_OVERLAY

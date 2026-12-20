@@ -22,7 +22,7 @@ argocd/
 | `-20` | `dns` (CoreDNS custom) |
 | `-15` | `external-secrets` (ESO + ClusterSecretStores), `cert-manager` (cert-manager + trust-manager + PKI + Issuers) |
 | `-10` | `kube-vip`, `metallb`, `tailscale`, `traefik`, `longhorn` |
-| `-5` | `argocd` (self-managed), `external-services` (`deepsix.lab`, `endgame.lab`) |
+| `-5` | `argocd` (self-managed) |
 | `0` | `postgres`, `monitoring` |
 | `10` | `homelab` apps (`kanboard`, `stremio`, `pi-dashboard`) & `dev` apps (`pgadmin`, `postgres-exporter`, `agentgateway`, `normal-ass-note`, `coder`) |
 | `15` | `rbac` (ClusterRoleBindings & namespace RoleBindings after all namespaces exist) |
@@ -33,7 +33,7 @@ argocd/
    ```sh
    kubectl apply -f argocd/projects/root.yaml -f argocd/root-app.yaml
    ```
-2. In Argo CD UI, open `root`, review the diff, and sync with **Prune UNCHECKED** — This creates the 4 `AppProjects (root, shared, homelab, dev)`, adopts all existing apps by name into their new projects, and registers priority-classes, dns, traefik, tailscale, and external-services.
+2. In Argo CD UI, open `root`, review the diff, and sync with **Prune UNCHECKED** — This creates the 4 `AppProjects (root, shared, homelab, dev)`, adopts all existing apps by name into their new projects, and registers priority-classes, dns, traefik, and tailscale.
 3. Sync **`argocd`** first so the updated RBAC policy (`*/*` for `role:deployer`) is active.
 4. Sync **`priority-classes`** before syncing **`rbac`** (with **Prune UNCHECKED** on
    `rbac` the first time so `PriorityClass` ownership transfers cleanly to `priority-classes`).

@@ -12,7 +12,6 @@ resources:
   - traefik.yaml
   - longhorn.yaml
   - argocd.yaml
-  #- external-services.yaml
   - postgres.yaml
   - monitoring.yaml
   - rbac.yaml

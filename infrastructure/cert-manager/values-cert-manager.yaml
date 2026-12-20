@@ -26,3 +26,9 @@ cainjector:
 
 crds:
   enabled: true
+
+# Blip blocks direct outbound port 53; force DNS-01 propagation self-checks
+# through Blip Unbound (transparent local-zone resolves public TXT records).
+extraArgs:
+  - --dns01-recursive-nameservers-only
+  - --dns01-recursive-nameservers=192.168.40.1:53

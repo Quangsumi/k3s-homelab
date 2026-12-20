@@ -4,7 +4,7 @@ metadata:
   name: endgame
   namespace: external-services
   annotations:
-    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always
@@ -13,10 +13,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - endgame.lab
-      secretName: endgame-lab-tls
+        - endgame.internal.quangsumi.dev
+      secretName: endgame-internal-tls
   rules:
-    - host: endgame.lab
+    - host: endgame.internal.quangsumi.dev
       http:
         paths:
           - path: /

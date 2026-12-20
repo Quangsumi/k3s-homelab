@@ -3,7 +3,7 @@ kind: Ingress
 metadata:
   name: pi-dashboard
   annotations:
-    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always
@@ -12,10 +12,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - pi-dashboard.lab
-      secretName: pi-dashboard-lab-tls
+        - pi-dashboard.quangsumi.dev
+      secretName: pi-dashboard-quangsumi-dev-tls
   rules:
-    - host: pi-dashboard.lab
+    - host: pi-dashboard.quangsumi.dev
       http:
         paths:
           - path: /

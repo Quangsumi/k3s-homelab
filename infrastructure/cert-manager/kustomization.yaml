@@ -5,3 +5,4 @@ resources:
   - ../../pki
   - local-signed
   - infisical-acme
+  - cloudflare-dns01

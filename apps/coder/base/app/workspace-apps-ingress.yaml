@@ -5,16 +5,16 @@ metadata:
 spec:
   secretName: coder-workspace-apps-tls
   # The coder.lab ingress uses the HTTP-01 issuer, which cannot issue wildcards.
-  # Use homelab-root-ca-v1-issuer (local signing CA) for *.coder.lab.
+  # Use letsencrypt-cloudflare-prod (local signing CA) for *.coder.internal.quangsumi.dev.
   issuerRef:
     kind: ClusterIssuer
-    name: homelab-root-ca-v1-issuer
+    name: letsencrypt-cloudflare-prod
   privateKey:
     algorithm: RSA
     size: 2048
     rotationPolicy: Always
   dnsNames:
-    - "*.coder.lab"
+    - "*.coder.internal.quangsumi.dev"
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -26,10 +26,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - "*.coder.lab"
+        - "*.coder.internal.quangsumi.dev"
       secretName: coder-workspace-apps-tls
   rules:
-    - host: "*.coder.lab"
+    - host: "*.coder.internal.quangsumi.dev"
       http:
         paths:
           - path: /

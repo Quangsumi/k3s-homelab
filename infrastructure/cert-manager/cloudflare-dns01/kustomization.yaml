@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - 01-api-token-external-secret.yaml
+  - 05-cluster-issuers.yaml
+  - canary/certificate.yaml

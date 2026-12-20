@@ -24,10 +24,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - longhorn.lab
-      secretName: longhorn-lab-tls
+        - longhorn.internal.quangsumi.dev
+      secretName: longhorn-internal-tls
   rules:
-    - host: longhorn.lab
+    - host: longhorn.internal.quangsumi.dev
       http:
         paths:
           - path: /oauth2
@@ -44,7 +44,7 @@ kind: Ingress
 metadata:
   name: longhorn
   annotations:
-    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always
@@ -55,10 +55,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - longhorn.lab
-      secretName: longhorn-lab-tls
+        - longhorn.internal.quangsumi.dev
+      secretName: longhorn-internal-tls
   rules:
-    - host: longhorn.lab
+    - host: longhorn.internal.quangsumi.dev
       http:
         paths:
           - path: /

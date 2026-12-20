@@ -2,7 +2,7 @@
 
 Pods resolve Kubernetes Services through CoreDNS. 
 
-`coredns-custom` ConfigMap forwards `.lab` queries to Blip Unbound at `192.168.40.1` on TCP and UDP 53. 
+`coredns-custom` ConfigMap forwards `.lab` and `quangsumi.dev` (split-horizon) queries to Blip Unbound at `192.168.40.1` on TCP and UDP 53. 
 
 Other queries follow the packaged CoreDNS configuration.
 

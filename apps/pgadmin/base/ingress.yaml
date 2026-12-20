@@ -3,7 +3,7 @@ kind: Ingress
 metadata:
   name: pgadmin
   annotations:
-    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always
@@ -12,10 +12,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - pgadmin.lab
-      secretName: pgadmin-lab-tls
+        - pgadmin.internal.quangsumi.dev
+      secretName: pgadmin-internal-tls
   rules:
-    - host: pgadmin.lab
+    - host: pgadmin.internal.quangsumi.dev
       http:
         paths:
           - path: /

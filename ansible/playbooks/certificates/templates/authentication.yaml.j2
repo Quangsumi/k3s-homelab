@@ -2,9 +2,7 @@ apiVersion: apiserver.config.k8s.io/v1
 kind: AuthenticationConfiguration
 jwt:
   - issuer:
-      url: https://auth.lab/realms/homelab
-      certificateAuthority: |
-{{ lookup('ansible.builtin.file', homelab_service_ca_src) | indent(8, true) }}
+      url: https://auth.internal.quangsumi.dev/realms/homelab
       # Keycloak refresh? kubelogin tries its cached refresh token on the next
       # kubectl command after the ID token expires (Access Token Lifespan = 5m).
       # Success replaces the cached token. If refresh fails, kubelogin signs in again.

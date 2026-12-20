@@ -1,3 +1,21 @@
+## Infisical ACME
+
+```text
+cert-manager -> Infisical ACME -> intermediate CA signs website certificate
+     |
+     v
+Website TLS Secret -> Traefik
+```
+
+### HTTP-01
+
+```text
+Infisical -> http://<website>/.well-known/acme-challenge/<token>
+          -> Traefik :80 -> cert-manager solver
+```
+
+> Infisical and cert-manager must resolve the hostname and reach port 80 on Traefik. Blip permits TCP 80 from Fusion to Traefik. Solver priority 10000 takes precedence over redirect priority 1000.
+
 ## Common certificate chain
 
 **Signing goes downward. Certificate verification goes upward.**

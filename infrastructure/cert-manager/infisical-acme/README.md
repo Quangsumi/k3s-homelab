@@ -13,7 +13,7 @@ This base contains the enrollment ExternalSecret and `ClusterIssuer/homelab-root
 
 - Infisical application: `homelab-kubernetes`; profile: `homelab-kubernetes-acme`.
 - CA: Homelab v2 intermediate; profile TTL: 30 days.
-- Working website configuration: RSA-2048, Digital Signature, Key Encipherment, Server Auth. The policy must permit these usages and each requested DNS name.
+- Working website configuration: RSA-2048, Digital Signature, Server Auth (`cert-manager.io/usages: "digital signature,server auth"` on Ingresses and explicit `spec.usages` on `Certificate` resources so RSA requests omit legacy Key Encipherment). The policy must permit these usages and each requested DNS name.
 - Directory URL and EAB KID: `05-cluster-issuer.yaml`; copy from the application's ACME enrollment UI.
 - EAB HMAC: Secrets Management project `k3s-j0tn`, environment `dev`, `/tls/INFISICAL_ACME_EAB_HMAC_KEY` -> Secret `infisical-acme-eab`, key `hmacKey`.
 - Keep the HMAC's unpadded base64url value; do not encode it again.

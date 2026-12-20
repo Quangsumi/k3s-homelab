@@ -70,5 +70,9 @@ spec:
     size: 2048
     rotationPolicy: Always
 
+  usages:
+    - digital signature
+    - server auth
+
   dnsNames:
     - traefik.lab

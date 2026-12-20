@@ -89,6 +89,7 @@ coder:
       cert-manager.io/private-key-algorithm: RSA
       cert-manager.io/private-key-size: "2048"
       cert-manager.io/private-key-rotation-policy: Always
+      cert-manager.io/usages: "digital signature,server auth"
     tls:
       enable: true
       secretName: coder-lab-tls

@@ -48,7 +48,6 @@
       - fluent_bit_settings.save_positions is boolean
       - fluent_bit_settings.disk_buffering is boolean
       - fluent_bit_manage_journal is boolean
-      - fluent_bit_install_package is boolean
       - fluent_bit_verify_delivery is boolean
       - fluent_bit_observe_load is boolean
       - fluent_bit_position_action in ['ask', 'resume', 'new_entries']

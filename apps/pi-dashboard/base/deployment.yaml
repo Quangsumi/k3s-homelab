@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pi-dashboard
-          image: quangsumi/pi-dashboard:6f3321f40f20cc249402597508276556fcd72e01@sha256:247afcb435c7a47edfa7643205bad58afd4d1dfa3bbb7b7542a5e574d0bbd8dd
+          image: quangsumi/pi-dashboard:6e4eb21a6aef6bf3598ce61e7791089ecc563ee7@sha256:04a2dca858b93233c9064ac2050dc9cf079c3da73568ae6a455f3a9a31f31141
           imagePullPolicy: Always
           ports:
             - name: http

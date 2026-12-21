@@ -1,6 +1,6 @@
 # Traefik
 
-Dashboard: <https://traefik.lab/dashboard/>.
+Dashboard: <https://traefik.internal.quangsumi.dev/dashboard/>.
 
 ## Traces
 

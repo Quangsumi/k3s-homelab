@@ -5,7 +5,7 @@ metadata:
 spec:
   redirectRegex:
     # Requests to API, video and heartbeat paths are not redirected.
-    regex: '^https?://stremio\.lab(:[0-9]+)?/([?].*)?$'
+    regex: '^https?://stremio\.internal\.quangsumi\.dev(:[0-9]+)?/([?].*)?$'
 
     # Traefik terminate TLS, send HTTP to stremio backend. Traefik include
     # "X-Forwarded-Proto: https" to tell backend but Stremio 4.22.0 ignores it.
@@ -13,7 +13,7 @@ spec:
     #
     # This middleware make Traefik handle the redirect itself,
     # and explicitly supplying the HTTPS backend
-    replacement: 'https://web.stremio.com/?streamingServerUrl=https%3A%2F%2Fstremio.lab'
+    replacement: 'https://web.stremio.com/?streamingServerUrl=https%3A%2F%2Fstremio.internal.quangsumi.dev'
 
     # Tell browser it's only temporary redirect and not remember it permanently
     permanent: false

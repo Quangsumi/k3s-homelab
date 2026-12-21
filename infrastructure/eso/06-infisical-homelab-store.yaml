@@ -8,12 +8,7 @@ spec:
         - "^homelab-"
   provider:
     infisical:
-      hostAPI: https://infisical.lab
-      caProvider:
-        type: ConfigMap
-        name: homelab-service-trust
-        namespace: external-secrets
-        key: ca-bundle.pem
+      hostAPI: https://infisical.internal.quangsumi.dev
       auth:
         universalAuthCredentials:
           clientId:

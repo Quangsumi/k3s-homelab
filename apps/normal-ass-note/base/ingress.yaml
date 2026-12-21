@@ -3,7 +3,7 @@ kind: Ingress
 metadata:
   name: normal-ass-note
   annotations:
-    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always
@@ -12,10 +12,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - note.lab
-      secretName: note-lab-tls
+        - note.internal.quangsumi.dev
+      secretName: note-internal-tls
   rules:
-    - host: note.lab
+    - host: note.internal.quangsumi.dev
       http:
         paths:
           - path: /

@@ -4,7 +4,7 @@ metadata:
   name: kanboard
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always
@@ -13,10 +13,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - kanboard.lab
-      secretName: kanboard-lab-tls
+        - kanboard.internal.quangsumi.dev
+      secretName: kanboard-internal-tls
   rules:
-    - host: kanboard.lab
+    - host: kanboard.internal.quangsumi.dev
       http:
         paths:
           - path: /

@@ -23,10 +23,10 @@ coder:
       drop: [ALL]
   env:
     - name: CODER_ACCESS_URL
-      value: https://coder.lab
+      value: https://coder.internal.quangsumi.dev
     # Shared workspace apps need a separate browser origin from the Coder UI.
     - name: CODER_WILDCARD_ACCESS_URL
-      value: "*.coder.lab"
+      value: "*.coder.internal.quangsumi.dev"
     - name: CODER_PG_CONNECTION_URL
       valueFrom:
         secretKeyRef:
@@ -48,7 +48,7 @@ coder:
     # Keycloak's SSO Session Idle (sliding 12h) and SSO Session Max (hard 7d cap)
     # can force a new sign-in sooner.
     - name: CODER_OIDC_ISSUER_URL
-      value: https://auth.lab/realms/homelab
+      value: https://auth.quangsumi.dev/realms/homelab
     - name: CODER_OIDC_CLIENT_ID
       value: coder
     - name: CODER_OIDC_SIGN_IN_TEXT
@@ -83,13 +83,13 @@ coder:
   ingress:
     enable: true
     className: traefik
-    host: coder.lab
+    host: coder.internal.quangsumi.dev
     annotations:
-      cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+      cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod-issuer
       cert-manager.io/private-key-algorithm: RSA
       cert-manager.io/private-key-size: "2048"
       cert-manager.io/private-key-rotation-policy: Always
       cert-manager.io/usages: "digital signature,server auth"
     tls:
       enable: true
-      secretName: coder-lab-tls
+      secretName: coder-internal-tls

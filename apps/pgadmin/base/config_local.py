@@ -25,7 +25,7 @@ OAUTH2_CONFIG = [
         "OAUTH2_CLIENT_ID": "pgadmin",
         "OAUTH2_CLIENT_SECRET": _client_secret,
         "OAUTH2_SERVER_METADATA_URL":
-            "https://auth.lab/realms/homelab/.well-known/openid-configuration",
+            "https://auth.quangsumi.dev/realms/homelab/.well-known/openid-configuration",
         "OAUTH2_SCOPE": "openid email profile",
         "OAUTH2_USERNAME_CLAIM": "preferred_username",
         "OAUTH2_ADDITIONAL_CLAIMS": {
@@ -35,7 +35,7 @@ OAUTH2_CONFIG = [
         "OAUTH2_CHALLENGE_METHOD": "S256",
         "OAUTH2_RESPONSE_TYPE": "code",
         "OAUTH2_LOGOUT_URL": (
-            "https://auth.lab/realms/homelab/protocol/openid-connect/logout"
+            "https://auth.quangsumi.dev/realms/homelab/protocol/openid-connect/logout"
             "?post_logout_redirect_uri={redirect_uri}"
             "&id_token_hint={id_token}"
         ),

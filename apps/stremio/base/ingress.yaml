@@ -3,7 +3,7 @@ kind: Ingress
 metadata:
   name: stremio
   annotations:
-    cert-manager.io/cluster-issuer: homelab-root-ca-v2-issuer
+    cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod-issuer
     cert-manager.io/private-key-algorithm: RSA
     cert-manager.io/private-key-size: "2048"
     cert-manager.io/private-key-rotation-policy: Always
@@ -15,10 +15,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - stremio.lab
-      secretName: stremio-lab-tls
+        - stremio.internal.quangsumi.dev
+      secretName: stremio-internal-tls
   rules:
-    - host: stremio.lab
+    - host: stremio.internal.quangsumi.dev
       http:
         paths:
           - path: /

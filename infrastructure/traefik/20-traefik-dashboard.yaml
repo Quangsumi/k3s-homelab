@@ -50,7 +50,7 @@ spec:
       - __Host-traefik_dashboard_oauth2_3
 
 ---
-# normal Ingress works with cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod
+# normal Ingress works with cert-manager.io/cluster-issuer: letsencrypt-cloudflare-prod-issuer
 # cert-manager's ingress-shim watches standard Kubernetes Ingress resources.
 # It does not automatically do the same thing for Traefik's IngressRoute CRD.
 apiVersion: cert-manager.io/v1
@@ -62,7 +62,7 @@ spec:
   secretName: traefik-internal-tls
 
   issuerRef:
-    name: letsencrypt-cloudflare-prod
+    name: letsencrypt-cloudflare-prod-issuer
     kind: ClusterIssuer
 
   privateKey:

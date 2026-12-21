@@ -5,10 +5,10 @@ metadata:
 spec:
   secretName: coder-workspace-apps-tls
   # The coder.lab ingress uses the HTTP-01 issuer, which cannot issue wildcards.
-  # Use letsencrypt-cloudflare-prod (local signing CA) for *.coder.internal.quangsumi.dev.
+  # Cloudflare DNS-01 issues a publicly-trusted wildcard cert for *.coder.internal.quangsumi.dev.
   issuerRef:
     kind: ClusterIssuer
-    name: letsencrypt-cloudflare-prod
+    name: letsencrypt-cloudflare-prod-issuer
   privateKey:
     algorithm: RSA
     size: 2048

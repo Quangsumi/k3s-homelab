@@ -48,7 +48,7 @@ ui:
   gateways: [default]
   policies:
     oidc:
-      issuer: https://auth.internal.quangsumi.dev/realms/homelab
+      issuer: https://auth.quangsumi.dev/realms/homelab
       clientId: agentgateway-ui
       clientSecret: "$OIDC_CLIENT_SECRET"
       redirectURI: https://agentgateway.internal.quangsumi.dev/oauth/callback

@@ -48,7 +48,7 @@ coder:
     # Keycloak's SSO Session Idle (sliding 12h) and SSO Session Max (hard 7d cap)
     # can force a new sign-in sooner.
     - name: CODER_OIDC_ISSUER_URL
-      value: https://auth.internal.quangsumi.dev/realms/homelab
+      value: https://auth.quangsumi.dev/realms/homelab
     - name: CODER_OIDC_CLIENT_ID
       value: coder
     - name: CODER_OIDC_SIGN_IN_TEXT

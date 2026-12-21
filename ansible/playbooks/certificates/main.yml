@@ -3,7 +3,7 @@
 # ansible-playbook playbooks/certificates/main.yml --limit pki_consumers -e @vault/vault.yml --ask-vault-pass --check --diff
 # ansible-playbook playbooks/certificates/main.yml --limit pki_consumers -e @vault/vault.yml --ask-vault-pass
 
-- name: Distribute public trust to selected hosts
+- name: Distribute public M2M trust and K3s OIDC config to selected hosts
   hosts: pki_consumers
   gather_facts: false
   tasks:
@@ -13,7 +13,7 @@
           - ansible_limit | default('') | length > 0
         fail_msg: Select PKI consumers by inventory hostname or group with --limit.
 
-    - name: Publish application trust at the existing mount sources
+    - name: Publish M2M single-CA trust files at existing mount sources
       become: "{{ item.owner == 'root' and ansible_user != 'root' }}"
       ansible.builtin.copy:
         src: "{{ item.src }}"
@@ -27,64 +27,60 @@
         label: "{{ item.consumer }} → {{ item.dest }}"
       notify: Report application trust changes
 
-    - name: Build Arcane trust from this host's public roots and the lab CA
-      when: inventory_hostname in pki_arcane_bundles
+    - name: Build combined trust bundles (public system roots + Homelab Root CA v2)
+      when: inventory_hostname in pki_combined_bundles
       block:
         - name: Read the target's system CA bundle
           ansible.builtin.slurp:
             src: /etc/ssl/certs/ca-certificates.crt
           register: system_roots
 
-        - name: Publish combined trust for the Arcane agent
+        - name: Publish combined public + private trust bundle
+          become: "{{ item.owner == 'root' and ansible_user != 'root' }}"
           ansible.builtin.copy:
             content: "{{ (system_roots.content | b64decode) ~ lookup('ansible.builtin.file', homelab_service_ca_src, rstrip=false) }}"
-            dest: "{{ pki_arcane_bundles[inventory_hostname] }}"
-            owner: "{{ ansible_user }}"
-            group: "{{ ansible_user }}"
+            dest: "{{ item.dest }}"
+            owner: "{{ item.owner }}"
+            group: "{{ item.owner }}"
             mode: '0644'
             backup: true
+          loop: "{{ pki_combined_bundles.get(inventory_hostname, []) }}"
+          loop_control:
+            label: "{{ item.consumer }} → {{ item.dest }}"
           notify: Report application trust changes
 
-    - name: Trust Keycloak's HTTPS issuer on Proxmox VE
+    - name: Remove legacy Homelab Root CA v2 from Proxmox system trust store
       become: "{{ ansible_user != 'root' }}"
       when: inventory_hostname in pki_system_hosts
       block:
-        # Proxmox uses the host trust store when it contacts auth.lab.
-        - name: Install Homelab Root CA v2
-          ansible.builtin.copy:
-            src: "{{ homelab_service_ca_src }}"
-            dest: "{{ pki_system_ca }}"
-            owner: root
-            group: root
-            mode: '0644'
+        # Proxmox OIDC now contacts https://auth.quangsumi.dev (Let's Encrypt),
+        # which is trusted natively by Debian's public CA store.
+        - name: Remove legacy Homelab Root CA v2 system cert
+          ansible.builtin.file:
+            path: "{{ pki_legacy_system_ca }}"
+            state: absent
           notify: Refresh Proxmox system trust
 
-    - name: Distribute Homelab Root CA v2 for control-plane OIDC
+    - name: Render K3s control-plane OIDC authentication config
       become: "{{ ansible_user != 'root' }}"
       when: inventory_hostname in pki_oidc_hosts
       block:
-        - name: Create the K3s certificate directory
+        - name: Ensure the K3s certificate directory exists
           ansible.builtin.file:
-            path: "{{ pki_oidc_ca | dirname }}"
+            path: "{{ pki_oidc_config | dirname }}"
             state: directory
             owner: root
             group: root
             mode: '0755'
 
-        - name: Copy Homelab Root CA v2 for the OIDC CA file option
-          ansible.builtin.copy:
-            src: "{{ homelab_service_ca_src }}"
-            dest: "{{ pki_oidc_ca }}"
-            owner: root
-            group: root
-            mode: '0644'
-            backup: true
+        - name: Remove legacy Homelab Root CA v2 OIDC file (auth.quangsumi.dev uses Let's Encrypt)
+          ansible.builtin.file:
+            path: "{{ pki_legacy_oidc_ca }}"
+            state: absent
 
-        # Kubernetes expects inline PEM in certificateAuthority. The template
-        # reads the same source as the copy task, so a CA rotation updates both.
-        # K3s reads this host file via --authentication-config and can reload it
-        # when its contents change.
-        - name: Render K3s authentication config with Homelab Root CA v2
+        # K3s reads this host file via --authentication-config and reloads it
+        # when its contents change. Public Let's Encrypt roots are used by default.
+        - name: Render K3s authentication config
           ansible.builtin.template:
             src: authentication.yaml.j2
             dest: "{{ pki_oidc_config }}"
@@ -93,7 +89,7 @@
             mode: '0600'
             backup: true
 
-    - name: Refresh trust for existing host Fluent Bit agents
+    - name: Refresh M2M trust for existing host Fluent Bit agents
       become: "{{ ansible_user != 'root' }}"
       when: inventory_hostname in pki_gateway_hosts
       block:
@@ -102,7 +98,7 @@
             path: /etc/fluent-bit/fluent-bit.conf
           register: host_fluent_bit_config
 
-        - name: Install the public CA used by the telemetry gateway
+        - name: Install the Homelab Root CA v2 used by the telemetry gateway (otel.tantrum.lab)
           ansible.builtin.copy:
             src: "{{ homelab_service_ca_src }}"
             dest: "{{ pki_gateway_ca }}"
@@ -119,7 +115,6 @@
         msg: >-
           Review the changed mounts on {{ inventory_hostname }}. Recreate containers
           with single-file mounts and reload services that cache CA files.
-          See playbooks/certificates/README.md.
 
     - name: Refresh Proxmox system trust
       become: "{{ ansible_user != 'root' }}"

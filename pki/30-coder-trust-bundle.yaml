@@ -1,4 +1,4 @@
-# Keep v1 trust while the Coder workspace wildcard uses the legacy issuer.
+# Public system CAs + Homelab Root CA v2 for Coder server and dev workspaces.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
@@ -6,9 +6,6 @@ metadata:
 spec:
   sources:
     - useDefaultCAs: true
-    - configMap:
-        name: homelab-root-v1
-        key: ca.crt
     - configMap:
         name: homelab-root-v2
         key: ca.crt

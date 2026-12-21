@@ -1,27 +1,25 @@
-# Public CAs and Homelab Root CA v2 for applications with outbound HTTPS.
+# Public system CAs + Homelab Root CA v2 for K3s apps making outbound HTTPS calls.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
   name: homelab-outbound-trust
 spec:
   sources:
-  - useDefaultCAs: true
-  - configMap:
-      name: homelab-root-v2
-      key: ca.crt
+    - useDefaultCAs: true
+    - configMap:
+        name: homelab-root-v2
+        key: ca.crt
   target:
     configMap:
       key: ca-bundle.pem
     namespaceSelector:
       matchExpressions:
-      - key: kubernetes.io/metadata.name
-        operator: In
-        values:
-        - argocd
-        - postgres
-        - dev-pgadmin
-        - dev-agentgateway
-        - homelab-kanboard
-        - monitoring
-        - longhorn-system
-        - kube-system
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - argocd
+            - dev-pgadmin
+            - dev-agentgateway
+            - homelab-kanboard
+            - longhorn-system
+            - kube-system

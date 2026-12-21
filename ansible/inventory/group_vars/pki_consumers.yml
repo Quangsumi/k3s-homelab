@@ -2,54 +2,53 @@
 # Repository public material. The Fluent Bit installer uses this same mapping.
 homelab_service_ca_src: "{{ inventory_dir }}/../../pki/public/homelab-root-v2.crt"
 k3s_server_ca_src: "{{ inventory_dir }}/../../pki/public/k3s-server-ca.crt"
+
+# Host Fluent Bit M2M log shipping -> https://otel.tantrum.lab/host/v1/logs
 pki_gateway_ca: /etc/fluent-bit/gateway-ca.pem
 pki_gateway_hosts: "{{ groups['linux_vms'] + groups['proxmox_hosts'] }}"
-pki_system_ca: /usr/local/share/ca-certificates/homelab-root-v2.crt
+
+# Legacy system CA path removed from Proxmox hosts (auth.quangsumi.dev uses Let's Encrypt).
+pki_legacy_system_ca: /usr/local/share/ca-certificates/homelab-root-v2.crt
 pki_system_hosts: "{{ groups['proxmox_hosts'] }}"
+
+# K3s control-plane OIDC config (auth.quangsumi.dev uses Let's Encrypt; legacy CA file removed).
 pki_oidc_hosts: "{{ groups['control_planes'] }}"
-pki_oidc_ca: /etc/rancher/k3s/certs/homelab-root-v2.crt
+pki_legacy_oidc_ca: /etc/rancher/k3s/certs/homelab-root-v2.crt
 pki_oidc_config: /etc/rancher/k3s/authentication.yaml
 
-# Existing application directories only. Every entry is public trust, mode 0644.
+# Single-CA M2M application trust mounts (mode 0644, existing directories only).
 pki_app_files:
   rpivn:
-    - consumer: Caddy and Uptime Kuma
+    - consumer: "[M2M] Uptime Kuma DB/Redis mTLS probes"
       src: "{{ homelab_service_ca_src }}"
       dest: /home/pi/Desktop/rpivn-app/ca/homelab-root-v2.crt
       owner: pi
-    - consumer: Caddy dashboard Kubernetes upstream
+    - consumer: "[M2M] Caddy homelab-dashboard K3s API upstream (kube-vip.lab:6443)"
       src: "{{ k3s_server_ca_src }}"
       dest: /home/pi/Desktop/rpivn-app/ca/k3s-ca.pem
       owner: pi
-  tantrum:
-    - consumer: Caddy ACME
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/tantrum/tantrum-monitoring/apps/proxy/config/trust/homelab-root-v2.crt
-      owner: root
-    - consumer: Grafana, OAuth2 proxies, Aspire, Headlamp and Arcane
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/tantrum/tantrum-monitoring/shared/trust/outbound-ca-bundle.pem
-      owner: root
   fusion:
-    - consumer: Caddy ACME and Keycloak
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/fusion/fusion/caddy/trust/homelab-root-v2.crt
-      owner: fusion
-    - consumer: PostgreSQL client authentication
+    - consumer: "[M2M] PostgreSQL LAN mTLS client authentication (pg.fusion.lab:5432)"
       src: "{{ homelab_service_ca_src }}"
       dest: /home/fusion/fusion/postgres/lan-tls/client-ca.crt
       owner: fusion
-    - consumer: Redis client authentication
+    - consumer: "[M2M] Redis LAN mTLS client authentication (redis.fusion.lab:6380)"
       src: "{{ homelab_service_ca_src }}"
       dest: /home/fusion/fusion/redis/lan-tls/client-ca.crt
       owner: fusion
-  valkyrie:
-    - consumer: Arcane agent (single CA file mount)
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/valkyrie/ca/tantrum-caddy.pem
-      owner: valkyrie
 
-# These two agents also need the public Internet roots from their own host.
-pki_arcane_bundles:
-  fusion: /home/fusion/fusion/arcane-agent/trust/ca-bundle.pem
-  rpivn: /home/pi/Desktop/rpivn-app/arcane-agent/trust/ca-bundle.pem
+# Combined trust bundles: target host's public system roots + Homelab Root CA v2.
+# Used by services that contact both Let's Encrypt (*.quangsumi.dev) and private M2M (.lab) HTTPS endpoints.
+pki_combined_bundles:
+  tantrum:
+    - consumer: "Grafana, OAuth2 proxies, Aspire, Headlamp, Alertmanager, Prometheus, pve-exporter, Arcane"
+      dest: /home/tantrum/tantrum-monitoring/shared/trust/outbound-ca-bundle.pem
+      owner: root
+  fusion:
+    - consumer: "Arcane agent (fusion-edge)"
+      dest: /home/fusion/fusion/arcane-agent/trust/ca-bundle.pem
+      owner: fusion
+  rpivn:
+    - consumer: "Arcane agent (rpivn-edge)"
+      dest: /home/pi/Desktop/rpivn-app/arcane-agent/trust/ca-bundle.pem
+      owner: pi

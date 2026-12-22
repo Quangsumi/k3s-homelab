@@ -5,7 +5,7 @@ kind: Kustomization
 # Only M2M .lab clients (monitoring, Traefik OTel, Postgres LAN mTLS) need this bundle;
 # browser/OIDC apps trust Let's Encrypt (*.quangsumi.dev) via their built-in OS root CAs.
 resources:
-  - 20-homelab-service-trust.yaml
+  - 10-homelab-outbound-trust.yaml
 
 configMapGenerator:
   - name: homelab-root-v2

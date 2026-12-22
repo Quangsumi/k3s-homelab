@@ -59,7 +59,7 @@ spec:
             defaultMode: 0400
         - name: postgres-lan-ca
           configMap:
-            name: homelab-service-trust
+            name: homelab-outbound-trust
             items:
               - key: ca-bundle.pem
                 path: ca-bundle.pem

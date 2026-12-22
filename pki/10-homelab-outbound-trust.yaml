@@ -1,12 +1,13 @@
-# Homelab Root CA v2 only for M2M .lab clients and LAN mTLS verification:
+# Homelab Root CA v2 ONLY for M2M .lab TLS and LAN mTLS verification:
 # - monitoring: Prometheus Agent (metrics-write.tantrum.lab) and Fluent Bit (otel.tantrum.lab)
 # - kube-system: Traefik OTel trace exporter (otel.tantrum.lab)
 # - postgres: PostgreSQL LAN mTLS client CA verification (pg.k3s.lab:5432)
+# Do NOT add useDefaultCAs here; postgres uses this ConfigMap as ssl_ca_file for mTLS.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
   # Also the name of the ConfigMap created in each selected namespace.
-  name: homelab-service-trust
+  name: homelab-outbound-trust
 spec:
   sources:
     - configMap:

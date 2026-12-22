@@ -171,7 +171,7 @@ spec:
               - key: token
                 path: secrets/remote-write/token
           - configMap:
-              name: homelab-service-trust
+              name: homelab-outbound-trust
               items:
               - key: ca-bundle.pem
                 path: secrets/remote-write/ca.crt

@@ -1,64 +1,42 @@
 ---
-# =============================================================================
-# Homelab Certificate Trust Distribution Map
-# =============================================================================
-# Source public root certificates committed in this repo:
-#   - homelab_service_ca_src: Homelab Root CA v2 (Infisical private PKI for .lab M2M)
-#   - k3s_server_ca_src:      K3s cluster API CA (for https://kube-vip.lab:6443)
-#
-# NOTE: homelab_service_ca_src and pki_gateway_ca are also read by roles/fluent_bit.
-# =============================================================================
+# Shared cert file paths (used by playbooks/certificates and roles/fluent_bit)
+homelab_root_cert: "{{ inventory_dir }}/../../pki/public/homelab-root-v2.crt"
+k3s_api_cert: "{{ inventory_dir }}/../../pki/public/k3s-server-ca.crt"
+fluent_bit_otel_cert_dest: /etc/fluent-bit/gateway-ca.pem
 
-homelab_service_ca_src: "{{ inventory_dir }}/../../pki/public/homelab-root-v2.crt"
-k3s_server_ca_src: "{{ inventory_dir }}/../../pki/public/k3s-server-ca.crt"
-
-# 1. Host Fluent Bit log shipping -> https://otel.tantrum.lab/host/v1/logs (signed by Homelab Root CA v2)
-pki_gateway_ca: /etc/fluent-bit/gateway-ca.pem
-pki_gateway_hosts: "{{ groups['linux_vms'] + groups['proxmox_hosts'] }}"
-
-# 2. Private-CA-only files: services that ONLY connect to private .lab endpoints or verify .lab client certs.
-private_ca_files:
+# Private cert files copied directly to services that ONLY connect to .lab endpoints
+host_cert_files:
   rpivn:
-    - purpose: "Uptime Kuma -> verify private DB/Redis mTLS certs (homelab-root-v2)"
-      src: "{{ homelab_service_ca_src }}"
+    - purpose: "Uptime Kuma -> verify private DB/Redis mTLS certs"
+      src: "{{ homelab_root_cert }}"
       dest: /home/pi/Desktop/rpivn-app/ca/homelab-root-v2.crt
       owner: pi
-    - purpose: "Pi Caddy homelab-dashboard -> verify K3s API at kube-vip.lab:6443"
-      src: "{{ k3s_server_ca_src }}"
+    - purpose: "Pi Caddy homelab-dashboard -> verify K3s API (kube-vip.lab:6443)"
+      src: "{{ k3s_api_cert }}"
       dest: /home/pi/Desktop/rpivn-app/ca/k3s-ca.pem
       owner: pi
   fusion:
     - purpose: "Fusion Postgres (pg.fusion.lab:5432) -> verify mTLS client certs"
-      src: "{{ homelab_service_ca_src }}"
+      src: "{{ homelab_root_cert }}"
       dest: /home/fusion/fusion/postgres/lan-tls/client-ca.crt
       owner: fusion
     - purpose: "Fusion Redis (redis.fusion.lab:6380) -> verify mTLS client certs"
-      src: "{{ homelab_service_ca_src }}"
+      src: "{{ homelab_root_cert }}"
       dest: /home/fusion/fusion/redis/lan-tls/client-ca.crt
       owner: fusion
 
-# 3. Combined CA bundles (OS public Let's Encrypt roots + Homelab Root CA v2):
-#    Needed by containers that override SSL_CERT_FILE / REQUESTS_CA_BUNDLE and call
-#    BOTH Let's Encrypt (*.quangsumi.dev) AND private (.lab) HTTPS endpoints.
-combined_ca_bundles:
+# Combined PEM bundles (host OS public roots + homelab-root-v2.crt) for Docker containers
+# that override SSL_CERT_FILE and call both *.quangsumi.dev and .lab HTTPS endpoints
+host_os_plus_homelab_bundles:
   tantrum:
-    - purpose: "Tantrum monitoring stack -> trust Let's Encrypt (auth, uptime, proxmox) + .lab CA"
+    - purpose: "Tantrum monitoring stack -> trust Let's Encrypt + .lab"
       dest: /home/tantrum/tantrum-monitoring/shared/trust/outbound-ca-bundle.pem
       owner: root
   fusion:
-    - purpose: "Fusion Arcane agent -> trust Let's Encrypt (arcane.internal.quangsumi.dev) + .lab CA"
+    - purpose: "Fusion Arcane agent -> trust Let's Encrypt + .lab"
       dest: /home/fusion/fusion/arcane-agent/trust/ca-bundle.pem
       owner: fusion
   rpivn:
-    - purpose: "Pi Arcane agent -> trust Let's Encrypt (arcane.internal.quangsumi.dev) + .lab CA"
+    - purpose: "Pi Arcane agent -> trust Let's Encrypt + .lab"
       dest: /home/pi/Desktop/rpivn-app/arcane-agent/trust/ca-bundle.pem
       owner: pi
-
-# 4. K3s control-plane OIDC config (auth.quangsumi.dev uses Let's Encrypt, so the old private CA file is removed).
-k3s_oidc_hosts: "{{ groups['control_planes'] }}"
-k3s_oidc_config_dest: /etc/rancher/k3s/authentication.yaml
-k3s_legacy_oidc_ca_dest: /etc/rancher/k3s/certs/homelab-root-v2.crt
-
-# 5. Proxmox OS trust cleanup (Proxmox OIDC now uses auth.quangsumi.dev Let's Encrypt, trusted natively by Debian).
-proxmox_ca_cleanup_hosts: "{{ groups['proxmox_hosts'] }}"
-proxmox_legacy_system_ca_dest: /usr/local/share/ca-certificates/homelab-root-v2.crt

@@ -8,7 +8,7 @@
     that:
       - fluent_bit_gateway_host | length > 0
       - fluent_bit_gateway_tls_name | length > 0
-      - fluent_bit_ca_source | length > 0
+      - fluent_bit_otel_cert_source | length > 0
       - not (fluent_bit_verify_delivery | bool) or fluent_bit_monitoring_host | length > 0
       - not (fluent_bit_verify_delivery | bool) or fluent_bit_monitoring_directory | length > 0
     fail_msg: Supply the gateway, public CA and delivery-check inputs; the homelab caller loads playbooks/fluent-bit/settings.yml.

@@ -21,7 +21,7 @@
       {{ {'host': fluent_bit_gateway_host, 'port': fluent_bit_gateway_port | int,
           'tls_name': fluent_bit_gateway_tls_name, 'logs_uri': fluent_bit_gateway_logs_uri,
           'token': otel_gateway_host_bearer_token,
-          'ca': lookup('ansible.builtin.file', fluent_bit_ca_source)} | to_json }}
+          'ca': lookup('ansible.builtin.file', fluent_bit_otel_cert_source)} | to_json }}
   register: fluent_bit_gateway_check
   changed_when: false
   failed_when: false

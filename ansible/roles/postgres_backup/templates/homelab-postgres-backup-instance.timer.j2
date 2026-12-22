@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily PostgreSQL backup schedule for {{ item.name }}
+
+[Timer]
+OnCalendar={{ item.schedule | default(postgres_backup_default_schedule) }}
+RandomizedDelaySec={{ item.randomized_delay | default(postgres_backup_default_randomized_delay) }}
+Persistent=true
+Unit=homelab-postgres-backup@{{ item.name }}.service
+
+[Install]
+WantedBy=timers.target

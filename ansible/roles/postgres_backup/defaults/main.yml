@@ -1,0 +1,24 @@
+---
+# Lab-agnostic defaults for the postgres_backup role.
+# Shared lab defaults live in playbooks/postgres-backup/settings.yml.
+# Per-host instances live in inventory/host_vars/<host>.yml (see fusion.yml).
+
+postgres_backup_script_path: /usr/local/bin/homelab-postgres-backup.sh
+postgres_backup_config_dir: /etc/homelab-postgres-backup
+
+# Destination backend: 'nfs' or 'local'
+postgres_backup_dest_type: nfs
+postgres_backup_nfs_server: ''
+postgres_backup_nfs_export: ''
+postgres_backup_nfs_mount_point: /mnt/postgres-backups
+postgres_backup_nfs_options: nfsvers=4.2,rw,_netdev,nofail
+postgres_backup_local_dir: /var/backups/postgres
+
+# Per-instance fallback defaults
+postgres_backup_default_schedule: '*-*-* 02:00:00 UTC'
+postgres_backup_default_randomized_delay: '5m'
+postgres_backup_default_retention_count: 14
+postgres_backup_default_compress: true
+
+# Populated per host in inventory/host_vars/<host>.yml.
+postgres_backup_instances: []

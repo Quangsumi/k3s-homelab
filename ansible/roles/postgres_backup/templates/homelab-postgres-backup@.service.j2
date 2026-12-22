@@ -1,0 +1,12 @@
+[Unit]
+Description=Homelab PostgreSQL backup (%i)
+After=network-online.target remote-fs.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart={{ postgres_backup_script_path }} %i
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+TimeoutStartSec=3600

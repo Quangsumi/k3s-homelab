@@ -1,0 +1,10 @@
+- name: Configure daily PostgreSQL backups to NAS
+  hosts: postgres_backup_hosts
+  gather_facts: false
+  become: true
+  serial: 1
+  any_errors_fatal: false
+  vars_files:
+    - settings.yml
+  roles:
+    - postgres_backup

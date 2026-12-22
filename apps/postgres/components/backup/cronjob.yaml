@@ -1,0 +1,122 @@
+# =============================================================================
+# K3s PostgreSQL Daily Backup — Quick Reference
+# =============================================================================
+# Schedule    : Daily at 19:30 UTC (02:30 Asia/Bangkok; 30m after Fusion backup)
+# Source      : In-cluster PostgreSQL Service (postgres:5432, all DBs + roles)
+# Destination : Hydra NAS NFSv4 (hydra.lab:/postgres-backups -> /backups/k3s/)
+# Format      : Gzipped pg_dumpall (cluster.sql.gz) + SHA256SUMS + COMPLETED
+# Retention   : Keep newest 14 completed backups (older ones pruned after success)
+# Concurrency : Never overlap two backup runs (Forbid)
+# Timeout     : Abort if a single run exceeds 1 hour (3600s)
+# Retries     : Retry once on failure (backoffLimit: 1 -> up to 2 pods total)
+# Cleanup     : Keep last 3 succeeded & 3 failed Job objects; auto-delete after 7d
+# =============================================================================
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  labels:
+    app: postgres-backup
+spec:
+  # 19:30 UTC daily = 02:30 Asia/Bangkok (staggered 30m after Fusion's backup).
+  schedule: "30 19 * * *"
+
+  # Skip a scheduled run if the previous backup Job is still running (no overlap).
+  concurrencyPolicy: Forbid
+
+  # If the controller missed the scheduled time (e.g. node reboot), still start
+  # the Job if it is within 30 minutes (1800s); otherwise skip until tomorrow.
+  startingDeadlineSeconds: 1800
+
+  # Keep the last 3 completed Jobs (and their logs) for inspection.
+  successfulJobsHistoryLimit: 3
+
+  # Keep the last 3 failed Jobs (and their logs) for troubleshooting.
+  failedJobsHistoryLimit: 3
+
+  jobTemplate:
+    metadata:
+      labels:
+        app: postgres-backup
+    spec:
+      # Retry at most 1 time if the backup pod fails (2 total attempts max).
+      backoffLimit: 1
+
+      # Kill the Job if it takes longer than 1 hour (3600s), e.g. hung NFS/DB.
+      activeDeadlineSeconds: 3600
+
+      # Automatically delete finished Jobs and their Pods after 7 days (604800s).
+      ttlSecondsAfterFinished: 604800
+
+      template:
+        metadata:
+          labels:
+            app: postgres-backup
+        spec:
+          # Do not restart the failed container in-place; let Job backoffLimit
+          # spawn a fresh Pod if a retry is allowed.
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: postgres-backup
+              image: postgres:18-alpine
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - /scripts/backup-script.sh
+              # NFS checks the container's numeric UID against Hydra's folder permissions.
+              # Hydra's /export/postgres-backups is mode 2700 owned by root (UID 0), so
+              # only UID 0 can enter/write it (Hydra allows this via no_root_squash).
+              # Dropping ALL Linux capabilities + read-only rootfs keeps the container
+              # hardened while still presenting UID 0 to Hydra for NFS writes.
+              securityContext:
+                runAsUser: 0
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              envFrom:
+                - secretRef:
+                    name: postgres-secrets
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGPORT
+                  value: "5432"
+                - name: PGSSLMODE
+                  value: prefer
+                - name: BACKUP_ROOT
+                  value: /backups
+                - name: BACKUP_SUBDIR
+                  value: k3s
+                - name: RETENTION_COUNT
+                  value: "14"
+                - name: BACKUP_COMPRESS
+                  value: "true"
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              volumeMounts:
+                - name: postgres-backups
+                  mountPath: /backups
+                - name: backup-script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: postgres-backups
+              persistentVolumeClaim:
+                claimName: postgres-backups-nfs
+            - name: backup-script
+              configMap:
+                name: postgres-backup-script
+                defaultMode: 0555
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi

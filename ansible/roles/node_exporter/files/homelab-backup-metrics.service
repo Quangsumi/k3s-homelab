@@ -1,0 +1,6 @@
+[Unit]
+Description=Export Hydra backup status metrics (PostgreSQL, Proxmox, Longhorn, K3s) to Node Exporter textfile collector
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/homelab-backup-metrics.py

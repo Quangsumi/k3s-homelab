@@ -1,0 +1,58 @@
+---
+# =============================================================================
+# Example host_vars file for playbooks/postgres-backup/main.yml
+# =============================================================================
+# To enroll a new PostgreSQL host:
+#   1. Add `<host>: {}` under `postgres_backup_hosts` in ansible/inventory/hosts.yml.
+#   2. Copy this file to `ansible/inventory/host_vars/<host>.yml` and keep only
+#      the instance block(s) you need.
+#   3. Allow `<host>` on Hydra's `postgres-backups` NFS export (and TCP 2049 on
+#      OPNsense if the host is on a different VLAN).
+#   4. Run:
+#      ansible-playbook playbooks/postgres-backup/main.yml --limit <host> -e @vault/vault.yml --ask-vault-pass
+#
+# Shared defaults (Hydra server, export path, default schedule/retention/compress)
+# come from ansible/playbooks/postgres-backup/settings.yml. Any field below can
+# override those defaults per instance.
+# =============================================================================
+
+postgres_backup_instances:
+  # ---------------------------------------------------------------------------
+  # Mode 1: docker_compose (like Fusion)
+  # Finds the running container via `docker compose ps -q <compose_service>`
+  # and runs `pg_dumpall` inside it over the container's local Unix socket.
+  # ---------------------------------------------------------------------------
+  - name: example-compose-pg                  # Unique slug (also systemd unit name)
+    mode: docker_compose
+    compose_dir: /srv/myapp/postgres          # Directory containing compose.yaml
+    compose_service: postgres                 # Service name in compose.yaml
+    pg_user: postgres                         # Postgres superuser for pg_dumpall
+    subdir: example-compose-pg                # Optional; defaults to `name` (/export/postgres-backups/<subdir>/)
+    schedule: '*-*-* 19:15:00 UTC'            # Optional; systemd OnCalendar (defaults to settings.yml)
+    randomized_delay: '5m'                    # Optional; jitter to avoid simultaneous NAS spikes
+    retention_count: 14                       # Optional; keep newest N completed backups
+    compress: true                            # Optional; true = cluster.sql.gz, false = cluster.sql
+    enabled: true                             # Optional; set false to pause timer without deleting config
+
+  # ---------------------------------------------------------------------------
+  # Mode 2: docker (standalone container not managed by Docker Compose)
+  # Runs `pg_dumpall` inside the named container via `docker exec`.
+  # ---------------------------------------------------------------------------
+  # - name: example-docker-pg
+  #   mode: docker
+  #   container_name: my-postgres-container
+  #   pg_user: postgres
+
+  # ---------------------------------------------------------------------------
+  # Mode 3: local (native PostgreSQL installed on the VM via apt/systemd)
+  # Runs host `pg_dumpall` directly. Use `pg_run_as_user: postgres` for peer
+  # auth on the local socket, or `pg_host`/`pg_port` + `pg_env_file` (mode 0600
+  # file containing PGPASSWORD=...) for TCP password auth.
+  # ---------------------------------------------------------------------------
+  # - name: example-native-pg
+  #   mode: local
+  #   pg_user: postgres
+  #   pg_run_as_user: postgres                # Optional; switches OS user via runuser when pg_host is empty
+  #   pg_host: ''                             # Optional; leave empty for local Unix socket
+  #   pg_port: ''                             # Optional; defaults to 5432
+  #   pg_env_file: ''                         # Optional; path to root-only env file with PGPASSWORD

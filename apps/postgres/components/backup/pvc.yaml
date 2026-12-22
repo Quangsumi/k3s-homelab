@@ -9,4 +9,5 @@ spec:
   volumeName: postgres-backups-nfs
   resources:
     requests:
+      # Must be <= the PV's capacity.storage to bind; does not allocate host disk.
       storage: 100Gi

@@ -1,7 +1,8 @@
 ---
 # Lab-agnostic defaults for the postgres_backup role.
-# Supply host-specific instances in inventory host_vars and lab-wide defaults
-# in the calling playbook (e.g. playbooks/postgres-backup/settings.yml).
+# Lab-wide destination settings belong in playbooks/postgres-backup/settings.yml.
+# Per-host instance definitions belong in inventory/host_vars/<host>.yml
+# (see inventory/host_vars/example-postgres-host.yml.example for all supported modes).
 
 postgres_backup_script_path: /usr/local/bin/homelab-postgres-backup.sh
 postgres_backup_config_dir: /etc/homelab-postgres-backup
@@ -15,13 +16,13 @@ postgres_backup_nfs_options: >-
   nfsvers=4.2,rw,soft,timeo=150,retrans=2,noatime,_netdev,nofail,x-systemd.automount,x-systemd.mount-timeout=15s,x-systemd.idle-timeout=5min
 postgres_backup_local_dir: /var/backups/postgres
 
-# Per-instance fallback defaults (each item in postgres_backup_instances may override).
+# Per-instance fallback defaults (overridable per entry in postgres_backup_instances).
 postgres_backup_default_schedule: '*-*-* 02:00:00 UTC'
 postgres_backup_default_randomized_delay: '5m'
 postgres_backup_default_retention_count: 14
 postgres_backup_default_compress: true
 
-# Optional Node Exporter textfile collector directory. Metrics are emitted
+# Optional Node Exporter textfile collector directory. Metrics are written
 # automatically if this directory exists on the target host.
 postgres_backup_textfile_dir: /var/lib/node_exporter/textfile_collector
 
@@ -29,16 +30,5 @@ postgres_backup_textfile_dir: /var/lib/node_exporter/textfile_collector
 # Set to false when staging config before firewall/NAS rules are opened.
 postgres_backup_verify_nfs: true
 
-# List of PostgreSQL instances to back up on this host.
-# Example item:
-#   - name: fusion
-#     mode: docker_compose          # docker_compose | docker | local
-#     compose_dir: /home/fusion/fusion/postgres
-#     compose_service: postgres
-#     pg_user: fusion_restore_admin
-#     subdir: fusion                # defaults to name
-#     schedule: '*-*-* 19:00:00 UTC'
-#     retention_count: 14
-#     compress: true
-#     enabled: true
+# Populated per host in inventory/host_vars/<host>.yml.
 postgres_backup_instances: []

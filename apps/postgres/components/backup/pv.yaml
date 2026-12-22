@@ -6,6 +6,9 @@ metadata:
     app: postgres-backup
 spec:
   capacity:
+    # Virtual matching capacity only (required by Kubernetes to bind PV <-> PVC).
+    # NFS does NOT pre-allocate or reserve 100Gi on the K3s worker host or Hydra;
+    # actual disk usage is strictly the size of backup files written on Hydra.
     storage: 100Gi
   volumeMode: Filesystem
   accessModes:

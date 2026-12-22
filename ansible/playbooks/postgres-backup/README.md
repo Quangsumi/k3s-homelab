@@ -13,6 +13,7 @@ The runner executes `pg_dumpall --clean --if-exists` as the configured PostgreSQ
 - **All global objects** (roles/users, passwords, role memberships, and database-level grants)
 - `--clean --if-exists` includes `DROP ... IF EXISTS` statements so the dump can be restored cleanly onto a fresh or existing cluster.
 - On Fusion, `pg_dumpall` runs inside the PostgreSQL container over its local Unix socket (`fusion_restore_admin` has `local trust` in `pg_hba.conf`), so no database password is stored on disk.
+- **Observability (Node Exporter textfile collector):** If `/var/lib/node_exporter/textfile_collector` exists on the host, the script writes `postgres_backup_<name>.prom` so Prometheus automatically scrapes `lab_postgres_backup_*` metrics (last run, last success, exit code, duration, dump size, retained count).
 
 ## Backup folder tree on Hydra
 
@@ -37,13 +38,6 @@ Both Ansible-managed hosts and K3s share Hydra's `/export/postgres-backups` expo
         └── COMPLETED
 ```
 
-## How Ansible configures the host
-
-- **Ansible is not a background daemon on the VM** — at 02:00 AM, **systemd** runs `/usr/local/bin/homelab-postgres-backup.sh <name>` directly without Ansible.
-- When you run `ansible-playbook`, the `postgres_backup` role combines shared Hydra defaults from [settings.yml](settings.yml) with per-host `postgres_backup_instances` from `inventory/host_vars/<host>.yml` and renders `/etc/homelab-postgres-backup/<name>.env` (via `instance.env.j2`) plus a systemd timer `homelab-postgres-backup-<name>.timer`.
-- **Safety guards:** Uses `x-systemd.automount` with `nofail` (boot never hangs if Hydra is offline), verifies `findmnt` reports `nfs*` before writing (never falls back to local root disk), acquires `flock` (no overlap), and keeps the newest `14` completed backups (pruning runs only after the new backup succeeds).
-- **Observability (Node Exporter textfile collector):** If `/var/lib/node_exporter/textfile_collector` exists on the host, the script writes `postgres_backup_<name>.prom` so Prometheus automatically scrapes `lab_postgres_backup_*` metrics (last run, last success, exit code, duration, dump size, retained count).
-
 ## Adding a new PostgreSQL host
 
 No edits to the role or playbook are needed:
@@ -65,10 +59,10 @@ ansible-playbook playbooks/postgres-backup/main.yml --list-hosts
 # Dry run
 ansible-playbook playbooks/postgres-backup/main.yml -e @vault/vault.yml --ask-vault-pass --check --diff
 
-# Apply (verifies TCP 2049 and NFS mount)
+# Apply (this intalls and verifies TCP 2049 and NFS mount)
 ansible-playbook playbooks/postgres-backup/main.yml -e @vault/vault.yml --ask-vault-pass
 
-# Stage config before firewall/NAS rules are open
+# Apply (install the scripts/timers on a VM and skips live Hydra connection test)
 ansible-playbook playbooks/postgres-backup/main.yml -e @vault/vault.yml --ask-vault-pass -e postgres_backup_verify_nfs=false
 ```
 

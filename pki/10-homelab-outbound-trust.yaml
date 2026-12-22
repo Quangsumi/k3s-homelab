@@ -2,7 +2,9 @@
 # - monitoring: Prometheus Agent (metrics-write.tantrum.lab) and Fluent Bit (otel.tantrum.lab)
 # - kube-system: Traefik OTel trace exporter (otel.tantrum.lab)
 # - postgres: PostgreSQL LAN mTLS client CA verification (pg.k3s.lab:5432)
+#
 # Do NOT add useDefaultCAs here; postgres uses this ConfigMap as ssl_ca_file for mTLS.
+# it should only trust local CA instead of all public CA
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:

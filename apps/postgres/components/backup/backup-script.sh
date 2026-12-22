@@ -19,7 +19,19 @@ if ! awk -v mp="$BACKUP_ROOT" '$2 == mp && $3 ~ /^nfs/ { found=1 } END { exit !f
   exit 1
 fi
 
-pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >/dev/null
+# Retry briefly so kube-router finishes programming NetworkPolicy rules for the new Pod IP.
+ready=0
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  if pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE" >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [ "$ready" -ne 1 ]; then
+  pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDATABASE"
+  exit 1
+fi
 
 TARGET_DIR="${BACKUP_ROOT}/${BACKUP_SUBDIR}"
 mkdir -p "$TARGET_DIR"

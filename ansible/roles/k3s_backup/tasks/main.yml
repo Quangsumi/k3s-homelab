@@ -1,0 +1,79 @@
+---
+- name: Read minimal platform facts for k3s backup
+  ansible.builtin.setup:
+    gather_subset: ['!all', min]
+
+- name: Validate supported platform and backup settings
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system == 'Linux'
+      - ansible_facts.service_mgr == 'systemd'
+      - k3s_backup_dest_type in ['nfs', 'local']
+      - k3s_backup_dest_type != 'nfs' or (k3s_backup_nfs_server | length > 0 and k3s_backup_nfs_export | length > 0)
+      - (k3s_backup_retention_count | int) >= 1
+    fail_msg: >-
+      k3s_backup requires Linux/systemd, a valid retention count, and (for nfs)
+      k3s_backup_nfs_server and k3s_backup_nfs_export.
+
+- name: Check that k3s server is installed on this host
+  ansible.builtin.stat:
+    path: "{{ k3s_backup_service_file }}"
+  register: k3s_backup_service_stat
+
+- name: Require a K3s control-plane host
+  ansible.builtin.assert:
+    that:
+      - k3s_backup_service_stat.stat.exists
+    fail_msg: "{{ k3s_backup_service_file }} was not found on {{ inventory_hostname }}. Target a K3s control-plane host."
+
+- name: Configure NFS backup destination
+  ansible.builtin.include_tasks: nfs.yml
+  when: k3s_backup_dest_type == 'nfs'
+
+- name: Ensure local backup directory exists
+  ansible.builtin.file:
+    path: "{{ k3s_backup_local_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  when: k3s_backup_dest_type == 'local'
+
+- name: Install K3s backup script
+  ansible.builtin.copy:
+    src: homelab-k3s-backup.sh
+    dest: "{{ k3s_backup_script_path }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Render K3s backup environment config
+  ansible.builtin.template:
+    src: k3s-backup.env.j2
+    dest: "{{ k3s_backup_env_file }}"
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Install K3s backup systemd service and timer
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - { src: homelab-k3s-backup.service.j2, dest: homelab-k3s-backup.service }
+    - { src: homelab-k3s-backup.timer.j2, dest: homelab-k3s-backup.timer }
+  notify: Reload systemd daemon for k3s backup
+
+- name: Apply systemd unit changes before enabling timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start K3s backup timer
+  ansible.builtin.systemd_service:
+    name: homelab-k3s-backup.timer
+    daemon_reload: true
+    enabled: "{{ k3s_backup_enabled | bool }}"
+    state: "{{ 'started' if (k3s_backup_enabled | bool) else 'stopped' }}"
+  when: not ansible_check_mode

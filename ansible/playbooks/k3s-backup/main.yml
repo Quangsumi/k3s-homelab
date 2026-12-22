@@ -1,0 +1,10 @@
+- name: Configure K3s control-plane backups to NAS
+  hosts: k3s_backup_hosts
+  gather_facts: false
+  become: true
+  serial: 1
+  any_errors_fatal: false
+  vars_files:
+    - settings.yml
+  roles:
+    - k3s_backup

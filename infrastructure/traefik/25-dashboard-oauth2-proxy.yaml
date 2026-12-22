@@ -89,9 +89,6 @@ spec:
             - name: secrets
               mountPath: /etc/oauth2-proxy/secrets
               readOnly: true
-            - name: trust
-              mountPath: /etc/homelab/trust
-              readOnly: true
       volumes:
         - name: config
           configMap:
@@ -99,12 +96,6 @@ spec:
         - name: secrets
           secret:
             secretName: traefik-dashboard-oauth2-proxy-secret
-        - name: trust
-          configMap:
-            name: homelab-outbound-trust
-            items:
-              - key: ca-bundle.pem
-                path: ca-bundle.pem
 
 ---
 apiVersion: external-secrets.io/v1

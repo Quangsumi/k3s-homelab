@@ -6,7 +6,7 @@ fluent_bit_gateway_host: otel.tantrum.lab
 fluent_bit_gateway_tls_name: otel.tantrum.lab
 fluent_bit_monitoring_host: tantrum
 fluent_bit_monitoring_directory: /home/tantrum/tantrum-monitoring
-fluent_bit_ca_source: "{{ homelab_service_ca_src }}"
+fluent_bit_otel_cert_source: "{{ homelab_root_cert }}"
 
 # Choose a profile; keep changes under that profile's overrides.
 fluent_bit_profile: buffered

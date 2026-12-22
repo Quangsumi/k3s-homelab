@@ -77,11 +77,11 @@ spec:
             key: token
 
     # ConfigMap key ca-bundle.pem becomes this file inside each Traefik pod:
-    # /etc/traefik/homelab-service-trust/ca-bundle.pem
+    # /etc/traefik/homelab-outbound-trust/ca-bundle.pem
     volumes:
-      - name: homelab-service-trust
+      - name: homelab-outbound-trust
         type: configMap
-        mountPath: /etc/traefik/homelab-service-trust
+        mountPath: /etc/traefik/homelab-outbound-trust
 
     tracing:
       serviceName: traefik
@@ -103,7 +103,7 @@ spec:
             # Example header sent: Authorization: Bearer <actual app token>
             Authorization: "Bearer $(OTEL_GATEWAY_APP_TOKEN)"
           tls:
-            ca: /etc/traefik/homelab-service-trust/ca-bundle.pem
+            ca: /etc/traefik/homelab-outbound-trust/ca-bundle.pem
         grpc:
           enabled: false
 

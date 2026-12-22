@@ -43,11 +43,6 @@ spec:
           envFrom:
             - secretRef:
                 name: pgadmin-secrets
-          env:
-            - name: SSL_CERT_FILE
-              value: /etc/homelab/trust/ca-bundle.pem
-            - name: REQUESTS_CA_BUNDLE
-              value: /etc/homelab/trust/ca-bundle.pem
           resources:
             requests:
               cpu: 50m
@@ -64,9 +59,6 @@ spec:
             - name: pgadmin-oidc
               mountPath: /etc/pgadmin/oidc
               readOnly: true
-            - name: homelab-trust
-              mountPath: /etc/homelab/trust
-              readOnly: true
       volumes:
         - name: pgadmin-data
           persistentVolumeClaim:
@@ -80,9 +72,3 @@ spec:
             items:
               - key: clientSecret
                 path: client-secret
-        - name: homelab-trust
-          configMap:
-            name: homelab-outbound-trust
-            items:
-              - key: ca-bundle.pem
-                path: ca-bundle.pem

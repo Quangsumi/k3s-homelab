@@ -305,18 +305,6 @@ resource "kubernetes_deployment_v1" "workspace" {
             name  = "CODER_AGENT_TOKEN"
             value = coder_agent.main.token
           }
-          env {
-            name  = "SSL_CERT_FILE"
-            value = "/etc/homelab/trust/ca-bundle.pem"
-          }
-          env {
-            name  = "CURL_CA_BUNDLE"
-            value = "/etc/homelab/trust/ca-bundle.pem"
-          }
-          env {
-            name  = "GIT_SSL_CAINFO"
-            value = "/etc/homelab/trust/ca-bundle.pem"
-          }
           security_context {
             allow_privilege_escalation = false
             capabilities { drop = ["ALL"] }
@@ -329,21 +317,12 @@ resource "kubernetes_deployment_v1" "workspace" {
             name       = "home"
             mount_path = "/home/coder"
           }
-          volume_mount {
-            name       = "homelab-trust"
-            mount_path = "/etc/homelab/trust"
-            read_only  = true
-          }
         }
         volume {
           name = "home"
           persistent_volume_claim {
             claim_name = kubernetes_persistent_volume_claim_v1.home.metadata[0].name
           }
-        }
-        volume {
-          name = "homelab-trust"
-          config_map { name = "coder-trust-bundle" }
         }
       }
     }

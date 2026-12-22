@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - ../../pki
-  - local-signed
-  - infisical-acme
+  # Legacy private issuers kept in repo as reference only; K3s Ingresses use cloudflare-dns01.
+  # - local-signed
+  # - infisical-acme
   - cloudflare-dns01

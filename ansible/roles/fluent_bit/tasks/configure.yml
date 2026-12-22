@@ -41,10 +41,10 @@
     mode: '0700'
   when: fluent_bit_settings.disk_buffering | bool
 
-- name: Copy public gateway trust bundle
+- name: Copy homelab-root-v2.crt for https://otel.tantrum.lab
   ansible.builtin.copy:
-    src: "{{ fluent_bit_ca_source }}"
-    dest: "{{ pki_gateway_ca }}"
+    src: "{{ fluent_bit_otel_cert_source }}"
+    dest: "{{ fluent_bit_otel_cert_dest }}"
     owner: root
     group: root
     mode: '0644'

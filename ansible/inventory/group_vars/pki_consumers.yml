@@ -1,55 +1,42 @@
 ---
-# Repository public material. The Fluent Bit installer uses this same mapping.
-homelab_service_ca_src: "{{ inventory_dir }}/../../pki/public/homelab-root-v2.crt"
-k3s_server_ca_src: "{{ inventory_dir }}/../../pki/public/k3s-server-ca.crt"
-pki_gateway_ca: /etc/fluent-bit/gateway-ca.pem
-pki_gateway_hosts: "{{ groups['linux_vms'] + groups['proxmox_hosts'] }}"
-pki_system_ca: /usr/local/share/ca-certificates/homelab-root-v2.crt
-pki_system_hosts: "{{ groups['proxmox_hosts'] }}"
-pki_oidc_hosts: "{{ groups['control_planes'] }}"
-pki_oidc_ca: /etc/rancher/k3s/certs/homelab-root-v2.crt
-pki_oidc_config: /etc/rancher/k3s/authentication.yaml
+# Shared cert file paths (used by playbooks/certificates and roles/fluent_bit)
+homelab_root_cert: "{{ inventory_dir }}/../../pki/public/homelab-root-v2.crt"
+k3s_api_cert: "{{ inventory_dir }}/../../pki/public/k3s-server-ca.crt"
+fluent_bit_otel_cert_dest: /etc/fluent-bit/gateway-ca.pem
 
-# Existing application directories only. Every entry is public trust, mode 0644.
-pki_app_files:
+# Private cert files copied directly to services that ONLY connect to .lab endpoints
+host_cert_files:
   rpivn:
-    - consumer: Caddy and Uptime Kuma
-      src: "{{ homelab_service_ca_src }}"
+    - purpose: "Uptime Kuma -> verify private DB/Redis mTLS certs"
+      src: "{{ homelab_root_cert }}"
       dest: /home/pi/Desktop/rpivn-app/ca/homelab-root-v2.crt
       owner: pi
-    - consumer: Caddy dashboard Kubernetes upstream
-      src: "{{ k3s_server_ca_src }}"
+    - purpose: "Pi Caddy homelab-dashboard -> verify K3s API (kube-vip.lab:6443)"
+      src: "{{ k3s_api_cert }}"
       dest: /home/pi/Desktop/rpivn-app/ca/k3s-ca.pem
       owner: pi
+  fusion:
+    - purpose: "Fusion Postgres (pg.fusion.lab:5432) -> verify mTLS client certs"
+      src: "{{ homelab_root_cert }}"
+      dest: /home/fusion/fusion/postgres/lan-tls/client-ca.crt
+      owner: fusion
+    - purpose: "Fusion Redis (redis.fusion.lab:6380) -> verify mTLS client certs"
+      src: "{{ homelab_root_cert }}"
+      dest: /home/fusion/fusion/redis/lan-tls/client-ca.crt
+      owner: fusion
+
+# Combined PEM bundles (host OS public roots + homelab-root-v2.crt) for Docker containers
+# that override SSL_CERT_FILE and call both *.quangsumi.dev and .lab HTTPS endpoints
+host_os_plus_homelab_bundles:
   tantrum:
-    - consumer: Caddy ACME
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/tantrum/tantrum-monitoring/apps/proxy/config/trust/homelab-root-v2.crt
-      owner: root
-    - consumer: Grafana, OAuth2 proxies, Aspire, Headlamp and Arcane
-      src: "{{ homelab_service_ca_src }}"
+    - purpose: "Tantrum monitoring stack -> trust Let's Encrypt + .lab"
       dest: /home/tantrum/tantrum-monitoring/shared/trust/outbound-ca-bundle.pem
       owner: root
   fusion:
-    - consumer: Caddy ACME and Keycloak
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/fusion/fusion/caddy/trust/homelab-root-v2.crt
+    - purpose: "Fusion Arcane agent -> trust Let's Encrypt + .lab"
+      dest: /home/fusion/fusion/arcane-agent/trust/ca-bundle.pem
       owner: fusion
-    - consumer: PostgreSQL client authentication
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/fusion/fusion/postgres/lan-tls/client-ca.crt
-      owner: fusion
-    - consumer: Redis client authentication
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/fusion/fusion/redis/lan-tls/client-ca.crt
-      owner: fusion
-  valkyrie:
-    - consumer: Arcane agent (single CA file mount)
-      src: "{{ homelab_service_ca_src }}"
-      dest: /home/valkyrie/ca/tantrum-caddy.pem
-      owner: valkyrie
-
-# These two agents also need the public Internet roots from their own host.
-pki_arcane_bundles:
-  fusion: /home/fusion/fusion/arcane-agent/trust/ca-bundle.pem
-  rpivn: /home/pi/Desktop/rpivn-app/arcane-agent/trust/ca-bundle.pem
+  rpivn:
+    - purpose: "Pi Arcane agent -> trust Let's Encrypt + .lab"
+      dest: /home/pi/Desktop/rpivn-app/arcane-agent/trust/ca-bundle.pem
+      owner: pi

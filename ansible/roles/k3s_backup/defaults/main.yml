@@ -1,0 +1,28 @@
+---
+# Lab-agnostic defaults for the k3s_backup role.
+# Shared homelab settings live in playbooks/k3s-backup/settings.yml.
+
+k3s_backup_script_path: /usr/local/bin/homelab-k3s-backup.sh
+k3s_backup_env_file: /etc/homelab-k3s-backup.env
+
+# Destination backend: 'nfs' or 'local'
+k3s_backup_dest_type: nfs
+k3s_backup_nfs_server: ''
+k3s_backup_nfs_export: ''
+k3s_backup_nfs_mount_point: /mnt/k3s-backups
+k3s_backup_nfs_options: nfsvers=4.2,rw,_netdev,nofail
+k3s_backup_local_dir: /var/backups/k3s
+
+# K3s host paths to include in the backup
+k3s_backup_binary: /usr/local/bin/k3s
+k3s_backup_token_file: /var/lib/rancher/k3s/server/token
+k3s_backup_config_dir: /etc/rancher/k3s
+k3s_backup_service_file: /etc/systemd/system/k3s.service
+k3s_backup_service_env_file: /etc/systemd/system/k3s.service.env
+k3s_backup_service_dropin_dir: /etc/systemd/system/k3s.service.d
+
+# Schedule & retention
+k3s_backup_schedule: '*-*-* 00,06,12,18:15:00 UTC'
+k3s_backup_randomized_delay: '2m'
+k3s_backup_retention_count: 28
+k3s_backup_enabled: true

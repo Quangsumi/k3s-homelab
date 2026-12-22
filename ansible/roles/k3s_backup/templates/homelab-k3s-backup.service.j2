@@ -1,0 +1,12 @@
+[Unit]
+Description=Homelab K3s control-plane backup (etcd snapshot + config)
+After=network-online.target remote-fs.target k3s.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart={{ k3s_backup_script_path }}
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+TimeoutStartSec=1800

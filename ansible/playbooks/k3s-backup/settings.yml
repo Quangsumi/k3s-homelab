@@ -1,0 +1,15 @@
+---
+# Shared homelab settings for playbooks/k3s-backup/main.yml.
+#
+# Hydra (OpenMediaVault) exports /export with fsid=0, so NFSv4 clients mount
+# hydra.lab:/k3s-backups over TCP 2049.
+k3s_backup_dest_type: nfs
+k3s_backup_nfs_server: hydra.lab
+k3s_backup_nfs_export: /k3s-backups
+k3s_backup_nfs_mount_point: /mnt/k3s-backups
+k3s_backup_nfs_options: nfsvers=4.2,rw,_netdev,nofail
+
+# Every 6 hours (15m after K3s's local 6h snapshot), keeping 28 copies (7 days).
+k3s_backup_schedule: '*-*-* 00,06,12,18:15:00 UTC'
+k3s_backup_randomized_delay: '2m'
+k3s_backup_retention_count: 28

@@ -1,0 +1,11 @@
+[Unit]
+Description=Scheduled K3s control-plane backup to Hydra NAS
+
+[Timer]
+OnCalendar={{ k3s_backup_schedule }}
+RandomizedDelaySec={{ k3s_backup_randomized_delay }}
+Persistent=true
+Unit=homelab-k3s-backup.service
+
+[Install]
+WantedBy=timers.target

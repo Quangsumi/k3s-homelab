@@ -56,17 +56,6 @@ server:
       memory: 80Mi
     limits:
       memory: 192Mi
-  env:
-    - name: SSL_CERT_FILE
-      value: /etc/homelab/trust/ca-bundle.pem
-  volumes:
-    - name: homelab-trust
-      configMap:
-        name: homelab-outbound-trust
-  volumeMounts:
-    - name: homelab-trust
-      mountPath: /etc/homelab/trust
-      readOnly: true
 
 configs:
   params:

@@ -61,16 +61,6 @@ coder:
     # An administrator provisions accounts and assigns Coder permissions.
     - name: CODER_OIDC_ALLOW_SIGNUPS
       value: "false"
-    - name: SSL_CERT_FILE
-      value: /etc/homelab/trust/ca-bundle.pem
-  volumes:
-    - name: homelab-trust
-      configMap:
-        name: homelab-outbound-trust
-  volumeMounts:
-    - name: homelab-trust
-      mountPath: /etc/homelab/trust
-      readOnly: true
   affinity:
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:

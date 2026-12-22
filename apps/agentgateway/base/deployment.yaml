@@ -51,8 +51,6 @@ spec:
                 secretKeyRef:
                   name: agentgateway-secrets
                   key: OIDC_COOKIE_SECRET
-            - name: SSL_CERT_FILE
-              value: /etc/homelab/trust/ca-bundle.pem
           startupProbe:
             httpGet:
               path: /healthz/ready
@@ -73,13 +71,7 @@ spec:
             - name: config
               mountPath: /config
               readOnly: true
-            - name: trust
-              mountPath: /etc/homelab/trust
-              readOnly: true
       volumes:
         - name: config
           configMap:
             name: agentgateway-config
-        - name: trust
-          configMap:
-            name: homelab-outbound-trust

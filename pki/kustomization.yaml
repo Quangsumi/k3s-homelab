@@ -1,11 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# Publish active private root CA once. trust-manager distributes bundles by namespace.
+# Publish active private root CA once. trust-manager distributes two bundles:
+# - homelab-outbound-trust: Public system CAs + Homelab Root CA v2 (apps making general HTTPS calls)
+# - homelab-service-trust:  Homelab Root CA v2 ONLY (M2M .lab clients & Postgres LAN mTLS)
 resources:
   - 10-homelab-outbound-trust.yaml
   - 20-homelab-service-trust.yaml
-  - 30-coder-trust-bundle.yaml
 
 configMapGenerator:
   - name: homelab-root-v2

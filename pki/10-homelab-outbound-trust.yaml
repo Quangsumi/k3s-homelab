@@ -1,4 +1,5 @@
-# Public system CAs + Homelab Root CA v2 for K3s apps making outbound HTTPS calls.
+# Public system CAs + Homelab Root CA v2 for K3s apps making outbound HTTPS calls
+# (OIDC apps, Coder server/workspaces, and any pod calling both public/Let's Encrypt and .lab endpoints).
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
@@ -18,8 +19,10 @@ spec:
           operator: In
           values:
             - argocd
-            - dev-pgadmin
             - dev-agentgateway
+            - dev-coder
+            - dev-coder-workspaces
+            - dev-pgadmin
             - homelab-kanboard
-            - longhorn-system
             - kube-system
+            - longhorn-system

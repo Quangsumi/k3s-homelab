@@ -343,7 +343,7 @@ resource "kubernetes_deployment_v1" "workspace" {
         }
         volume {
           name = "homelab-trust"
-          config_map { name = "coder-trust-bundle" }
+          config_map { name = "homelab-outbound-trust" }
         }
       }
     }

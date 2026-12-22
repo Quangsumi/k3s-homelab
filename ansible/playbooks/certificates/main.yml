@@ -1,19 +1,40 @@
-# ansible-playbook playbooks/certificates/main.yml --syntax-check
-# ansible-playbook playbooks/certificates/main.yml --limit pki_consumers --list-hosts
-# ansible-playbook playbooks/certificates/main.yml --limit pki_consumers -e @vault/vault.yml --ask-vault-pass --check --diff
-# ansible-playbook playbooks/certificates/main.yml --limit pki_consumers -e @vault/vault.yml --ask-vault-pass
+# =============================================================================
+# Distribute Homelab CA Trust & K3s OIDC Config
+# =============================================================================
+# What this playbook does (in order):
+#   1. Copies private CA files to apps that ONLY talk to .lab services
+#      (Fusion Postgres/Redis mTLS, Pi Uptime Kuma probes, Pi Caddy -> K3s API).
+#   2. Builds combined CA bundles (OS public Let's Encrypt roots + Homelab Root CA v2)
+#      for containers that talk to BOTH *.quangsumi.dev and .lab HTTPS endpoints
+#      (Tantrum monitoring stack, Fusion & Pi Arcane agents).
+#   3. Updates /etc/fluent-bit/gateway-ca.pem on hosts running Fluent Bit so logs
+#      keep shipping to https://otel.tantrum.lab/host/v1/logs.
+#   4. Renders /etc/rancher/k3s/authentication.yaml on K3s control planes for
+#      Keycloak OIDC (https://auth.quangsumi.dev) and removes the old auth.lab CA file.
+#   5. Removes the old Homelab Root CA v2 from Proxmox hosts' OS trust store
+#      (no longer needed now that Keycloak uses Let's Encrypt).
+#
+# Usage:
+#   ansible-playbook playbooks/certificates/main.yml --syntax-check
+#   ansible-playbook playbooks/certificates/main.yml --limit pki_consumers --list-hosts
+#   ansible-playbook playbooks/certificates/main.yml --limit pki_consumers -e @vault/vault.yml --ask-vault-pass --check --diff
+#   ansible-playbook playbooks/certificates/main.yml --limit pki_consumers -e @vault/vault.yml --ask-vault-pass
+# =============================================================================
 
-- name: Distribute public M2M trust and K3s OIDC config to selected hosts
+- name: Distribute private M2M CA certs, combined CA bundles, and K3s OIDC config
   hosts: pki_consumers
   gather_facts: false
   tasks:
-    - name: Require explicitly selected hosts
+    - name: Safety check — require --limit so hosts are chosen explicitly
       ansible.builtin.assert:
         that:
           - ansible_limit | default('') | length > 0
-        fail_msg: Select PKI consumers by inventory hostname or group with --limit.
+        fail_msg: Select target hosts or groups explicitly with --limit (e.g. --limit pki_consumers).
 
-    - name: Publish M2M single-CA trust files at existing mount sources
+    # -------------------------------------------------------------------------
+    # 1. Single-CA files for private .lab-only connections (DB mTLS, K3s API)
+    # -------------------------------------------------------------------------
+    - name: Copy private CA certs for LAN-only .lab services (DB mTLS, K3s API, Uptime Kuma)
       become: "{{ item.owner == 'root' and ansible_user != 'root' }}"
       ansible.builtin.copy:
         src: "{{ item.src }}"
@@ -22,20 +43,23 @@
         group: "{{ item.owner }}"
         mode: '0644'
         backup: true
-      loop: "{{ pki_app_files.get(inventory_hostname, []) }}"
+      loop: "{{ private_ca_files.get(inventory_hostname, []) }}"
       loop_control:
-        label: "{{ item.consumer }} → {{ item.dest }}"
-      notify: Report application trust changes
+        label: "{{ item.purpose }} -> {{ item.dest }}"
+      notify: Remind to restart containers with updated CA files
 
-    - name: Build combined trust bundles (public system roots + Homelab Root CA v2)
-      when: inventory_hostname in pki_combined_bundles
+    # -------------------------------------------------------------------------
+    # 2. Combined CA bundles (OS Let's Encrypt roots + Homelab Root CA v2)
+    # -------------------------------------------------------------------------
+    - name: Build combined OS + Homelab Root CA v2 bundles (for apps calling both *.quangsumi.dev and .lab)
+      when: inventory_hostname in combined_ca_bundles
       block:
-        - name: Read the target's system CA bundle
+        - name: Read host OS public CA bundle (/etc/ssl/certs/ca-certificates.crt)
           ansible.builtin.slurp:
             src: /etc/ssl/certs/ca-certificates.crt
           register: system_roots
 
-        - name: Publish combined public + private trust bundle
+        - name: Write combined public + Homelab Root CA v2 bundle
           become: "{{ item.owner == 'root' and ansible_user != 'root' }}"
           ansible.builtin.copy:
             content: "{{ (system_roots.content | b64decode) ~ lookup('ansible.builtin.file', homelab_service_ca_src, rstrip=false) }}"
@@ -44,61 +68,24 @@
             group: "{{ item.owner }}"
             mode: '0644'
             backup: true
-          loop: "{{ pki_combined_bundles.get(inventory_hostname, []) }}"
+          loop: "{{ combined_ca_bundles.get(inventory_hostname, []) }}"
           loop_control:
-            label: "{{ item.consumer }} → {{ item.dest }}"
-          notify: Report application trust changes
+            label: "{{ item.purpose }} -> {{ item.dest }}"
+          notify: Remind to restart containers with updated CA files
 
-    - name: Remove legacy Homelab Root CA v2 from Proxmox system trust store
-      become: "{{ ansible_user != 'root' }}"
-      when: inventory_hostname in pki_system_hosts
-      block:
-        # Proxmox OIDC now contacts https://auth.quangsumi.dev (Let's Encrypt),
-        # which is trusted natively by Debian's public CA store.
-        - name: Remove legacy Homelab Root CA v2 system cert
-          ansible.builtin.file:
-            path: "{{ pki_legacy_system_ca }}"
-            state: absent
-          notify: Refresh Proxmox system trust
-
-    - name: Render K3s control-plane OIDC authentication config
-      become: "{{ ansible_user != 'root' }}"
-      when: inventory_hostname in pki_oidc_hosts
-      block:
-        - name: Ensure the K3s certificate directory exists
-          ansible.builtin.file:
-            path: "{{ pki_oidc_config | dirname }}"
-            state: directory
-            owner: root
-            group: root
-            mode: '0755'
-
-        - name: Remove legacy Homelab Root CA v2 OIDC file (auth.quangsumi.dev uses Let's Encrypt)
-          ansible.builtin.file:
-            path: "{{ pki_legacy_oidc_ca }}"
-            state: absent
-
-        # K3s reads this host file via --authentication-config and reloads it
-        # when its contents change. Public Let's Encrypt roots are used by default.
-        - name: Render K3s authentication config
-          ansible.builtin.template:
-            src: authentication.yaml.j2
-            dest: "{{ pki_oidc_config }}"
-            owner: root
-            group: root
-            mode: '0600'
-            backup: true
-
-    - name: Refresh M2M trust for existing host Fluent Bit agents
+    # -------------------------------------------------------------------------
+    # 3. Host Fluent Bit CA cert (logs -> https://otel.tantrum.lab/host/v1/logs)
+    # -------------------------------------------------------------------------
+    - name: Update Fluent Bit CA cert for shipping host logs to https://otel.tantrum.lab
       become: "{{ ansible_user != 'root' }}"
       when: inventory_hostname in pki_gateway_hosts
       block:
-        - name: Check for the existing Fluent Bit configuration
+        - name: Check if Fluent Bit is installed on this host
           ansible.builtin.stat:
             path: /etc/fluent-bit/fluent-bit.conf
           register: host_fluent_bit_config
 
-        - name: Install the Homelab Root CA v2 used by the telemetry gateway (otel.tantrum.lab)
+        - name: Copy Homelab Root CA v2 to /etc/fluent-bit/gateway-ca.pem
           ansible.builtin.copy:
             src: "{{ homelab_service_ca_src }}"
             dest: "{{ pki_gateway_ca }}"
@@ -109,14 +96,54 @@
           when: host_fluent_bit_config.stat.exists
           notify: Restart host Fluent Bit
 
+    # -------------------------------------------------------------------------
+    # 4. K3s control-plane OIDC config (Keycloak at https://auth.quangsumi.dev)
+    # -------------------------------------------------------------------------
+    - name: Update K3s API OIDC config and remove obsolete auth.lab CA file
+      become: "{{ ansible_user != 'root' }}"
+      when: inventory_hostname in k3s_oidc_hosts
+      block:
+        - name: Ensure /etc/rancher/k3s exists
+          ansible.builtin.file:
+            path: "{{ k3s_oidc_config_dest | dirname }}"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Remove old auth.lab CA file (/etc/rancher/k3s/certs/homelab-root-v2.crt)
+          ansible.builtin.file:
+            path: "{{ k3s_legacy_oidc_ca_dest }}"
+            state: absent
+
+        - name: Render K3s API OIDC config (/etc/rancher/k3s/authentication.yaml)
+          ansible.builtin.template:
+            src: authentication.yaml.j2
+            dest: "{{ k3s_oidc_config_dest }}"
+            owner: root
+            group: root
+            mode: '0600'
+            backup: true
+
+    # -------------------------------------------------------------------------
+    # 5. Proxmox OS CA cleanup (auth.quangsumi.dev uses Debian's built-in roots)
+    # -------------------------------------------------------------------------
+    - name: Remove old Homelab Root CA v2 from Proxmox OS trust store (no longer needed for auth.quangsumi.dev)
+      become: "{{ ansible_user != 'root' }}"
+      when: inventory_hostname in proxmox_ca_cleanup_hosts
+      ansible.builtin.file:
+        path: "{{ proxmox_legacy_system_ca_dest }}"
+        state: absent
+      notify: Refresh Proxmox OS CA trust store
+
   handlers:
-    - name: Report application trust changes
+    - name: Remind to restart containers with updated CA files
       ansible.builtin.debug:
         msg: >-
-          Review the changed mounts on {{ inventory_hostname }}. Recreate containers
-          with single-file mounts and reload services that cache CA files.
+          CA files changed on {{ inventory_hostname }}. Recreate/restart containers
+          mounting those files so they pick up the updated trust bundle.
 
-    - name: Refresh Proxmox system trust
+    - name: Refresh Proxmox OS CA trust store
       become: "{{ ansible_user != 'root' }}"
       ansible.builtin.command: update-ca-certificates --fresh
 

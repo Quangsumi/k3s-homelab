@@ -59,7 +59,7 @@
     group: root
     mode: '0700'
 
-- name: Install generic PostgreSQL backup runner script
+- name: Install PostgreSQL backup script
   ansible.builtin.copy:
     src: homelab-postgres-backup.sh
     dest: "{{ postgres_backup_script_path }}"
@@ -67,7 +67,7 @@
     group: root
     mode: '0755'
 
-- name: Install parameterized systemd service template for PostgreSQL backups
+- name: Install systemd service template for PostgreSQL backups
   ansible.builtin.template:
     src: homelab-postgres-backup@.service.j2
     dest: /etc/systemd/system/homelab-postgres-backup@.service
@@ -76,7 +76,7 @@
     mode: '0644'
   notify: Reload systemd daemon for postgres backups
 
-- name: Render per-instance environment configuration
+- name: Render per-instance config file
   ansible.builtin.template:
     src: instance.env.j2
     dest: "{{ postgres_backup_config_dir }}/{{ item.name }}.env"
@@ -87,7 +87,7 @@
   loop_control:
     label: "{{ item.name }}"
 
-- name: Render per-instance systemd timer unit
+- name: Render per-instance systemd timer
   ansible.builtin.template:
     src: homelab-postgres-backup-instance.timer.j2
     dest: "/etc/systemd/system/homelab-postgres-backup-{{ item.name }}.timer"
@@ -102,7 +102,7 @@
 - name: Apply systemd unit changes before enabling timers
   ansible.builtin.meta: flush_handlers
 
-- name: Ensure enabled PostgreSQL backup timers are active
+- name: Enable and start PostgreSQL backup timers
   ansible.builtin.systemd_service:
     name: "homelab-postgres-backup-{{ item.name }}.timer"
     daemon_reload: true
@@ -112,10 +112,3 @@
   loop_control:
     label: "{{ item.name }}"
   when: not ansible_check_mode
-
-- name: Verify NFS mount accessibility when requested
-  ansible.builtin.include_tasks: verify.yml
-  when:
-    - postgres_backup_dest_type == 'nfs'
-    - postgres_backup_verify_nfs | bool
-    - not ansible_check_mode

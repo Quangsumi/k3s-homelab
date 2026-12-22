@@ -16,22 +16,10 @@
     group: root
     mode: '0700'
 
-- name: Compute systemd mount unit name for the NFS mount point
-  ansible.builtin.command:
-    cmd: "systemd-escape --path {{ postgres_backup_nfs_mount_point }}"
-  register: postgres_backup_escaped_mount
-  changed_when: false
-  check_mode: false
-
-- name: Record systemd mount unit name
-  ansible.builtin.set_fact:
-    postgres_backup_mount_unit_name: "{{ postgres_backup_escaped_mount.stdout | trim }}"
-
-- name: Register NFS backup mount in /etc/fstab
+- name: Mount NFS backup share and persist in /etc/fstab
   ansible.posix.mount:
     path: "{{ postgres_backup_nfs_mount_point }}"
     src: "{{ postgres_backup_nfs_server }}:{{ postgres_backup_nfs_export }}"
     fstype: nfs4
     opts: "{{ postgres_backup_nfs_options }}"
-    state: present
-  notify: Reload systemd mounts for postgres backups
+    state: mounted

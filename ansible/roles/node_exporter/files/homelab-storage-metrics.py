@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Emit physical drive SMART, ZFS pool, and NFS export metrics for Node Exporter textfile collector."""
 
+from datetime import datetime, timezone
 import json
 import os
 import re
@@ -12,6 +13,8 @@ import time
 
 OUT_DIR = "/var/lib/node_exporter/textfile_collector"
 OUT_FILE = os.path.join(OUT_DIR, "storage_health.prom")
+PG_BACKUP_ROOT = "/export/postgres-backups"
+TS_DIR_RE = re.compile(r"^(\d{8}T\d{6}Z)$")
 
 
 def esc(val: str) -> str:
@@ -127,6 +130,51 @@ def collect_nfs(lines):
     lines.append(f"lab_nfs_exports_count {len(exports)}")
 
 
+def collect_postgres_backups(lines):
+    if not os.path.isdir(PG_BACKUP_ROOT):
+        return
+    for entry in sorted(os.listdir(PG_BACKUP_ROOT)):
+        if entry.startswith(".") or TS_DIR_RE.match(entry):
+            continue
+        inst_dir = os.path.join(PG_BACKUP_ROOT, entry)
+        if not os.path.isdir(inst_dir):
+            continue
+
+        completed = []
+        for name in os.listdir(inst_dir):
+            if not TS_DIR_RE.match(name):
+                continue
+            backup_dir = os.path.join(inst_dir, name)
+            completed_marker = os.path.join(backup_dir, "COMPLETED")
+            if os.path.isdir(backup_dir) and os.path.isfile(completed_marker):
+                completed.append((name, backup_dir, completed_marker))
+
+        completed.sort(key=lambda item: item[0], reverse=True)
+        label = f'instance="{esc(entry)}"'
+        lines.append(f"lab_postgres_backup_count{{{label}}} {len(completed)}")
+
+        if not completed:
+            lines.append(f"lab_postgres_backup_last_success_timestamp_seconds{{{label}}} 0")
+            lines.append(f"lab_postgres_backup_last_size_bytes{{{label}}} 0")
+            continue
+
+        newest_name, newest_dir, newest_marker = completed[0]
+        try:
+            ts = int(datetime.strptime(newest_name, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc).timestamp())
+        except ValueError:
+            ts = int(os.path.getmtime(newest_marker))
+
+        size = 0
+        for fname in ("cluster.sql.gz", "cluster.sql"):
+            fpath = os.path.join(newest_dir, fname)
+            if os.path.isfile(fpath):
+                size = os.path.getsize(fpath)
+                break
+
+        lines.append(f"lab_postgres_backup_last_success_timestamp_seconds{{{label}}} {ts}")
+        lines.append(f"lab_postgres_backup_last_size_bytes{{{label}}} {size}")
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     lines = [
@@ -158,12 +206,19 @@ def main():
         "# TYPE lab_zfs_pool_fragmentation_percent gauge",
         "# HELP lab_nfs_exports_count Number of active NFS export rules from exportfs -s.",
         "# TYPE lab_nfs_exports_count gauge",
+        "# HELP lab_postgres_backup_last_success_timestamp_seconds Unix timestamp of newest completed PostgreSQL backup on Hydra.",
+        "# TYPE lab_postgres_backup_last_success_timestamp_seconds gauge",
+        "# HELP lab_postgres_backup_last_size_bytes Size in bytes of newest completed PostgreSQL dump on Hydra.",
+        "# TYPE lab_postgres_backup_last_size_bytes gauge",
+        "# HELP lab_postgres_backup_count Number of completed PostgreSQL backups stored on Hydra for an instance.",
+        "# TYPE lab_postgres_backup_count gauge",
         "# HELP lab_storage_collector_timestamp_seconds Unix timestamp of last storage metrics collection.",
         "# TYPE lab_storage_collector_timestamp_seconds gauge",
     ]
     collect_smart(lines)
     collect_zfs(lines)
     collect_nfs(lines)
+    collect_postgres_backups(lines)
     lines.append(f"lab_storage_collector_timestamp_seconds {time.time():.0f}")
 
     payload = "\n".join(lines) + "\n"

@@ -1,8 +1,7 @@
 ---
 # Lab-agnostic defaults for the postgres_backup role.
-# Lab-wide destination settings belong in playbooks/postgres-backup/settings.yml.
-# Per-host instance definitions belong in inventory/host_vars/<host>.yml
-# (see inventory/host_vars/fusion.yml for a working config and all supported modes).
+# Shared lab defaults live in playbooks/postgres-backup/settings.yml.
+# Per-host instances live in inventory/host_vars/<host>.yml (see fusion.yml).
 
 postgres_backup_script_path: /usr/local/bin/homelab-postgres-backup.sh
 postgres_backup_config_dir: /etc/homelab-postgres-backup
@@ -12,23 +11,14 @@ postgres_backup_dest_type: nfs
 postgres_backup_nfs_server: ''
 postgres_backup_nfs_export: ''
 postgres_backup_nfs_mount_point: /mnt/postgres-backups
-postgres_backup_nfs_options: >-
-  nfsvers=4.2,rw,soft,timeo=150,retrans=2,noatime,_netdev,nofail,x-systemd.automount,x-systemd.mount-timeout=15s,x-systemd.idle-timeout=5min
+postgres_backup_nfs_options: nfsvers=4.2,rw,_netdev,nofail
 postgres_backup_local_dir: /var/backups/postgres
 
-# Per-instance fallback defaults (overridable per entry in postgres_backup_instances).
+# Per-instance fallback defaults
 postgres_backup_default_schedule: '*-*-* 02:00:00 UTC'
 postgres_backup_default_randomized_delay: '5m'
 postgres_backup_default_retention_count: 14
 postgres_backup_default_compress: true
-
-# Optional Node Exporter textfile collector directory. Metrics are written
-# automatically if this directory exists on the target host.
-postgres_backup_textfile_dir: /var/lib/node_exporter/textfile_collector
-
-# Verify NFS TCP/2049 reachability and mountability during the playbook run.
-# Set to false when staging config before firewall/NAS rules are opened.
-postgres_backup_verify_nfs: true
 
 # Populated per host in inventory/host_vars/<host>.yml.
 postgres_backup_instances: []

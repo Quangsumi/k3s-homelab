@@ -19,3 +19,10 @@
     daemon_reload: true
     enabled: true
     state: restarted
+
+- name: Reload systemd for backup metrics timer
+  ansible.builtin.systemd_service:
+    name: homelab-backup-metrics.timer
+    daemon_reload: true
+    enabled: true
+    state: restarted

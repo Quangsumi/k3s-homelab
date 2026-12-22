@@ -13,7 +13,7 @@ The runner executes `pg_dumpall --clean --if-exists` as the configured PostgreSQ
 - **All global objects** (roles/users, passwords, role memberships, and database-level grants)
 - `--clean --if-exists` includes `DROP ... IF EXISTS` statements so the dump can be restored cleanly onto a fresh or existing cluster.
 - On Fusion, `pg_dumpall` runs inside the PostgreSQL container over its local Unix socket (`fusion_restore_admin` has `local trust` in `pg_hba.conf`), so no database password is stored on disk.
-- **Monitoring:** No client-side exporter needed. Hydra's `homelab-storage-metrics.py` (`playbooks/node-exporter/main.yml`) scans `/export/postgres-backups/*/` and exposes `lab_postgres_backup_last_success_timestamp_seconds`, `lab_postgres_backup_last_size_bytes`, and `lab_postgres_backup_count` for every instance (`fusion`, `k3s`, and any future host).
+- **Monitoring:** No client-side exporter needed. Hydra's dedicated `homelab-backup-metrics.py` (`playbooks/node-exporter/main.yml`) scans all Hydra backup shares (`postgres-backups`, `proxmox-backups`, `longhorn-backups`, `k3s-backups`) and exposes uniform `lab_backup_*` metrics into `backups.prom`.
 
 ## Backup folder tree on Hydra
 

@@ -26,3 +26,6 @@ node_exporter_docker_collector_enabled: false
 
 # Enable lightweight SMART, ZFS pool, and NFS textfile metrics on NAS & Proxmox hosts.
 node_exporter_storage_collector_enabled: false
+
+# Enable Hydra backup status textfile metrics (PostgreSQL, Proxmox, Longhorn, K3s).
+node_exporter_backup_collector_enabled: false

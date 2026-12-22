@@ -10,6 +10,7 @@ resources:
 
 components:
   - ../../components/lan
+  - ../../components/backup
 
 patches:
   - path: statefulset-patch.yaml

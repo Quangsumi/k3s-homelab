@@ -1,0 +1,18 @@
+---
+# Shared homelab destination defaults for playbooks/postgres-backup/main.yml.
+# Per-host instances live in ansible/inventory/host_vars/<host>.yml.
+#
+# Hydra (OpenMediaVault) exports /export with fsid=0, so NFSv4 clients mount
+# hydra.lab:/postgres-backups over TCP 2049 (no rpcbind/port 111 required).
+postgres_backup_dest_type: nfs
+postgres_backup_nfs_server: hydra.lab
+postgres_backup_nfs_export: /postgres-backups
+postgres_backup_nfs_mount_point: /mnt/postgres-backups
+postgres_backup_nfs_options: >-
+  nfsvers=4.2,rw,soft,timeo=150,retrans=2,noatime,_netdev,nofail,x-systemd.automount,x-systemd.mount-timeout=15s,x-systemd.idle-timeout=5min
+
+# 19:00 UTC = 02:00 Asia/Bangkok (staggered 30m ahead of K3s Postgres backup).
+postgres_backup_default_schedule: '*-*-* 19:00:00 UTC'
+postgres_backup_default_randomized_delay: '5m'
+postgres_backup_default_retention_count: 14
+postgres_backup_default_compress: true

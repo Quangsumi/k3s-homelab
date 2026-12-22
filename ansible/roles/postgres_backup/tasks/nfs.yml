@@ -1,0 +1,37 @@
+---
+- name: Install NFS client utilities on Debian-family hosts
+  ansible.builtin.apt:
+    name: nfs-common
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    install_recommends: false
+  when: ansible_facts.os_family == 'Debian'
+
+- name: Ensure NFS mount point directory exists
+  ansible.builtin.file:
+    path: "{{ postgres_backup_nfs_mount_point }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Compute systemd mount unit name for the NFS mount point
+  ansible.builtin.command:
+    cmd: "systemd-escape --path {{ postgres_backup_nfs_mount_point }}"
+  register: postgres_backup_escaped_mount
+  changed_when: false
+  check_mode: false
+
+- name: Record systemd mount unit name
+  ansible.builtin.set_fact:
+    postgres_backup_mount_unit_name: "{{ postgres_backup_escaped_mount.stdout | trim }}"
+
+- name: Register NFS backup mount in /etc/fstab
+  ansible.posix.mount:
+    path: "{{ postgres_backup_nfs_mount_point }}"
+    src: "{{ postgres_backup_nfs_server }}:{{ postgres_backup_nfs_export }}"
+    fstype: nfs4
+    opts: "{{ postgres_backup_nfs_options }}"
+    state: present
+  notify: Reload systemd mounts for postgres backups

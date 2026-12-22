@@ -1,0 +1,121 @@
+---
+- name: Read minimal platform facts for postgres backup
+  ansible.builtin.setup:
+    gather_subset: ['!all', min]
+
+- name: Validate supported platform and backup settings
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system == 'Linux'
+      - ansible_facts.service_mgr == 'systemd'
+      - postgres_backup_dest_type in ['nfs', 'local']
+      - postgres_backup_instances is iterable
+      - postgres_backup_instances | length > 0
+      - postgres_backup_dest_type != 'nfs' or (postgres_backup_nfs_server | length > 0 and postgres_backup_nfs_export | length > 0)
+    fail_msg: >-
+      postgres_backup requires Linux/systemd, at least one entry in
+      postgres_backup_instances, and (for nfs) postgres_backup_nfs_server and
+      postgres_backup_nfs_export.
+
+- name: Validate each configured PostgreSQL backup instance
+  ansible.builtin.assert:
+    that:
+      - item.name is defined and item.name is match('^[a-z0-9][a-z0-9_-]*$')
+      - item.mode is defined and item.mode in ['docker_compose', 'docker', 'local']
+      - item.pg_user is defined and (item.pg_user | string | length > 0)
+      - item.mode != 'docker_compose' or ((item.compose_dir | default('') | length > 0) and (item.compose_service | default('') | length > 0))
+      - item.mode != 'docker' or (item.container_name | default('') | length > 0)
+      - (item.subdir | default(item.name)) is match('^[a-zA-Z0-9._-]+(/[a-zA-Z0-9._-]+)*$')
+      - (item.retention_count | default(postgres_backup_default_retention_count) | int) >= 1
+    fail_msg: "Invalid postgres_backup_instances entry: {{ item.name | default('<unnamed>') }}"
+  loop: "{{ postgres_backup_instances }}"
+  loop_control:
+    label: "{{ item.name | default('<unnamed>') }}"
+
+- name: Check for duplicate instance names
+  ansible.builtin.assert:
+    that:
+      - (postgres_backup_instances | map(attribute='name') | list | unique | length) == (postgres_backup_instances | length)
+    fail_msg: Duplicate instance names in postgres_backup_instances.
+
+- name: Configure NFS backup destination
+  ansible.builtin.include_tasks: nfs.yml
+  when: postgres_backup_dest_type == 'nfs'
+
+- name: Ensure local backup directory exists
+  ansible.builtin.file:
+    path: "{{ postgres_backup_local_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  when: postgres_backup_dest_type == 'local'
+
+- name: Create postgres backup config directory
+  ansible.builtin.file:
+    path: "{{ postgres_backup_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Install generic PostgreSQL backup runner script
+  ansible.builtin.copy:
+    src: homelab-postgres-backup.sh
+    dest: "{{ postgres_backup_script_path }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install parameterized systemd service template for PostgreSQL backups
+  ansible.builtin.template:
+    src: homelab-postgres-backup@.service.j2
+    dest: /etc/systemd/system/homelab-postgres-backup@.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd daemon for postgres backups
+
+- name: Render per-instance environment configuration
+  ansible.builtin.template:
+    src: instance.env.j2
+    dest: "{{ postgres_backup_config_dir }}/{{ item.name }}.env"
+    owner: root
+    group: root
+    mode: '0600'
+  loop: "{{ postgres_backup_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Render per-instance systemd timer unit
+  ansible.builtin.template:
+    src: homelab-postgres-backup-instance.timer.j2
+    dest: "/etc/systemd/system/homelab-postgres-backup-{{ item.name }}.timer"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ postgres_backup_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Reload systemd daemon for postgres backups
+
+- name: Apply systemd unit changes before enabling timers
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure enabled PostgreSQL backup timers are active
+  ansible.builtin.systemd_service:
+    name: "homelab-postgres-backup-{{ item.name }}.timer"
+    daemon_reload: true
+    enabled: "{{ item.enabled | default(true) | bool }}"
+    state: "{{ 'started' if (item.enabled | default(true) | bool) else 'stopped' }}"
+  loop: "{{ postgres_backup_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: not ansible_check_mode
+
+- name: Verify NFS mount accessibility when requested
+  ansible.builtin.include_tasks: verify.yml
+  when:
+    - postgres_backup_dest_type == 'nfs'
+    - postgres_backup_verify_nfs | bool
+    - not ansible_check_mode

@@ -1,0 +1,15 @@
+---
+# PostgreSQL backup targets on Fusion.
+# Uses the container's private Unix socket (local trust auth for
+# fusion_restore_admin in /home/fusion/fusion/postgres/lan-tls/pg_hba.conf),
+# so no database credentials are stored on disk.
+postgres_backup_instances:
+  - name: fusion
+    mode: docker_compose
+    compose_dir: /home/fusion/fusion/postgres
+    compose_service: postgres
+    pg_user: fusion_restore_admin
+    subdir: fusion
+    schedule: '*-*-* 19:00:00 UTC'
+    retention_count: 14
+    compress: true

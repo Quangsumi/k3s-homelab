@@ -1,0 +1,89 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  labels:
+    app: postgres-backup
+spec:
+  # 19:30 UTC daily = 02:30 Asia/Bangkok (staggered 30m after Fusion's backup).
+  schedule: "30 19 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app: postgres-backup
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: postgres-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: postgres-backup
+              image: postgres:18-alpine
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - /scripts/backup-script.sh
+              # Hydra's /export/postgres-backups is mode 2700 root:users with no_root_squash;
+              # running as UID 0 with all capabilities dropped writes 0600 root:users dumps
+              # matching the existing backup directory ownership on Hydra.
+              securityContext:
+                runAsUser: 0
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              envFrom:
+                - secretRef:
+                    name: postgres-secrets
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGPORT
+                  value: "5432"
+                - name: PGSSLMODE
+                  value: prefer
+                - name: BACKUP_ROOT
+                  value: /backups
+                - name: BACKUP_SUBDIR
+                  value: k3s
+                - name: RETENTION_COUNT
+                  value: "14"
+                - name: BACKUP_COMPRESS
+                  value: "true"
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              volumeMounts:
+                - name: postgres-backups
+                  mountPath: /backups
+                - name: backup-script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: postgres-backups
+              persistentVolumeClaim:
+                claimName: postgres-backups-nfs
+            - name: backup-script
+              configMap:
+                name: postgres-backup-script
+                defaultMode: 0555
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi

@@ -1,0 +1,18 @@
+# ansible-playbook playbooks/postgres-backup/main.yml --syntax-check
+# ansible-playbook playbooks/postgres-backup/main.yml --list-hosts
+# ansible-playbook playbooks/postgres-backup/main.yml -e @vault/vault.yml --ask-vault-pass --check --diff
+# ansible-playbook playbooks/postgres-backup/main.yml -e @vault/vault.yml --ask-vault-pass
+#
+# Stage config before Hydra NFS export / OPNsense VLAN rules are opened:
+# ansible-playbook playbooks/postgres-backup/main.yml -e @vault/vault.yml --ask-vault-pass -e postgres_backup_verify_nfs=false
+
+- name: Configure daily PostgreSQL backups to NAS
+  hosts: postgres_backup_hosts
+  gather_facts: false
+  become: true
+  serial: 1
+  any_errors_fatal: false
+  vars_files:
+    - settings.yml
+  roles:
+    - postgres_backup

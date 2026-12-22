@@ -1,0 +1,18 @@
+---
+- name: Reload systemd daemon for postgres backups
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Reload systemd mounts for postgres backups
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  notify: Restart postgres backup automount
+
+- name: Restart postgres backup automount
+  ansible.builtin.command:
+    cmd: "systemctl restart {{ postgres_backup_mount_unit_name }}.automount"
+  when:
+    - postgres_backup_dest_type == 'nfs'
+    - "'x-systemd.automount' in postgres_backup_nfs_options"
+    - not ansible_check_mode
+  changed_when: true

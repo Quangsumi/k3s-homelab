@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: postgres-backups-nfs
+  labels:
+    app: postgres-backup
+spec:
+  capacity:
+    storage: 100Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.2
+    - noatime
+    - soft
+    - timeo=150
+    - retrans=2
+  nfs:
+    # Hydra (OpenMediaVault) exports /export with fsid=0, so NFSv4 mounts
+    # /postgres-backups over TCP 2049 without rpcbind (port 111).
+    server: hydra.lab
+    path: /postgres-backups

@@ -3,7 +3,13 @@
 # Uses the container's private Unix socket (local trust auth for
 # fusion_restore_admin in /home/fusion/fusion/postgres/lan-tls/pg_hba.conf),
 # so no database credentials are stored on disk.
+#
+# To enroll another PostgreSQL host, add it under `postgres_backup_hosts` in
+# ansible/inventory/hosts.yml and create `ansible/inventory/host_vars/<host>.yml`
+# following one of the examples below. Shared destination defaults (Hydra NFS)
+# live in ansible/playbooks/postgres-backup/settings.yml.
 postgres_backup_instances:
+  # Active instance on Fusion (mode: docker_compose)
   - name: fusion
     mode: docker_compose
     compose_dir: /home/fusion/fusion/postgres
@@ -13,3 +19,26 @@ postgres_backup_instances:
     schedule: '*-*-* 19:00:00 UTC'
     retention_count: 14
     compress: true
+
+  # ---------------------------------------------------------------------------
+  # Other supported modes (copy into inventory/host_vars/<new-host>.yml)
+  # ---------------------------------------------------------------------------
+  # Mode: docker (standalone container not managed by Docker Compose)
+  # - name: example-docker-pg
+  #   mode: docker
+  #   container_name: my-postgres-container
+  #   pg_user: postgres
+  #   subdir: example-docker-pg          # optional; defaults to name
+  #   schedule: '*-*-* 19:15:00 UTC'     # optional; defaults to settings.yml
+  #   retention_count: 14                # optional; defaults to settings.yml
+  #   compress: true                     # optional; true = .sql.gz, false = .sql
+  #   enabled: true                      # optional; set false to pause timer
+  #
+  # Mode: local (native PostgreSQL installed on the VM via apt/systemd)
+  # - name: example-native-pg
+  #   mode: local
+  #   pg_user: postgres
+  #   pg_run_as_user: postgres           # optional; switches OS user for local socket peer auth
+  #   pg_host: ''                        # optional; leave empty for local Unix socket
+  #   pg_port: ''                        # optional; defaults to 5432
+  #   pg_env_file: ''                    # optional; root-only 0600 file with PGPASSWORD=...

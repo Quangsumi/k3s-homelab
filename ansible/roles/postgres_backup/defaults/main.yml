@@ -2,7 +2,7 @@
 # Lab-agnostic defaults for the postgres_backup role.
 # Lab-wide destination settings belong in playbooks/postgres-backup/settings.yml.
 # Per-host instance definitions belong in inventory/host_vars/<host>.yml
-# (see inventory/host_vars/example-postgres-host.yml.example for all supported modes).
+# (see inventory/host_vars/fusion.yml for a working config and all supported modes).
 
 postgres_backup_script_path: /usr/local/bin/homelab-postgres-backup.sh
 postgres_backup_config_dir: /etc/homelab-postgres-backup

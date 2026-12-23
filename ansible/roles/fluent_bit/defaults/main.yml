@@ -76,8 +76,8 @@ fluent_bit_profiles:
     save_positions: true
     disk_buffering: true
     queue_limit: 64M
-    storage_max_chunks_up: 2
-    storage_backlog_memory: 1M
+    storage_max_chunks_up: 16
+    storage_backlog_memory: 8M
     journal_max_entries: 50
     tail_batch_size: 32K
   busy:
@@ -90,7 +90,7 @@ fluent_bit_profiles:
     save_positions: true
     disk_buffering: true
     queue_limit: 64M
-    storage_max_chunks_up: 4
-    storage_backlog_memory: 2M
+    storage_max_chunks_up: 32
+    storage_backlog_memory: 16M
     journal_max_entries: 100
     tail_batch_size: 64K

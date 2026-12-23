@@ -107,7 +107,7 @@
     TLS.Verify_Hostname       On
     TLS.vhost                 {{ fluent_bit_gateway_tls_name }}
     TLS.CA_File               {{ fluent_bit_otel_cert_dest }}
-    Retry_Limit               no_limits
+    Retry_Limit               5
 {% if fluent_bit_settings.disk_buffering | bool %}
     storage.total_limit_size  {{ fluent_bit_settings.queue_limit }}
 {% endif %}

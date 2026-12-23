@@ -58,7 +58,7 @@ Example: the bookmark says **100**, but RAM mode already sent **101–200**:
 | `save_positions` | false | false | true | true | Saves read offsets to disk (`DB.Sync Normal`; `Full` not offered—fewer forced writes, larger recent-data loss window on sudden power loss). When `false`, logs that rotate while collection is paused can be missed. |
 | `disk_buffering` | false | false | true | true | Buffers unsent logs on disk (`storage.sync normal` with checksums; `Full` not offered—fewer forced writes, larger recent-data loss window on sudden power loss). When `false` (RAM-only), unsent data is lost on restart. |
 | `queue_limit` | 64M (unused) | 64M (unused) | 64M | 64M | Logical disk-queue cap; oldest chunks drop at the cap. Database and filesystem overhead is extra. |
-| `storage_max_chunks_up` | 2 (unused) | 2 (unused) | 2 | 4 | Active chunks kept in RAM in disk-buffering mode (~2 MB average per chunk; not a hard RAM cap). |
-| `storage_backlog_memory` | 1M (unused) | 1M (unused) | 1M | 2M | Limits how much older disk-queued backlog data is loaded back into RAM. |
+| `storage_max_chunks_up` | 2 (unused) | 2 (unused) | 16 | 32 | Active chunks kept in RAM in disk-buffering mode (~2 MB max per chunk; prevents chunk-mmap deadlock on brief outages). |
+| `storage_backlog_memory` | 1M (unused) | 1M (unused) | 8M | 16M | Limits how much older disk-queued backlog data is loaded back into RAM (must exceed 2 MB chunk ceiling). |
 | `journal_max_entries` | 20 | 50 | 50 | 100 | Max journal entries fetched in one reading round. |
 | `tail_batch_size` | 32K | 32K | 32K | 64K | Max bytes read in one existing/new file-read batch. |

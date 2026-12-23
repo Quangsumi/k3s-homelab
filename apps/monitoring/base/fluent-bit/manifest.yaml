@@ -153,21 +153,17 @@ spec:
               - key: ca-bundle.pem
                 path: ca-bundle.pem
 
-        # NODE → PROFILE. Change key to light.conf, buffered.conf or busy.conf.
+        # NODE → PROFILE. Change key to disk.conf (default) or ram.conf.
         # path must match the Kubernetes node name plus .conf. There is no fallback.
         - name: config
           configMap:
             name: fluent-bit-config
             items:
-              - key: buffered.conf
-                path: tombstone.conf
-              - key: buffered.conf
+              - key: disk.conf
                 path: whyachi.conf
-              - key: buffered.conf
-                path: biteforce.conf
-              - key: buffered.conf
+              - key: disk.conf
                 path: huge.conf
-              - key: buffered.conf
+              - key: disk.conf
                 path: minotaur.conf
 
         - name: container-logs

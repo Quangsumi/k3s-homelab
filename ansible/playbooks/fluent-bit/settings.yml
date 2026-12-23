@@ -8,10 +8,8 @@ fluent_bit_monitoring_host: tantrum
 fluent_bit_monitoring_directory: /home/tantrum/tantrum-monitoring
 fluent_bit_otel_cert_source: "{{ homelab_root_cert }}"
 
-# Choose a profile; keep changes under that profile's overrides.
-fluent_bit_profile: buffered
+# Choose disk (default) or ram; keep changes under that profile's overrides.
+fluent_bit_profile: disk
 fluent_bit_profile_overrides:
-  survival: {}
-  light: {}
-  buffered: {}
-  busy: {}
+  disk: {}
+  ram: {}

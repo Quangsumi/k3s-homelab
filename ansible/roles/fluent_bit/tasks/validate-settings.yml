@@ -61,11 +61,11 @@
       - fluent_bit_settings.rate_records >= 20 and fluent_bit_settings.rate_records <= 200
       - fluent_bit_settings.rate_bytes is match('^[1-9][0-9]*K$')
       - fluent_bit_settings.rate_bytes[:-1] | int <= 256
-      - fluent_bit_settings.memory_buffer in ['1M', '2M', '4M']
+      - fluent_bit_settings.memory_buffer in ['1M', '2M', '4M', '5M', '10M']
       - fluent_bit_settings.queue_limit in ['16M', '32M', '64M', '128M', '256M', '512M', '1024M']
       - fluent_bit_settings.storage_max_chunks_up is integer
-      - fluent_bit_settings.storage_max_chunks_up >= 1 and fluent_bit_settings.storage_max_chunks_up <= 64
-      - fluent_bit_settings.storage_backlog_memory in ['1M', '2M', '4M', '8M', '16M', '32M']
+      - fluent_bit_settings.storage_max_chunks_up >= 1 and fluent_bit_settings.storage_max_chunks_up <= 128
+      - fluent_bit_settings.storage_backlog_memory in ['1M', '2M', '4M', '5M', '8M', '16M', '32M']
       - fluent_bit_settings.journal_max_entries is integer
       - fluent_bit_settings.journal_max_entries >= 10 and fluent_bit_settings.journal_max_entries <= 100
       - fluent_bit_settings.tail_batch_size in ['32K', '64K']

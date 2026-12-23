@@ -15,9 +15,7 @@
 
    > Both live under `/var/lib/fluent-bit/pods` on that node.
 
-   `buffered` and `busy` profiles save both on each node:
-
-   `survival` and `light` profiles use only memory buffering and do not maintain bookmark database. 
+   `disk` profile saves both on each node; `ram` profile uses memory buffering only and does not maintain a bookmark database.
 
    > Old disk state can remain after switching profiles.
 
@@ -30,14 +28,14 @@
 
 3. **Why reset bookmarks?**
 
-   Switch a node from `buffered` to `light`, then later back to `buffered`.
+   Switch a node from `disk` to `ram`, then later back to `disk`.
 
    ```text
-   buffered → saves reading positions on disk
+   disk → saves reading positions on disk
        ↓
-   light → collects logs without updating those saved positions
+   ram → collects logs without updating those saved positions
        ↓
-   buffered again → finds the old saved positions
+   disk again → finds the old saved positions
    ```
 
    You then have two choices:

@@ -1,13 +1,188 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Prometheus Agent — complete ingress + egress contract (zero internet).
+#
+# IN:  DENY ALL (blocks direct connections from other pods, including UI :9095;
+#      local kubelet probes and authenticated `kubectl port-forward` still work).
+# OUT: CoreDNS, kube-apiserver, Tantrum remote-write (:443), and every exact
+#      cluster/node scrape target defined in config/scrapes/*.yml.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: deny-all-ingress-to-prometheus-agent
+  name: prometheus-agent
 spec:
-  podSelector:
+  description: "prometheus-agent: IN DENY ALL; OUT CoreDNS, kube-apiserver, Tantrum :443, and exact scrape targets only"
+  endpointSelector:
     matchLabels:
       app: prometheus-agent
-  policyTypes: [Ingress]
-  # Block direct connections from other pods, including to the UI on port 9095.
-  # Scraping/sending out is unaffected: this policy only controls incoming traffic.
-  # Node health probes and authenticated kubectl port-forward still work.
   ingress: []
+  egress:
+    # CoreDNS
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+
+    # K3s API server (service discovery + kubelet/cadvisor proxy scrapes)
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+
+    # Tantrum Prometheus remote-write (metrics-write.tantrum.lab:443)
+    - toCIDRSet:
+        - cidrGroupRef: tantrum-observability
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+
+    # scrapes/applications.yml -> postgres-exporter (:9187)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dev-postgres-exporter
+            app: postgres-exporter
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP
+
+    # scrapes/argocd.yml -> Argo CD component metrics
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/instance: argocd
+      toPorts:
+        - ports:
+            - port: "8080" # applicationset-controller
+              protocol: TCP
+            - port: "8082" # application-controller
+              protocol: TCP
+            - port: "8083" # server
+              protocol: TCP
+            - port: "8084" # repo-server
+              protocol: TCP
+            - port: "9001" # notifications-controller
+              protocol: TCP
+            - port: "5558" # dex-server
+              protocol: TCP
+
+    # scrapes/certificates.yml -> cert-manager + trust-manager (:9402)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cert-manager
+      toPorts:
+        - ports:
+            - port: "9402"
+              protocol: TCP
+
+    # scrapes/external-secrets.yml -> ESO controller, webhook, cert-controller (:8080)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: external-secrets
+            app.kubernetes.io/instance: external-secrets
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+
+    # scrapes/kubernetes.yml -> kube-state-metrics (:8080, :8081)
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: kube-state-metrics
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8081"
+              protocol: TCP
+
+    # scrapes/observability.yml -> fluent-bit (:2020)
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: fluent-bit
+      toPorts:
+        - ports:
+            - port: "2020"
+              protocol: TCP
+
+    # scrapes/network.yml -> Traefik (:9100), CoreDNS (:9153), Tailscale operator (:8080)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "9100"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "9153"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            app: operator
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+
+    # scrapes/storage.yml -> Longhorn manager (:9500) & CSI sidecars (:8000)
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: longhorn-system
+            app: longhorn-manager
+      toPorts:
+        - ports:
+            - port: "9500"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: longhorn-system
+          matchExpressions:
+            - key: app
+              operator: In
+              values:
+                - csi-attacher
+                - csi-provisioner
+                - csi-resizer
+                - csi-snapshotter
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+
+    # scrapes/control-plane.yml & scrapes/network.yml -> Host-network exporters:
+    #   6443: K3s apiserver/scheduler/controller-manager
+    #   2381: etcd metrics
+    #   2112: kube-vip hostNetwork DaemonSet
+    #   9962: cilium-agent Prometheus metrics
+    #   9965: hubble-metrics (Cilium agent)
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+            - port: "2381"
+              protocol: TCP
+            - port: "2112"
+              protocol: TCP
+            - port: "9962"
+              protocol: TCP
+            - port: "9965"
+              protocol: TCP

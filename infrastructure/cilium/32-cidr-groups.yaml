@@ -1,0 +1,59 @@
+# Shared LAN/homelab IP aliases (OPNsense Alias equivalent for Cilium).
+# Referenced by co-located CiliumNetworkPolicies via `cidrGroupRef`.
+# Update an IP here once and every referencing policy updates automatically.
+apiVersion: cilium.io/v2
+kind: CiliumCIDRGroup
+metadata:
+  name: fusion-services
+spec:
+  # Fusion VM (VLAN 70) — Caddy reverse proxy for Keycloak (auth.quangsumi.dev)
+  # and Infisical (infisical.internal.quangsumi.dev).
+  externalCIDRs:
+    - "192.168.70.164/32"
+
+---
+apiVersion: cilium.io/v2
+kind: CiliumCIDRGroup
+metadata:
+  name: tantrum-observability
+spec:
+  # Tantrum VM (VLAN 50) — Caddy reverse proxy for Prometheus remote-write
+  # (metrics-write.tantrum.lab) and OTel Gateway (otel.tantrum.lab).
+  externalCIDRs:
+    - "192.168.50.66/32"
+
+---
+apiVersion: cilium.io/v2
+kind: CiliumCIDRGroup
+metadata:
+  name: hydra-storage
+spec:
+  # Hydra NAS (VLAN 80) — NFSv4 backup target (mounted by host kubelet;
+  # defined here as a canonical alias for future pod-level rules).
+  externalCIDRs:
+    - "192.168.80.110/32"
+
+---
+apiVersion: cilium.io/v2
+kind: CiliumCIDRGroup
+metadata:
+  name: blip-dns
+spec:
+  # Blip OPNsense Unbound DNS forwarder (VLAN 40 gateway interface).
+  externalCIDRs:
+    - "192.168.40.1/32"
+
+---
+apiVersion: cilium.io/v2
+kind: CiliumCIDRGroup
+metadata:
+  name: postgres-lan-clients
+spec:
+  # Approved LAN mTLS clients for postgres-lan (192.168.31.11:5432):
+  #   - 192.168.40.102: rpivn (Uptime Kuma)
+  #   - 192.168.40.196: Admin workstation
+  #   - 192.168.90.90:  tailscale-router1 (CT 103)
+  externalCIDRs:
+    - "192.168.40.102/32"
+    - "192.168.40.196/32"
+    - "192.168.90.90/32"

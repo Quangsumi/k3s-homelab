@@ -120,23 +120,42 @@ spec:
         key: /traefik/OAUTH2_PROXY_COOKIE_SECRET
 
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-traefik-to-traefik-dashboard-oauth2-proxy
+  name: traefik-dashboard-oauth2-proxy
   namespace: kube-system
 spec:
-  podSelector:
+  description: "Traefik dashboard oauth2-proxy: IN Traefik :4180; OUT CoreDNS + Fusion Keycloak :443"
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: oauth2-proxy
       app.kubernetes.io/instance: traefik-dashboard
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-      ports:
-        - protocol: TCP
-          port: 4180
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: traefik-kube-system
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "4180"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toCIDRSet:
+        - cidrGroupRef: fusion-services
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

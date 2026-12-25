@@ -1,22 +1,60 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Agentgateway — complete ingress + egress contract.
+# Internet egress is locked exclusively to OpenRouter HTTPS API.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-traefik-to-agentgateway
+  name: agentgateway
 spec:
-  podSelector:
+  description: "agentgateway: IN Traefik :4000; OUT CoreDNS, postgres:5432, Fusion Keycloak :443, OpenRouter :443"
+  endpointSelector:
     matchLabels:
       app: agentgateway
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: traefik-kube-system
-              app.kubernetes.io/name: traefik
-      ports:
-        - protocol: TCP
-          port: 4000
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/instance: traefik-kube-system
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+  egress:
+    # CoreDNS with L7 DNS inspection (populates toFQDNs cache + Hubble UI).
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    # In-cluster PostgreSQL.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postgres
+            app: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # Fusion Keycloak OIDC (shared CiliumCIDRGroup in infrastructure/cilium/32-cidr-groups.yaml).
+    - toCIDRSet:
+        - cidrGroupRef: fusion-services
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # Internet: OpenRouter API only.
+    - toFQDNs:
+        - matchName: "openrouter.ai"
+        - matchPattern: "*.openrouter.ai"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

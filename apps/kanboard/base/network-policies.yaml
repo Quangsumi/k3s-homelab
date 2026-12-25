@@ -1,43 +1,80 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Kanboard & OAuth2 Proxy — complete ingress + egress contract (zero internet).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-oauth2-proxy-to-kanboard
+  name: kanboard
 spec:
-  podSelector:
+  description: "kanboard: IN kanboard-oauth2-proxy :80 only; OUT CoreDNS only (SQLite on PVC)"
+  endpointSelector:
     matchLabels:
       app: kanboard
-  policyTypes:
-    - Ingress
   ingress:
-    # Only these pods may supply Kanboard's authenticated-user headers.
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: oauth2-proxy
-              app.kubernetes.io/instance: kanboard
-      ports:
-        - protocol: TCP
-          port: 80
+    # Only kanboard-oauth2-proxy may supply Kanboard's authenticated-user headers.
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: oauth2-proxy
+            app.kubernetes.io/instance: kanboard
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-traefik-to-kanboard-oauth2-proxy
+  name: kanboard-oauth2-proxy
 spec:
-  podSelector:
+  description: "kanboard-oauth2-proxy: IN Traefik :4180; OUT CoreDNS, Fusion Keycloak :443, kanboard:80"
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: oauth2-proxy
       app.kubernetes.io/instance: kanboard
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: traefik
-      ports:
-        - protocol: TCP
-          port: 4180
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/instance: traefik-kube-system
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "4180"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toCIDRSet:
+        - cidrGroupRef: fusion-services
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app: kanboard
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP

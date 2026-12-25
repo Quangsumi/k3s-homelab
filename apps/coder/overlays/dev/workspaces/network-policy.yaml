@@ -1,20 +1,53 @@
-# Clients use Coder's authenticated relay. No direct workspace Service/Ingress.
-# Egress remains available for Git, package downloads and the Coder agent.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Coder workspaces — complete ingress + egress contract.
+# Clients use Coder's authenticated relay (no direct workspace Ingress).
+# Outbound is locked strictly to CoreDNS, Coder control plane (:8080), and
+# GitHub (HTTPS/SSH) — zero homelab/LAN/Postgres/kube-apiserver access.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-coder-to-workspace
+  name: coder-workspace
 spec:
-  podSelector:
+  description: "coder-workspace: IN dev-coder/coder; OUT CoreDNS, dev-coder/coder:8080, GitHub :443/:22 only"
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: coder-workspace
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: dev-coder
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: coder
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dev-coder
+            app.kubernetes.io/name: coder
+  egress:
+    # CoreDNS with L7 DNS inspection (required for GitHub toFQDNs + Hubble UI).
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Coder control plane (Service port 80 DNATs to containerPort 8080).
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dev-coder
+            app.kubernetes.io/name: coder
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Internet: GitHub HTTPS & SSH only.
+    - toFQDNs:
+        - matchName: "github.com"
+        - matchPattern: "*.github.com"
+        - matchPattern: "*.githubusercontent.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "22"
+              protocol: TCP

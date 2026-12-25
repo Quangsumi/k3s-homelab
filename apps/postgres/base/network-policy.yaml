@@ -1,11 +1,18 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# PostgreSQL baseline: DENY ALL ingress and DENY ALL egress.
+# Approved ingress clients are added explicitly by components/{lan,backup}
+# and overlays/shared/network-policies.yaml; Postgres never initiates outbound
+# connections (and is excluded from hubble-dns-visibility so even DNS is blocked).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: postgres-default-deny-ingress
+  name: postgres-default-deny
 spec:
-  podSelector:
+  description: "postgres baseline: DENY ALL ingress (allowlisted per component/overlay) and DENY ALL egress"
+  endpointSelector:
     matchLabels:
       app: postgres
-  policyTypes:
-    - Ingress
+  enableDefaultDeny:
+    ingress: true
+    egress: true
   ingress: []
+  egress: []

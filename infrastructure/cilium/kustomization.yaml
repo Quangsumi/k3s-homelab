@@ -8,6 +8,7 @@ resources:
   - 20-hubble-ui-ingress.yaml
   - 25-hubble-ui-oauth2-proxy.yaml
   - 30-network-policies.yaml
+  - 32-cidr-groups.yaml
   - 35-dns-visibility-policy.yaml
 
 configMapGenerator:

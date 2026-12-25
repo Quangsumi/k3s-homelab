@@ -140,3 +140,84 @@ scrape_configs:
     target_label: component
   - target_label: cluster
     replacement: k3s-homelab
+- job_name: cilium-agent
+  scrape_interval: 30s
+  kubernetes_sd_configs:
+  - role: pod
+    namespaces:
+      names:
+      - kube-system
+  relabel_configs:
+  - source_labels:
+    - __meta_kubernetes_pod_phase
+    action: keep
+    regex: Running
+  - source_labels:
+    - __meta_kubernetes_pod_label_k8s_app
+    action: keep
+    regex: cilium
+  - source_labels:
+    - __meta_kubernetes_pod_container_port_name
+    action: keep
+    regex: prometheus
+  - source_labels:
+    - __meta_kubernetes_namespace
+    target_label: namespace
+  - source_labels:
+    - __meta_kubernetes_pod_name
+    target_label: pod
+  - source_labels:
+    - __meta_kubernetes_pod_node_name
+    target_label: node
+  - source_labels:
+    - __meta_kubernetes_pod_label_k8s_app
+    target_label: component
+  - target_label: cluster
+    replacement: k3s-homelab
+  metric_relabel_configs:
+  # Keep only bounded Cilium health, BGP peering, and datapath counters to protect
+  # Tantrum's 30d / 12GB TSDB (drops ~1.5k+ Go runtime / histogram series per node).
+  - source_labels: [__name__]
+    action: keep
+    regex: (up|cilium_bgp_.*|cilium_drop_count_total|cilium_drop_bytes_total|cilium_forward_count_total|cilium_forward_bytes_total|cilium_endpoint_state|cilium_policy_count|cilium_controllers_failing|cilium_agent_bootstrap_seconds|cilium_drift_checker_config_delta)
+- job_name: hubble
+  scrape_interval: 30s
+  kubernetes_sd_configs:
+  - role: pod
+    namespaces:
+      names:
+      - kube-system
+  relabel_configs:
+  - source_labels:
+    - __meta_kubernetes_pod_phase
+    action: keep
+    regex: Running
+  - source_labels:
+    - __meta_kubernetes_pod_label_k8s_app
+    action: keep
+    regex: cilium
+  - source_labels:
+    - __meta_kubernetes_pod_container_port_name
+    action: keep
+    regex: hubble-metrics
+  - source_labels:
+    - __meta_kubernetes_namespace
+    target_label: namespace
+  - source_labels:
+    - __meta_kubernetes_pod_name
+    target_label: pod
+  - source_labels:
+    - __meta_kubernetes_pod_node_name
+    target_label: node
+  - target_label: component
+    replacement: hubble
+  - target_label: cluster
+    replacement: k3s-homelab
+  metric_relabel_configs:
+  # Hubble metrics are already namespace-scoped in infrastructure/cilium/values.yaml;
+  # enforce an allowlist and drop any high-cardinality pod/IP labels as a safety net.
+  - source_labels: [__name__]
+    action: keep
+    regex: (up|hubble_drop_total|hubble_policy_verdicts_total|hubble_tcp_flags_total|hubble_flows_processed_total)
+  - regex: (source_pod|destination_pod|source_ip|destination_ip)
+    action: labeldrop

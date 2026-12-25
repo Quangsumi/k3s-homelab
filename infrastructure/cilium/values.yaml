@@ -1,0 +1,106 @@
+# Cilium 1.20.6 Helm values for k3s-homelab (VLAN 30: whyachi, huge, minotaur).
+# Replaces Flannel, kube-router, kube-proxy, and MetalLB with a single eBPF dataplane.
+
+# Direct API server connection via numeric kube-vip address (avoids CoreDNS bootstrap deadlock).
+k8sServiceHost: "192.168.30.69"
+k8sServicePort: 6443
+
+# Full eBPF kube-proxy replacement.
+kubeProxyReplacement: true
+
+# Mandatory for Tailscale Kubernetes Operator (traefik-tailscale-ha):
+# keeps in-pod ClusterIP connections traversing netfilter inside Tailscale proxy pods.
+socketLB:
+  enabled: true
+  hostNamespaceOnly: true
+
+# Bind only to the VLAN 30 NIC so Cilium ignores tailscale0 and keeps 1500 MTU.
+devices: "ens18"
+
+# Keep K3s's native 10.42.0.0/16 per-node /24 PodCIDR allocator.
+ipam:
+  mode: "kubernetes"
+
+# Direct L2 native routing between K3s VMs on VLAN 30 (no VXLAN UDP 8472 wrapper).
+# PodCIDR 10.42.0.0/16 stays private inside VLAN 30; Blip never sees PodCIDR routes.
+routingMode: "native"
+ipv4NativeRoutingCIDR: "10.42.0.0/16"
+autoDirectNodeRoutes: true
+
+# BGP Control Plane (BGPv2 CRDs in infrastructure/cilium/15-bgp-config.yaml).
+# Peers with Blip OPNsense os-frr (192.168.30.1, ASN 65001) to advertise 192.168.31.0/24 VIPs.
+bgpControlPlane:
+  enabled: true
+  secretsNamespace:
+    create: false
+    name: kube-system
+  statusReport:
+    enabled: true
+
+# Cilium Operator (HA across 2 workers).
+operator:
+  replicas: 2
+  prometheus:
+    enabled: true
+    port: 9963
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# Cilium Agent metrics (scraped by in-cluster prometheus-agent with strict allowlist).
+prometheus:
+  enabled: true
+  port: 9962
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 768Mi
+
+# Hubble live observability (in-memory ring buffer for UI/CLI + bounded namespace metrics for Tantrum).
+hubble:
+  enabled: true
+  # Use CronJob instead of Helm-generated certs so ArgoCD does not see OutOfSync TLS drift on re-render.
+  tls:
+    enabled: true
+    auto:
+      enabled: true
+      method: cronJob
+      certValidityDuration: 365
+  metrics:
+    enableOpenMetrics: true
+    port: 9965
+    # Bounded by namespace (never raw pod name, IP, or dns_query) to protect Tantrum's 30d/12GB TSDB.
+    enabled:
+      - drop:sourceContext=namespace;destinationContext=namespace
+      - policy:sourceContext=namespace;destinationContext=namespace
+      - tcp
+  relay:
+    enabled: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+  ui:
+    enabled: true
+    backend:
+      resources:
+        requests:
+          cpu: 15m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+    frontend:
+      resources:
+        requests:
+          cpu: 15m
+          memory: 32Mi
+        limits:
+          memory: 128Mi

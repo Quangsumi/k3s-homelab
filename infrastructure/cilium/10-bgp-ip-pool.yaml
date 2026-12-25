@@ -1,0 +1,13 @@
+# Dedicated routed BGP VIP range (192.168.31.0/24), outside VLAN 30 (192.168.30.0/24)
+# so even VLAN 30 hosts route through Blip instead of ARPing locally.
+# Scoped strictly via serviceSelector so Cilium LB-IPAM never touches tailscale LoadBalancers.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: homelab-bgp-vip-pool
+spec:
+  blocks:
+    - cidr: "192.168.31.0/24"
+  serviceSelector:
+    matchLabels:
+      bgp.homelab/expose: "true"

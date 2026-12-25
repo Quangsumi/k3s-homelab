@@ -4,19 +4,19 @@ metadata:
   name: postgres-lan
   labels:
     app.kubernetes.io/name: postgres-lan
+    bgp.homelab/expose: "true"
   annotations:
-    metallb.io/address-pool: postgres-lan
+    lbipam.cilium.io/ips: "192.168.31.11"
 spec:
   type: LoadBalancer
-  loadBalancerClass: metallb.io/lan
   allocateLoadBalancerNodePorts: false
 
-  # Disables SNAT (masquerading) on node so pod sees the real LAN IP (e.g., 192.168.40.196)
-  # instead of the K3s node's IP (192.168.30.x). The trade-off is that MetalLB only advertises
-  # the VIP from the node where the pod is actually running. So Speaker need to run on that node
+  # Disables SNAT (masquerading) so Postgres and NetworkPolicy see the real LAN IP
+  # (e.g., 192.168.40.196) instead of a K3s node IP. Cilium BGP Control Plane is pod-aware
+  # and only advertises 192.168.31.11/32 to Blip from the node currently running Postgres.
   externalTrafficPolicy: Local
 
-  # Node fireall level, block before traffic hit the pods (hba, networkpolicy)
+  # Enforced in Cilium eBPF datapath before packets reach the pod (NetworkPolicy / pg_hba).
   loadBalancerSourceRanges:
     - 192.168.40.102/32
     - 192.168.40.196/32

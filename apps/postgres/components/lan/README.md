@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    Client["Approved LAN client"] -->|"mTLS · TCP 5432"| VIP["MetalLB · 192.168.30.211"]
+    Client["Approved LAN client"] -->|"mTLS · TCP 5432"| VIP["Cilium BGP · 192.168.31.11"]
     VIP --> Pod["PostgreSQL StatefulSet"]
     Internal["pgAdmin & K3s apps"] -->|"ClusterIP"| Pod
 ```
@@ -10,22 +10,22 @@ flowchart LR
 Self-contained Kustomize `Component` for LAN mTLS access (`pg.k3s.lab:5432`):
 
 - [external-secret.yaml](external-secret.yaml) — `tls.crt` and `tls.key` from Infisical.
-- [service.yaml](service.yaml) — MetalLB `LoadBalancer` Service.
+- [service.yaml](service.yaml) — Cilium BGP `LoadBalancer` Service (`192.168.31.11`, `externalTrafficPolicy: Local`).
 - [network-policy.yaml](network-policy.yaml) — Allows TCP 5432 from approved LAN client CIDRs.
-- [pg_hba.conf](pg_hba.conf) — Generated into ConfigMap `postgres-lan-hba` via `configMapGenerator`.
+- [pg_hba.conf](pg_hba.conf) — Single declarative `pg_hba.conf` (no hidden PVC fallback include), generated into ConfigMap `postgres-lan-hba` via `configMapGenerator`.
 - [tls-patch.yaml](tls-patch.yaml) — Patches `sts/postgres` to stage `tls.crt`/`tls.key` from `postgres-lan-tls`, mount `homelab-outbound-trust` (`ca-bundle.pem`) for client cert verification, enable `ssl=on`, and load `/run/postgres-lan/pg_hba.conf`.
 
-The MetalLB `IPAddressPool` (`192.168.30.211/32`) and `L2Advertisement` are
-managed centrally in `infrastructure/metallb`.
+The Cilium `CiliumLoadBalancerIPPool` (`192.168.31.0/24`) and BGPv2 peering with Blip (`os-frr`) are
+managed centrally in `infrastructure/cilium`.
 
 `homelab-outbound-trust` is distributed by `pki/10-homelab-outbound-trust.yaml`.
 
 ## Prerequisites
 
-1. **Reserve IP & DNS:** 
-  - `192.168.30.211` is reserved outside DHCP on
-     VLAN 30 and point `pg.k3s.lab` to `192.168.30.211`. 
-  - Sync `infrastructure/metallb` and `pki/` so `postgres-lan` pool and `homelab-outbound-trust` ConfigMap are active.
+1. **BGP VIP & DNS:**
+  - Blip (`os-frr`) peers via BGP with K3s (ASN `65030` ↔ `65001`) and accepts `192.168.31.0/24 le 32`.
+  - Point Unbound DNS `pg.k3s.lab` to `192.168.31.11`.
+  - Sync `infrastructure/cilium` and `pki/` so the BGP VIP pool and `homelab-outbound-trust` ConfigMap are active.
 2. **Infisical server TLS secrets:** 
   - Issue a server leaf cert for `pg.k3s.lab` (Server Auth) in Infisical and store 2 keys in Infisical's `shared` environment:
 

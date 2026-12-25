@@ -1,0 +1,15 @@
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: traefik-lan
+  namespace: metallb-system
+spec:
+  addresses:
+    - 192.168.30.210/32
+  autoAssign: false
+  serviceAllocation:
+    namespaces:
+      - kube-system
+    serviceSelectors:
+      - matchLabels:
+          app.kubernetes.io/name: traefik-lan

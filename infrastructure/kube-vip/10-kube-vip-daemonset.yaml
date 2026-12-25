@@ -31,6 +31,13 @@ spec:
       - args:
         - manager
         env:
+        # Talk directly to the local control-plane apiserver on hostNetwork so kube-vip
+        # acquires 192.168.30.69 before Cilium programs 10.43.0.1:443 (avoids cold-boot deadlock
+        # when K3s runs with disable-kube-proxy: true).
+        - name: KUBERNETES_SERVICE_HOST
+          value: "127.0.0.1"
+        - name: KUBERNETES_SERVICE_PORT
+          value: "6443"
         - name: vip_arp
           value: "true"
         - name: port

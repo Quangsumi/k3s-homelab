@@ -22,20 +22,22 @@ Replaces K3s default **Flannel**, **`kube-router`**, **`kube-proxy`**, and **Met
 3. **Blip (OPNsense):**
    - Install `os-frr`, configure BGP local ASN `65001`, ECMP multipath enabled, neighbors `192.168.30.21`, `.23`, `.25` (ASN `65030`, matching MD5 password, `3s/9s` timers), and inbound prefix-list `permit 192.168.31.0/24 le 32`.
    - Firewall: allow TCP `179` between K3s nodes and `192.168.30.1`; update `opt8` (`cloudflared1`) TCP `443` rule destination from `192.168.30.210` to `192.168.31.10`.
-   - Unbound DNS: update `k3s.metallb.lab` / `*.internal.quangsumi.dev` (including `hubble.internal.quangsumi.dev`) → `192.168.31.10` and `pg.k3s.lab` → `192.168.31.11`.
+   - Unbound DNS: update `k3s.lab` / `*.internal.quangsumi.dev` (including `hubble.internal.quangsumi.dev`) → `192.168.31.10` and `pg.k3s.lab` → `192.168.31.11` (and update OPNsense alias `K3S_TRAEFIK_IP` from `k3s.metallb.lab` → `k3s.lab`).
 
 ## Single-Window Cutover Steps
 
 1. Run K3s off-host backup (`ansible/playbooks/k3s-backup/main.yml` → Hydra).
 2. Stop `k3s-agent` on `huge` and `minotaur`, then stop `k3s` on `whyachi`.
 3. Take Proxmox VM snapshots of `whyachi` (101), `huge` (104), and `minotaur` (106).
-4. On all 3 K3s VMs, update `/etc/rancher/k3s/config.yaml`:
+4. On the control plane (`whyachi`), update `/etc/rancher/k3s/config.yaml` (workers inherit these from the server; do not put server-only flags in worker `config.yaml`):
    ```yaml
    flannel-backend: "none"
    disable-network-policy: true
    disable-kube-proxy: true
+   disable:
+     - servicelb
    ```
-   and delete stale Flannel CNI configs (`sudo rm -f /etc/cni/net.d/*flannel*`).
+   and on all 3 K3s VMs delete stale Flannel CNI configs (`sudo rm -f /etc/cni/net.d/*flannel* /var/lib/rancher/k3s/agent/etc/cni/net.d/*flannel*`).
 5. Reboot `whyachi`, then `huge` and `minotaur` (clears `flannel.1`, `cni0`, and legacy `iptables` rules cleanly).
 6. Bootstrap Cilium via Helm once `192.168.30.69:6443` answers:
    ```sh

@@ -38,6 +38,7 @@ bgpControlPlane:
     enabled: true
 
 # Cilium Operator (HA across 2 workers).
+# priorityClassName is intentionally left at the chart default (system-cluster-critical).
 operator:
   replicas: 2
   prometheus:
@@ -51,6 +52,8 @@ operator:
       memory: 256Mi
 
 # Cilium Agent metrics (scraped by in-cluster prometheus-agent with strict allowlist).
+# Top-level priorityClassName is intentionally left at the chart default (system-node-critical)
+# so cilium-agent (CNI/dataplane) outranks all user workloads and cannot be preempted.
 prometheus:
   enabled: true
   port: 9962
@@ -82,6 +85,7 @@ hubble:
       - tcp
   relay:
     enabled: true
+    priorityClassName: "homelab-diagnostics"
     resources:
       requests:
         cpu: 20m
@@ -90,6 +94,7 @@ hubble:
         memory: 256Mi
   ui:
     enabled: true
+    priorityClassName: "homelab-diagnostics"
     backend:
       resources:
         requests:

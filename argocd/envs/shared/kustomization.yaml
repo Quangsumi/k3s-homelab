@@ -8,6 +8,8 @@ resources:
   - cert-manager.yaml
   - kube-vip.yaml
   - cilium.yaml
+  # Retired in favor of Cilium BGPv2; manifests retained in infrastructure/metallb/ as reference.
+  #- metallb.yaml
   - tailscale.yaml
   - traefik.yaml
   - longhorn.yaml

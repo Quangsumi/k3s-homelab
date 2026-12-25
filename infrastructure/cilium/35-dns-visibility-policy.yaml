@@ -1,0 +1,40 @@
+# Non-blocking L7 DNS/FQDN visibility policy for Hubble UI.
+#
+# Intercepts pod DNS queries to CoreDNS (UDP/TCP 53) through Cilium's DNS proxy so
+# Hubble UI displays real queried FQDNs and populates Cilium's DNS cache before you
+# enforce strict toFQDNs egress rules.
+#
+# enableDefaultDeny.egress=false ensures this policy NEVER puts pods into default-deny
+# egress mode and NEVER opens up namespaces that enforce their own egress lockdown.
+# Excludes kube-system (avoids CoreDNS proxy recursion) and homelab-pi-dashboard
+# (preserves its strict deny-all-egress NetworkPolicy).
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: hubble-dns-visibility
+spec:
+  description: "Observe DNS/FQDN queries in Hubble UI without blocking egress"
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: NotIn
+        values:
+          - kube-system
+          - homelab-pi-dashboard
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"

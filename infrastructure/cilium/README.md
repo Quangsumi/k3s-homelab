@@ -9,7 +9,7 @@ Replaces K3s default **Flannel**, **`kube-router`**, **`kube-proxy`**, and **Met
 - **Layer 2 (BGP VIPs):** Cilium BGPv2 (ASN `65030`) peers with Blip OPNsense `os-frr` (`192.168.30.1`, ASN `65001`) using TCP MD5 (`cilium-bgp-auth`) and `3s/9s` timers. Advertises only `/32` `LoadBalancerIP` routes from `192.168.31.0/24` for Services labeled `bgp.homelab/expose: "true"`:
   - `192.168.31.10` — `kube-system/traefik-lan` (`externalTrafficPolicy: Local`)
   - `192.168.31.11` — `postgres/postgres-lan` (`externalTrafficPolicy: Local` + `loadBalancerSourceRanges`)
-- **Layer 3 (Hubble UI & Metrics):** Hubble Relay + UI published at `https://hubble.internal.quangsumi.dev` behind Traefik + `oauth2-proxy` (Keycloak `hubble-ui` client). Bounded namespace-scoped Hubble metrics (`:9965`) and Cilium/BGP metrics (`:9962`) are scraped by `prometheus-agent` (`apps/monitoring/base/prometheus-agent/config/scrapes/network.yml`).
+- **Layer 3 (Hubble UI & Metrics):** Hubble Relay + UI published at `https://hubble.internal.quangsumi.dev` behind Traefik + `oauth2-proxy` (Keycloak `hubble-ui` client), with cluster-wide non-blocking L7 DNS/FQDN visibility (`35-dns-visibility-policy.yaml`). Bounded namespace-scoped Hubble metrics (`:9965`) and Cilium/BGP metrics (`:9962`) are scraped by `prometheus-agent` (`apps/monitoring/base/prometheus-agent/config/scrapes/network.yml`).
 
 ## Prerequisites (Before Cutover)
 
@@ -22,7 +22,7 @@ Replaces K3s default **Flannel**, **`kube-router`**, **`kube-proxy`**, and **Met
 3. **Blip (OPNsense):**
    - Install `os-frr`, configure BGP local ASN `65001`, ECMP multipath enabled, neighbors `192.168.30.21`, `.23`, `.25` (ASN `65030`, matching MD5 password, `3s/9s` timers), and inbound prefix-list `permit 192.168.31.0/24 le 32`.
    - Firewall: allow TCP `179` between K3s nodes and `192.168.30.1`; update `opt8` (`cloudflared1`) TCP `443` rule destination from `192.168.30.210` to `192.168.31.10`.
-   - Unbound DNS: update `k3s.lab` / `*.internal.quangsumi.dev` (including `hubble.internal.quangsumi.dev`) → `192.168.31.10` and `pg.k3s.lab` → `192.168.31.11` (and update OPNsense alias `K3S_TRAEFIK_IP` from `k3s.metallb.lab` → `k3s.lab`).
+   - Unbound DNS: point `k3s.lab` / `*.internal.quangsumi.dev` (including `hubble.internal.quangsumi.dev`) → `192.168.31.10` and `pg.k3s.lab` → `192.168.31.11` (and point OPNsense alias `K3S_TRAEFIK_IP` to `k3s.lab`).
 
 ## Single-Window Cutover Steps
 

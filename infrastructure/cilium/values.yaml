@@ -37,10 +37,27 @@ bgpControlPlane:
   statusReport:
     enabled: true
 
-# Cilium Operator (HA across 2 workers).
+# Cilium Operator pinned to control-plane (1 replica, matching tailscale-operator pattern).
 # priorityClassName is intentionally left at the chart default (system-cluster-critical).
 operator:
-  replicas: 2
+  replicas: 1
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+    - key: node-role.kubernetes.io/etcd
+      operator: Exists
+    - key: node.kubernetes.io/not-ready
+      operator: Exists
+  affinity:
+    # Clear chart default podAntiAffinity so RollingUpdate never deadlocks on single control-plane whyachi.
+    podAntiAffinity: null
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: Exists
   prometheus:
     enabled: true
     port: 9963

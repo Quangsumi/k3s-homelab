@@ -1,22 +1,44 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Fluent Bit — complete ingress + egress contract (zero internet).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-prometheus-to-fluent-bit
-
+  name: fluent-bit
 spec:
-  podSelector:
+  description: "fluent-bit: IN prometheus-agent :2020; OUT CoreDNS + kube-apiserver + Tantrum OTel :443"
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: fluent-bit
-
-  policyTypes:
-    - Ingress
-
   ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: prometheus-agent
-
-      ports:
-        - protocol: TCP
-          port: 2020
+    - fromEndpoints:
+        - matchLabels:
+            app: prometheus-agent
+      toPorts:
+        - ports:
+            - port: "2020"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+    # Tantrum OTel Gateway (otel.tantrum.lab:443 via shared CiliumCIDRGroup).
+    - toCIDRSet:
+        - cidrGroupRef: tantrum-observability
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

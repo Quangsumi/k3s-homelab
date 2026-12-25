@@ -1,43 +1,88 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Hubble UI & OAuth2 Proxy — complete ingress + egress contract (zero internet).
+# Core CNI/DNS/Traefik pods in kube-system remain unmanaged by egress default-deny.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-traefik-to-hubble-ui-oauth2-proxy
+  name: hubble-ui-oauth2-proxy
   namespace: kube-system
 spec:
-  podSelector:
+  description: "Hubble UI oauth2-proxy: IN Traefik :4180; OUT CoreDNS + Fusion Keycloak :443"
+  endpointSelector:
     matchLabels:
       app.kubernetes.io/name: oauth2-proxy
       app.kubernetes.io/instance: hubble-ui
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: traefik-kube-system
-              app.kubernetes.io/name: traefik
-      ports:
-        - protocol: TCP
-          port: 4180
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: traefik-kube-system
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "4180"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toCIDRSet:
+        - cidrGroupRef: fusion-services
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
 
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-traefik-to-hubble-ui
+  name: hubble-ui
   namespace: kube-system
 spec:
-  podSelector:
+  description: "Hubble UI: IN Traefik :8081; OUT CoreDNS + hubble-relay:4245 + kube-apiserver"
+  endpointSelector:
     matchLabels:
       k8s-app: hubble-ui
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: traefik-kube-system
-              app.kubernetes.io/name: traefik
-      ports:
-        - protocol: TCP
-          port: 8081
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: traefik-kube-system
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s-app: hubble-relay
+      toPorts:
+        - ports:
+            - port: "4245"
+              protocol: TCP
+    # hubble-ui backend watches namespaces/pods/services via ClusterRole/hubble-ui.
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP

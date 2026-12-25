@@ -1,5 +1,8 @@
 global:
   priorityClassName: homelab-optional
+  # Replaced by strict ingress + egress CiliumNetworkPolicies in 20-network-policies.yaml.
+  networkPolicy:
+    create: false
 
 controller:
   resources:

@@ -1,22 +1,48 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# pgAdmin — complete ingress + egress contract (zero internet).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-traefik-to-pgadmin
+  name: pgadmin
 spec:
-  podSelector:
+  description: "pgadmin: IN Traefik :80; OUT CoreDNS + postgres:5432 + Fusion Keycloak :443"
+  endpointSelector:
     matchLabels:
       app: pgadmin
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: traefik-kube-system
-              app.kubernetes.io/name: traefik
-      ports:
-        - protocol: TCP
-          port: 80
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/instance: traefik-kube-system
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postgres
+            app: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toCIDRSet:
+        - cidrGroupRef: fusion-services
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

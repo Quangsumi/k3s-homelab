@@ -48,3 +48,12 @@ Replaces K3s default **Flannel**, **`kube-router`**, **`kube-proxy`**, and **Met
      -f infrastructure/cilium/values.yaml
    ```
 7. Verify `cilium status --wait`, sync Argo CD (`root` → `cilium`, `traefik`, `postgres`, `monitoring`, prune `metallb`), and confirm BGP peers (`cilium bgp peers`) and routes (`cilium bgp routes available ipv4 unicast`).
+
+## Network Policies (App-Co-Located Pattern)
+
+Every application and infrastructure folder owns its complete ingress + egress `CiliumNetworkPolicy` in a single local `network-policy*.yaml` file. Only two cluster-wide building blocks live here:
+
+- **`32-cidr-groups.yaml`** — Reusable OPNsense-style IP aliases (`CiliumCIDRGroup`: `fusion-services`, `tantrum-observability`, `hydra-storage`, `blip-dns`, `postgres-lan-clients`) referenced via `cidrGroupRef` inside each workload's policy.
+- **`35-dns-visibility-policy.yaml`** — Non-blocking Hubble L7 DNS/FQDN visibility for unmanaged/new workloads (excludes `kube-system` and strict zero-egress pods: `homelab-pi-dashboard`, `postgres`, `argocd-redis`).
+
+Core cluster dataplane pods (`kube-system` CNI/DNS/Traefik/kube-vip, `longhorn-system` dynamic replica storage engine, and `tailscale` NAT/DERP) are intentionally exempt from egress default-deny.

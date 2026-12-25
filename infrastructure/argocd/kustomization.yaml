@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - 05-oidc-external-secret.yaml
   - 10-traefik-ingress.yaml
+  - 20-network-policies.yaml

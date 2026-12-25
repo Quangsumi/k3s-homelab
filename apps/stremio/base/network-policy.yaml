@@ -1,36 +1,52 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Stremio — complete ingress + inverted "public internet only" egress jail.
+#
+# Browser/player
+#    │ asks backend to prepare/play a stream / torrent
+#    ▼
+# Traefik ──► Stremio (:11470)
+#               ├── CoreDNS (:53)
+#               └── Public internet ONLY (P2P peers, trackers, Debrid/addon CDNs)
+#                   ✗ BLOCKED: 10.0.0.0/8 (K3s pods/services), 172.16.0.0/12,
+#                              192.168.0.0/16 (all homelab VLANs & BGP VIPs),
+#                              100.64.0.0/10 (Tailscale tailnet)
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-traefik-to-stremio
+  name: stremio
 spec:
-  podSelector:
+  description: "stremio: IN Traefik :11470; OUT CoreDNS + public internet only (zero homelab/cluster/tailnet access)"
+  endpointSelector:
     matchLabels:
       app: stremio
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: traefik-kube-system
-              app.kubernetes.io/name: traefik
-      ports:
-        - protocol: TCP
-          port: 11470
-
-# Browser/player
-#    │ asks backend to prepare/play a torrent
-#    │ identifies torrent and selected file
-#    ▼
-# Traefik → Stremio backend
-#               │
-#               │ Egress is unrestricted for:
-#               ├── discovers peers through trackers and/or DHT
-#               ├── connects to peers
-#               ├── receives pieces of the video file
-#               └── serves playable video data
-#                         │
-# Browser/player ← Traefik┘
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/instance: traefik-kube-system
+            app.kubernetes.io/name: traefik
+      toPorts:
+        - ports:
+            - port: "11470"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Public internet only (all ports for P2P/DHT/addons), excluding all private/homelab/tailnet CIDRs.
+    - toCIDRSet:
+        - cidr: "0.0.0.0/0"
+          except:
+            - "10.0.0.0/8"
+            - "172.16.0.0/12"
+            - "192.168.0.0/16"
+            - "100.64.0.0/10"

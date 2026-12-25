@@ -7,3 +7,4 @@ resources:
   # - local-signed
   # - infisical-acme
   - cloudflare-dns01
+  - 10-network-policies.yaml

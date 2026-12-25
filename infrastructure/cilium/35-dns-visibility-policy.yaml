@@ -6,8 +6,9 @@
 #
 # enableDefaultDeny.egress=false ensures this policy NEVER puts pods into default-deny
 # egress mode and NEVER opens up namespaces that enforce their own egress lockdown.
-# Excludes kube-system (avoids CoreDNS proxy recursion) and homelab-pi-dashboard
-# (preserves its strict deny-all-egress NetworkPolicy).
+# Excludes kube-system (avoids CoreDNS proxy recursion) and strict zero-egress
+# workloads (homelab-pi-dashboard, postgres, argocd-redis) so they cannot even
+# send DNS queries.
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
@@ -21,6 +22,14 @@ spec:
         values:
           - kube-system
           - homelab-pi-dashboard
+      - key: app
+        operator: NotIn
+        values:
+          - postgres
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values:
+          - argocd-redis
   enableDefaultDeny:
     egress: false
     ingress: false

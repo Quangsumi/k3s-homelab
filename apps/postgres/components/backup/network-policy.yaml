@@ -1,3 +1,7 @@
+# PostgreSQL backup CronJob network contract:
+#   1. Allow postgres-backup -> postgres:5432 ingress on the DB pod.
+#   2. Lock postgres-backup itself to DENY ALL ingress and CoreDNS + postgres:5432 egress
+#      (Hydra NFS /backups is mounted by the host kubelet, not from pod network).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -16,3 +20,33 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: postgres-backup
+spec:
+  description: "postgres-backup: IN DENY ALL; OUT CoreDNS + postgres:5432 only (zero internet)"
+  endpointSelector:
+    matchLabels:
+      app: postgres-backup
+  ingress: []
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

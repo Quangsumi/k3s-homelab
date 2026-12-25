@@ -6,3 +6,4 @@ resources:
   - 04-infisical-shared-store.yaml
   - 05-infisical-dev-store.yaml
   - 06-infisical-homelab-store.yaml
+  - 10-network-policies.yaml

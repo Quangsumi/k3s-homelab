@@ -1,21 +1,38 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# postgres-exporter — complete ingress + egress contract (zero internet, zero LAN).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: allow-prometheus-to-postgres-exporter
+  name: postgres-exporter
 spec:
-  podSelector:
+  description: "postgres-exporter: IN prometheus-agent :9187; OUT CoreDNS + postgres:5432 only"
+  endpointSelector:
     matchLabels:
       app: postgres-exporter
-  policyTypes:
-    - Ingress
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app: prometheus-agent
-      ports:
-        - protocol: TCP
-          port: 9187
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app: prometheus-agent
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postgres
+            app: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

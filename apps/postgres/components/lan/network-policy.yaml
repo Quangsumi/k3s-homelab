@@ -1,21 +1,21 @@
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# Allow approved LAN mTLS clients (shared CiliumCIDRGroup `postgres-lan-clients`
+# in infrastructure/cilium/32-cidr-groups.yaml) to reach Postgres on TCP 5432.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: allow-lan-clients-to-postgres
 spec:
-  podSelector:
+  description: "Allow postgres-lan-clients CiliumCIDRGroup to reach postgres:5432"
+  endpointSelector:
     matchLabels:
       app: postgres
-  policyTypes:
-    - Ingress
+  enableDefaultDeny:
+    ingress: false
+    egress: false
   ingress:
-    - from:
-        - ipBlock:
-            cidr: 192.168.40.102/32
-        - ipBlock:
-            cidr: 192.168.40.196/32
-        - ipBlock:
-            cidr: 192.168.90.90/32
-      ports:
-        - protocol: TCP
-          port: 5432
+    - fromCIDRSet:
+        - cidrGroupRef: postgres-lan-clients
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP

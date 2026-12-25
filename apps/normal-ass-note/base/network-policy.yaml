@@ -1,4 +1,9 @@
 # normal-ass-note — complete ingress + egress contract (zero internet, zero LAN).
+#
+# Traefik ──► normal-ass-note (:8080)
+#               ├── CoreDNS (:53)
+#               ├── postgres/postgres (:5432)            [notes DB]
+#               └── ✗ BLOCKED: all internet, LANs, and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

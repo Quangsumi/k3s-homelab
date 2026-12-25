@@ -1,7 +1,19 @@
 # cert-manager & trust-manager — complete ingress + egress contract.
-# Only `cert-manager` controller reaches internet (Let's Encrypt + Cloudflare API
-# + public DNS-01 :53) and Fusion ACME (:443). `cainjector`, `webhook`, and
-# `trust-manager` have zero internet/LAN egress.
+#
+# prometheus-agent (:9402) ──► cert-manager (controller)
+#                                ├── CoreDNS (:53, L7 DNS proxy)
+#                                ├── kube-apiserver (:6443/:443)
+#                                ├── fusion-services (:443)                 [optional Infisical ACME]
+#                                ├── acme-v02 / acme-staging LE (:443)      [ACME orders]
+#                                ├── api.cloudflare.com (:443)              [DNS-01 TXT records]
+#                                ├── Public DNS (:53, excl. RFC1918/Tailnet)[DNS-01 propagation check]
+#                                └── ✗ BLOCKED: all other internet, other LANs, and cluster pods
+#
+# prometheus-agent (:9402) ──► cainjector
+# kube-apiserver (:10250)  ──► cert-manager-webhook   (+ prometheus-agent :9402)
+# kube-apiserver (:6443)   ──► trust-manager          (+ prometheus-agent :9402)
+#                                ├── CoreDNS (:53), kube-apiserver (:6443/:443)
+#                                └── ✗ BLOCKED: all internet, ALL LANs, and other pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

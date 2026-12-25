@@ -1,4 +1,9 @@
 # postgres-exporter — complete ingress + egress contract (zero internet, zero LAN).
+#
+# prometheus-agent ──► postgres-exporter (:9187)
+#                        ├── CoreDNS (:53)
+#                        ├── postgres/postgres (:5432)   [metrics queries]
+#                        └── ✗ BLOCKED: all internet, LANs, and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

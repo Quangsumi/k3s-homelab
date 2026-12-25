@@ -1,6 +1,18 @@
 # Longhorn UI & OAuth2 Proxy — complete ingress + egress contract (zero internet).
 # Storage dataplane pods (longhorn-manager, instance-manager, csi-*) remain
 # unmanaged for egress due to dynamic per-volume replica ports across nodes.
+#
+# Traefik ──► longhorn-oauth2-proxy (:4180)   [ForwardAuth]
+#               ├── CoreDNS (:53, L7 DNS proxy)
+#               ├── fusion-services (:443)    [Keycloak OIDC]
+#               └── ✗ BLOCKED: all internet, other LANs, and cluster pods
+#
+# Traefik ──► longhorn-ui (:8000)
+#               ├── CoreDNS (:53)
+#               ├── longhorn-manager (:9500)  [Longhorn backend API]
+#               └── ✗ BLOCKED: all internet, LANs, and other cluster pods
+#
+# prometheus-agent ──► longhorn-manager (:9500)  [storage metrics]
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

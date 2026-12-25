@@ -1,4 +1,10 @@
 # pgAdmin — complete ingress + egress contract (zero internet).
+#
+# Traefik ──► pgadmin (:80)
+#               ├── CoreDNS (:53, L7 DNS proxy)
+#               ├── postgres/postgres (:5432)            [DB admin]
+#               ├── fusion-services (:443)               [Keycloak OIDC]
+#               └── ✗ BLOCKED: all internet, other LANs, and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

@@ -1,4 +1,9 @@
 # kube-state-metrics — complete ingress + egress contract (zero internet, zero LAN).
+#
+# prometheus-agent ──► kube-state-metrics (:8080/:8081)
+#                        ├── CoreDNS (:53)
+#                        ├── kube-apiserver (:6443/:443)  [watch K8s objects]
+#                        └── ✗ BLOCKED: all internet, LANs, and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

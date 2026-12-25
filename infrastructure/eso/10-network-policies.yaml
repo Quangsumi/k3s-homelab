@@ -1,6 +1,19 @@
 # External Secrets Operator (ESO) — complete ingress + egress contract (zero internet).
-# Only the controller talks to Fusion Infisical (:443); webhook & cert-controller
-# talk only to CoreDNS and kube-apiserver.
+#
+# prometheus-agent (:8080) ──► external-secrets (controller)
+#                                ├── CoreDNS (:53, L7 DNS proxy)
+#                                ├── kube-apiserver (:6443/:443)  [reconcile Secrets]
+#                                ├── fusion-services (:443)       [Infisical API]
+#                                └── ✗ BLOCKED: all internet, other LANs, and pods
+#
+# kube-apiserver (:10250) ──┐
+# prometheus-agent (:8080) ─┴► external-secrets-webhook
+#                                ├── CoreDNS (:53), kube-apiserver (:6443/:443)
+#                                └── ✗ BLOCKED: all internet, ALL LANs (incl. Fusion), pods
+#
+# prometheus-agent (:8080) ──► external-secrets-cert-controller
+#                                ├── CoreDNS (:53), kube-apiserver (:6443/:443)
+#                                └── ✗ BLOCKED: all internet, ALL LANs, pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

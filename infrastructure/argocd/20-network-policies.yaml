@@ -2,12 +2,29 @@
 # Replaces the Helm chart's permissive defaults (`global.networkPolicy.create: false`
 # in values.yaml, which previously left argocd-server open to all cluster ingress).
 #
-# Egress summary:
-#   - argocd-redis:       DENY ALL
-#   - controllers:        CoreDNS + kube-apiserver + intra-argocd mesh (zero internet)
-#   - server & dex:       same + Fusion Keycloak :443 (zero internet)
-#   - argocd-repo-server: CoreDNS + kube-apiserver + redis:6379 + public HTTPS :443 ONLY
-#                         (blocks all cluster, homelab VLAN, and tailnet ranges)
+# Traefik (:8080) ─────────┐
+# prometheus-agent (:8083) ┴► argocd-server
+#                               ├── CoreDNS (:53), kube-apiserver (:6443/:443)
+#                               ├── fusion-services (:443)              [Keycloak OIDC]
+#                               ├── argocd-redis (:6379), repo-server (:8081), dex (:5556/:5557)
+#                               └── ✗ BLOCKED: all internet, other LANs, and other pods
+#
+# prometheus-agent ─────────► application-controller (:8082) / applicationset (:8080) / notifications (:9001)
+#                               ├── CoreDNS (:53), kube-apiserver (:6443/:443)
+#                               ├── argocd-repo-server (:8081) [+ argocd-redis (:6379) for app/appset]
+#                               └── ✗ BLOCKED: all internet, ALL LANs, and other pods
+#
+# argocd-server (:5556/:5557) ──► argocd-dex-server  (+ prometheus-agent :5558)
+#                                   ├── CoreDNS (:53), kube-apiserver (:6443/:443), fusion-services (:443)
+#                                   └── ✗ BLOCKED: all internet, other LANs, and other pods
+#
+# Argo CD internal clients ─────► argocd-redis (:6379)
+#                                   └── ✗ BLOCKED: ALL egress (including CoreDNS)
+#
+# Argo CD controllers (:8081) ──► argocd-repo-server  (+ prometheus-agent :8084)
+#                                   ├── CoreDNS (:53, L7 DNS proxy), kube-apiserver (:6443/:443), redis (:6379)
+#                                   └── Public HTTPS (:443) ONLY        [GitHub + Helm chart registries/CDNs]
+#                                       ✗ BLOCKED: all homelab VLANs, Tailnet, and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

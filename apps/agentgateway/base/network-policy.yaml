@@ -1,5 +1,11 @@
 # Agentgateway — complete ingress + egress contract.
-# Internet egress is locked exclusively to OpenRouter HTTPS API.
+#
+# Traefik ──► agentgateway (:4000)
+#               ├── CoreDNS (:53, L7 DNS proxy)
+#               ├── postgres/postgres (:5432)            [session/log DB]
+#               ├── fusion-services (:443)               [Keycloak OIDC]
+#               ├── openrouter.ai, *.openrouter.ai (:443)[LLM upstream]
+#               └── ✗ BLOCKED: all other internet, LANs, and cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

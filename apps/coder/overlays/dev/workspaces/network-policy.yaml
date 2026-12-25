@@ -1,7 +1,13 @@
 # Coder workspaces — complete ingress + egress contract.
 # Clients use Coder's authenticated relay (no direct workspace Ingress).
-# Outbound is locked strictly to CoreDNS, Coder control plane (:8080), and
-# GitHub (HTTPS/SSH) — zero homelab/LAN/Postgres/kube-apiserver access.
+#
+# dev-coder/coder ──► coder-workspace
+#                       ├── CoreDNS (:53, L7 DNS proxy)
+#                       ├── dev-coder/coder (:8080)                  [agent relay]
+#                       ├── github.com, *.github.com,
+#                       │   *.githubusercontent.com (:443/:22)       [git clone/push]
+#                       └── ✗ BLOCKED: all other internet, LANs, Postgres, kube-apiserver,
+#                                      and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

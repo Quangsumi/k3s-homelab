@@ -1,4 +1,10 @@
 # Fluent Bit — complete ingress + egress contract (zero internet).
+#
+# prometheus-agent ──► fluent-bit (:2020)
+#                        ├── CoreDNS (:53)
+#                        ├── kube-apiserver (:6443/:443)        [pod metadata enrichment]
+#                        ├── tantrum-observability (:443)       [OTel Gateway /v1/logs]
+#                        └── ✗ BLOCKED: all internet, other LANs, and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

@@ -1,9 +1,22 @@
 # Prometheus Agent — complete ingress + egress contract (zero internet).
+# (Local kubelet probes and authenticated `kubectl port-forward` still work.)
 #
-# IN:  DENY ALL (blocks direct connections from other pods, including UI :9095;
-#      local kubelet probes and authenticated `kubectl port-forward` still work).
-# OUT: CoreDNS, kube-apiserver, Tantrum remote-write (:443), and every exact
-#      cluster/node scrape target defined in config/scrapes/*.yml.
+# ✗ BLOCKED: ALL pod ingress ──► prometheus-agent (:9095)
+#                                  ├── CoreDNS (:53)
+#                                  ├── kube-apiserver (:6443/:443)        [SD + kubelet/cAdvisor]
+#                                  ├── tantrum-observability (:443)       [remote_write]
+#                                  ├── Exact pod scrape targets           [config/scrapes/*.yml]
+#                                  │   ├── postgres-exporter (:9187)
+#                                  │   ├── argocd (:8080/:8082/:8083/:8084/:9001/:5558)
+#                                  │   ├── cert-manager / trust-manager (:9402)
+#                                  │   ├── external-secrets (:8080)
+#                                  │   ├── kube-state-metrics (:8080/:8081), fluent-bit (:2020)
+#                                  │   ├── traefik (:9100), coredns (:9153), tailscale-operator (:8080)
+#                                  │   └── longhorn-manager (:9500), longhorn csi-* (:8000)
+#                                  ├── host / remote-node exporters
+#                                  │   └── :6443 (apiserver), :2381 (etcd), :2112 (kube-vip),
+#                                  │       :9962 (cilium-agent), :9965 (hubble-metrics)
+#                                  └── ✗ BLOCKED: all internet, other LANs, and non-metrics pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

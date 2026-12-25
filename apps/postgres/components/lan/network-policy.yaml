@@ -1,5 +1,10 @@
-# Allow approved LAN mTLS clients (shared CiliumCIDRGroup `postgres-lan-clients`
-# in infrastructure/cilium/32-cidr-groups.yaml) to reach Postgres on TCP 5432.
+# PostgreSQL LAN mTLS ingress allowlist (uses CiliumCIDRGroup in infrastructure/cilium/32-cidr-groups.yaml).
+#
+# postgres-lan-clients (rpivn, admin laptop, tailscale-router1)
+#    │ via Cilium BGP VIP 192.168.31.11 (externalTrafficPolicy: Local)
+#    ▼
+# postgres (:5432)  [mTLS clientcert=verify-full + SCRAM-SHA-256]
+#    ✗ BLOCKED: all other LAN/VLAN IPs
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

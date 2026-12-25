@@ -1,5 +1,18 @@
 # Coder control plane — complete ingress + egress contract.
-# Internet egress is locked to GitHub (HTTPS/SSH) and Terraform/Coder registries.
+#
+# Traefik ──────────┐
+#                   ├──► coder (:8080)
+# coder-workspace ──┘      ├── CoreDNS (:53, L7 DNS proxy)
+#                          ├── postgres/postgres (:5432)                [state DB]
+#                          ├── fusion-services (:443)                   [Keycloak OIDC]
+#                          ├── kube-apiserver (:6443/:443)              [provision workspaces]
+#                          ├── dev-coder-workspaces/coder-workspace     [agent relay]
+#                          ├── github.com, *.github.com,
+#                          │   *.githubusercontent.com (:443/:22)       [Terraform providers]
+#                          ├── registry.terraform.io,
+#                          │   releases.hashicorp.com,
+#                          │   registry.coder.com (:443)                [Terraform modules]
+#                          └── ✗ BLOCKED: all other internet, LANs, and cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

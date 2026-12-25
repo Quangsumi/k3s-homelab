@@ -1,7 +1,13 @@
-# PostgreSQL baseline: DENY ALL ingress and DENY ALL egress.
-# Approved ingress clients are added explicitly by components/{lan,backup}
-# and overlays/shared/network-policies.yaml; Postgres never initiates outbound
-# connections (and is excluded from hubble-dns-visibility so even DNS is blocked).
+# PostgreSQL baseline — DENY ALL ingress (allowlisted per component/overlay) + DENY ALL egress.
+#
+# Approved clients (overlays/shared + components/{lan,backup})
+#   ├── coder, normal-ass-note, agentgateway, pgadmin, postgres-exporter (:5432)
+#   ├── traefik, postgres-backup (:5432)
+#   └── postgres-lan-clients via BGP VIP 192.168.31.11 (:5432, mTLS)
+#         │
+#         ▼
+#      postgres (:5432)
+#         └── ✗ BLOCKED: ALL egress (including CoreDNS — excluded from hubble-dns-visibility)
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

@@ -4,14 +4,16 @@ metadata:
   name: traefik-lan
   namespace: kube-system
   labels:
-    app.kubernetes.io/name: traefik-lan              # metallb will give a lan ip for this LB
+    app.kubernetes.io/name: traefik-lan
+    bgp.homelab/expose: "true"
   annotations:
-    metallb.io/address-pool: traefik-lan
-    metallb.io/loadBalancerIPs: 192.168.30.210
+    lbipam.cilium.io/ips: "192.168.31.10"
 spec:
   type: LoadBalancer
-  loadBalancerClass: metallb.io/lan
   allocateLoadBalancerNodePorts: false
+  # Only nodes running a local Traefik pod announce 192.168.31.10/32 via BGP to Blip.
+  # Preserves real client source IP with zero inter-node hop or SNAT.
+  externalTrafficPolicy: Local
   selector:
     app.kubernetes.io/instance: traefik-kube-system
     app.kubernetes.io/name: traefik

@@ -7,7 +7,7 @@ resources:
   - external-secrets.yaml
   - cert-manager.yaml
   - kube-vip.yaml
-  - metallb.yaml
+  - cilium.yaml
   - tailscale.yaml
   - traefik.yaml
   - longhorn.yaml

@@ -68,10 +68,10 @@ Because there is no outer Node IP, the network needs routes showing which node o
 
 | Drawer | What it does | Replaces | Homelab Plan |
 |---|---|---|---|
-| **1. Pod Networking (CNI)** | Tunnel (VXLAN/Geneve) or Native (L2 routes / BGP); IPAM (`kubernetes` or `cluster-pool`) | Flannel | **Day 1:** Tunnel + `ipam.mode: kubernetes` |
-| **2. Services & Edge** | `kube-proxy` replacement; L2 Announcements or BGP LB; Ingress / Gateway API; Egress Gateway | `kube-proxy`, MetalLB, Traefik | **Day 1:** `kube-proxy` replacement<br>**Optional later:** L2 or BGP (retire MetalLB)<br>**Keep:** Traefik & `kube-vip` |
-| **3. Security & Firewalls** | Standard `NetworkPolicy`; `CiliumNetworkPolicy` (FQDN/DNS egress & L7 HTTP); Host Firewall; WireGuard encryption; Mutual Auth (SPIFFE) | `kube-router` + upgrades | **Day 1:** existing 18 `NetworkPolicy`s<br>**Optional later:** FQDN egress (Coder/ESO), WireGuard, Host Firewall |
-| **4. Observability** | **Hubble** (live service map UI, CLI, flow logs, Prometheus metrics) | *(New capability)* | **Day 1:** Hubble Relay + UI (`hubble.internal.quangsumi.dev`) |
+| **1. Pod Networking (CNI)** | Tunnel (VXLAN/Geneve) or Native (L2 routes / BGP); IPAM (`kubernetes` or `cluster-pool`) | Flannel | **Implemented:** Direct L2 Native (`autoDirectNodeRoutes: true`) + `ipam.mode: kubernetes` |
+| **2. Services & Edge** | `kube-proxy` replacement; L2 Announcements or BGP LB; Ingress / Gateway API; Egress Gateway | `kube-proxy`, MetalLB, Traefik | **Implemented:** `kube-proxy` replacement + **Cilium BGPv2 + Blip `os-frr`** (`192.168.31.10`/`.11`, retires MetalLB)<br>**Keep:** Traefik & `kube-vip` |
+| **3. Security & Firewalls** | Standard `NetworkPolicy`; `CiliumNetworkPolicy` (FQDN/DNS egress & L7 HTTP); Host Firewall; WireGuard encryption; Mutual Auth (SPIFFE) | `kube-router` + upgrades | **Implemented:** existing 18 `NetworkPolicy`s + Hubble policies<br>**Optional later:** FQDN egress (Coder/ESO), WireGuard, Host Firewall |
+| **4. Observability** | **Hubble** (live service map UI, CLI, flow logs, Prometheus metrics) | *(New capability)* | **Implemented:** Hubble Relay + UI (`hubble.internal.quangsumi.dev`) + bounded namespace/BGP metrics → Tantrum |
 | **5. Tuning & Multi-Cluster** | Bandwidth Manager + TCP BBR; Cluster Mesh | Linux HTB / multi-cluster | **Optional later:** Bandwidth Manager for noisy pods; skip Cluster Mesh |
 
 ---

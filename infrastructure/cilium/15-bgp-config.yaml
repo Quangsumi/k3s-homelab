@@ -1,0 +1,60 @@
+# Advertise ONLY LoadBalancer /32 VIPs for explicitly opted-in Services.
+# PodCIDR (10.42.0.0/16) is intentionally NOT advertised; it remains private to VLAN 30.
+apiVersion: cilium.io/v2
+kind: CiliumBGPAdvertisement
+metadata:
+  name: homelab-lb-ips
+  labels:
+    bgp.homelab/advertise: lb-ips
+spec:
+  advertisements:
+    - advertisementType: Service
+      service:
+        addresses:
+          - LoadBalancerIP
+      selector:
+        matchLabels:
+          bgp.homelab/expose: "true"
+
+---
+# BGP peer session parameters shared with Blip (OPNsense os-frr).
+# 3s keepalive / 9s hold gives ~9s failover instead of the 180s BGP default.
+apiVersion: cilium.io/v2
+kind: CiliumBGPPeerConfig
+metadata:
+  name: blip-bgp-peer
+spec:
+  authSecretRef: cilium-bgp-auth
+  timers:
+    connectRetryTimeSeconds: 5
+    keepAliveTimeSeconds: 3
+    holdTimeSeconds: 9
+  gracefulRestart:
+    enabled: true
+    restartTimeSeconds: 15
+  families:
+    - afi: ipv4
+      safi: unicast
+      advertisements:
+        matchLabels:
+          bgp.homelab/advertise: lb-ips
+
+---
+# BGP peering topology: all K3s Linux nodes (ASN 65030) peer with Blip (192.168.30.1, ASN 65001).
+apiVersion: cilium.io/v2
+kind: CiliumBGPClusterConfig
+metadata:
+  name: blip-bgp-cluster
+spec:
+  nodeSelector:
+    matchLabels:
+      kubernetes.io/os: linux
+  bgpInstances:
+    - name: homelab-65030
+      localASN: 65030
+      peers:
+        - name: blip
+          peerASN: 65001
+          peerAddress: "192.168.30.1"
+          peerConfigRef:
+            name: blip-bgp-peer

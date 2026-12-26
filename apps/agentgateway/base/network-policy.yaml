@@ -3,7 +3,7 @@
 # Traefik ──────────► [Cilium Envoy L7 HTTP: full UI/OIDC/API] ──┐
 #                                                                ├──► agentgateway (:4000)
 # coder-workspace ──► [Cilium Envoy L7 HTTP: /v1/* ONLY] ────────┘      ├── CoreDNS (:53, L7 DNS proxy)
-#                     (✗ 403 on UI / admin / /oauth/*)                  ├── postgres/postgres (:5432)            [session/log DB]
+#                        (for LLM chat)                                 ├── postgres/postgres (:5432)            [session/log DB]
 #                                                                       ├── fusion-services (:443)               [Keycloak OIDC]
 #                                                                       ├── openrouter.ai, *.openrouter.ai (:443)[LLM upstream]
 #                                                                       └── ✗ BLOCKED: all other internet, LANs, and cluster pods
@@ -36,8 +36,7 @@ spec:
               - method: "DELETE"
               - method: "HEAD"
               - method: "OPTIONS"
-    # Direct in-cluster Coder workspaces: strictly locked to /v1/* LLM endpoints
-    # at L7 Envoy (any request to the Web UI or /oauth/* returns HTTP 403).
+    # Strictly allow Coder workspace access only /v1/* endpoints for LLM chat in VS Code browser
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: dev-coder-workspaces

@@ -105,7 +105,7 @@ External client (192.168.40.196)
 
 ## 6. Homelab-Specific Guardrails to Remember
 
-1. **Tailscale Operator (`traefik-tailscale-ha`, currently paused):** Manifests remain in `infrastructure/tailscale/` and `argocd/envs/shared/tailscale.yaml` for easy re-enable. While paused, `socketLB.hostNamespaceOnly` is `false` (full in-pod socket LB). **If you re-enable Tailscale**, flip `socketLB.hostNamespaceOnly: true` in `infrastructure/cilium/values.yaml` so Cilium doesn’t rewrite `ClusterIP` sockets before Tailscale proxy pods intercept them, and keep `devices: ens18` so Cilium ignores `tailscale0`.
+1. **Tailscale Operator (`traefik-tailscale-ha`):** Always set `socketLB.hostNamespaceOnly: true` (so Cilium doesn’t rewrite `ClusterIP` sockets before Tailscale proxy pods intercept them) and `devices: ens18` (so Cilium ignores `tailscale0`).
 2. **`kube-vip` (`192.168.30.69:6443`):** **Permanent** requirement (not temporary for migration). Keep `kube-vip` for control-plane API HA, and keep Cilium’s `k8sServiceHost: "192.168.30.69"` (numeric IP, not `kube-vip.lab`) so `cilium-agent` never deadlocks waiting on CoreDNS after a VM reboot when `kube-proxy` is disabled.
 3. **Tantrum Prometheus TSDB (30d / 12GB budget):** Keep per-pod / per-DNS high-cardinality detail inside **Hubble UI’s in-memory ring buffer** (zero disk cost). For Tantrum Grafana metrics, scope Hubble metrics to `namespace`/`workload` and enforce bounded labels + `max_streams` at `otel-gateway` (same pattern as Blip NetFlow).
 4. **Bandwidth Control Layers (Complementary, Not Overlapping):**

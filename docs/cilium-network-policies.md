@@ -137,7 +137,7 @@ Because Kubernetes/Cilium is allow-all until a policy selects a pod, these pods 
   - `longhorn-ui` & `longhorn-oauth2-proxy`: selected by `infrastructure/longhorn/40-network-policies.yaml` → **locked down IN + OUT**.
   - `longhorn-manager` & `instance-manager`: Longhorn's Helm chart creates **Ingress-only** `NetworkPolicy` objects (`policyTypes: [Ingress]`) → **Ingress restricted, Egress OPEN** (dynamic per-volume ephemeral replica ports across nodes).
   - `csi-*`, `engine-image`, `driver-deployer`, `longhorn-global-manager`: No policy selects them → **Ingress OPEN, Egress OPEN**.
-- **`tailscale`** *(currently paused; legacy manifests in `infrastructure/tailscale/`)*: If re-enabled, no policy selects `operator` or `traefik-ingress-proxies-0` → **Ingress OPEN, Egress OPEN** (needed for dynamic UDP/STUN/DERP relays).
+- **`tailscale`** (`operator`, `traefik-ingress-proxies-0`): No policy selects them → **Ingress OPEN, Egress OPEN** (needed for dynamic UDP/STUN/DERP relays).
 - **Any brand-new app / debug pod:** Starts open until you observe its real dependencies and add its local `network-policy.yaml`.
 
 ---

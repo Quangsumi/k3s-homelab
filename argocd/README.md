@@ -21,7 +21,7 @@ argocd/
 | `-25` | `priority-classes` (must exist before any pods start) |
 | `-20` | `dns` (CoreDNS custom) |
 | `-15` | `external-secrets` (ESO + ClusterSecretStores), `cert-manager` (cert-manager + trust-manager + PKI + Issuers), `cilium` (CNI, BGPv2, Hubble UI) |
-| `-10` | `kube-vip`, `traefik`, `longhorn` *(paused/optional: `tailscale`)* |
+| `-10` | `kube-vip`, `tailscale`, `traefik`, `longhorn` |
 | `-5` | `argocd` (self-managed), `external-services` (`deepsix.lab`, `endgame.lab`) |
 | `0` | `postgres`, `monitoring` |
 | `10` | `homelab` apps (`kanboard`, `stremio`, `pi-dashboard`) & `dev` apps (`pgadmin`, `postgres-exporter`, `agentgateway`, `normal-ass-note`, `coder`) |

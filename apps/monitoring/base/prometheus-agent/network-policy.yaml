@@ -11,7 +11,7 @@
 #                                  │   ├── cert-manager / trust-manager (:9402)
 #                                  │   ├── external-secrets (:8080)
 #                                  │   ├── kube-state-metrics (:8080/:8081), fluent-bit (:2020)
-#                                  │   ├── traefik (:9100), coredns (:9153)
+#                                  │   ├── traefik (:9100), coredns (:9153), tailscale-operator (:8080)
 #                                  │   └── longhorn-manager (:9500), longhorn csi-* (:8000)
 #                                  ├── host / remote-node exporters
 #                                  │   └── :6443 (apiserver), :2381 (etcd), :2112 (kube-vip),
@@ -130,8 +130,7 @@ spec:
             - port: "2020"
               protocol: TCP
 
-    # scrapes/network.yml -> Traefik (:9100), CoreDNS (:9153)
-    # (Tailscale operator scrape is paused; re-add tailscale:8080 if re-enabling tailscale.)
+    # scrapes/network.yml -> Traefik (:9100), CoreDNS (:9153), Tailscale operator (:8080)
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
@@ -147,6 +146,14 @@ spec:
       toPorts:
         - ports:
             - port: "9153"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: tailscale
+            app: operator
+      toPorts:
+        - ports:
+            - port: "8080"
               protocol: TCP
 
     # scrapes/storage.yml -> Longhorn manager (:9500) & CSI sidecars (:8000)

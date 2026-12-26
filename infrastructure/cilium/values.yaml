@@ -8,14 +8,13 @@ k8sServicePort: 6443
 # Full eBPF kube-proxy replacement.
 kubeProxyReplacement: true
 
-# Full in-pod socket-level ClusterIP LB (Tailscale Kubernetes Operator is currently paused).
-# If you re-enable tailscale-operator (traefik-tailscale-ha), flip hostNamespaceOnly back to true
-# so in-pod ClusterIP connections still traverse netfilter inside Tailscale proxy pods.
+# Mandatory for Tailscale Kubernetes Operator (traefik-tailscale-ha):
+# keeps in-pod ClusterIP connections traversing netfilter inside Tailscale proxy pods.
 socketLB:
   enabled: true
-  hostNamespaceOnly: false
+  hostNamespaceOnly: true
 
-# Bind only to the VLAN 30 NIC so Cilium ignores non-VLAN interfaces and keeps 1500 MTU.
+# Bind only to the VLAN 30 NIC so Cilium ignores tailscale0 and keeps 1500 MTU.
 devices: "ens18"
 
 # Keep K3s's native 10.42.0.0/16 per-node /24 PodCIDR allocator.

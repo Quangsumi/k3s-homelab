@@ -101,45 +101,47 @@ scrape_configs:
     target_label: component
   - target_label: cluster
     replacement: k3s-homelab
-- job_name: tailscale-operator
-  scrape_interval: 30s
-  kubernetes_sd_configs:
-  - role: pod
-    namespaces:
-      names:
-      - tailscale
-  relabel_configs:
-  - source_labels:
-    - __meta_kubernetes_pod_phase
-    action: keep
-    regex: Running
-  - source_labels:
-    - __meta_kubernetes_pod_label_app
-    action: keep
-    regex: operator
-  - source_labels:
-    - __meta_kubernetes_pod_container_name
-    action: keep
-    regex: operator
-  - source_labels:
-    - __meta_kubernetes_pod_ip
-    target_label: __address__
-    regex: (.+)
-    replacement: ${1}:8080
-  - source_labels:
-    - __meta_kubernetes_namespace
-    target_label: namespace
-  - source_labels:
-    - __meta_kubernetes_pod_name
-    target_label: pod
-  - source_labels:
-    - __meta_kubernetes_pod_node_name
-    target_label: node
-  - source_labels:
-    - __meta_kubernetes_pod_label_app
-    target_label: component
-  - target_label: cluster
-    replacement: k3s-homelab
+# Tailscale Kubernetes Operator is currently paused in argocd/envs/shared/kustomization.yaml.
+# Uncomment this job (and tailscale:8080 in prometheus-agent/network-policy.yaml) if re-enabled.
+# - job_name: tailscale-operator
+#   scrape_interval: 30s
+#   kubernetes_sd_configs:
+#   - role: pod
+#     namespaces:
+#       names:
+#       - tailscale
+#   relabel_configs:
+#   - source_labels:
+#     - __meta_kubernetes_pod_phase
+#     action: keep
+#     regex: Running
+#   - source_labels:
+#     - __meta_kubernetes_pod_label_app
+#     action: keep
+#     regex: operator
+#   - source_labels:
+#     - __meta_kubernetes_pod_container_name
+#     action: keep
+#     regex: operator
+#   - source_labels:
+#     - __meta_kubernetes_pod_ip
+#     target_label: __address__
+#     regex: (.+)
+#     replacement: ${1}:8080
+#   - source_labels:
+#     - __meta_kubernetes_namespace
+#     target_label: namespace
+#   - source_labels:
+#     - __meta_kubernetes_pod_name
+#     target_label: pod
+#   - source_labels:
+#     - __meta_kubernetes_pod_node_name
+#     target_label: node
+#   - source_labels:
+#     - __meta_kubernetes_pod_label_app
+#     target_label: component
+#   - target_label: cluster
+#     replacement: k3s-homelab
 - job_name: cilium-agent
   scrape_interval: 30s
   kubernetes_sd_configs:

@@ -4,7 +4,7 @@
 #               ├── CoreDNS (:53, L7 DNS proxy)
 #               ├── fusion-services (:443)        [Keycloak OIDC]
 #               ├── kanboard (:80) ───────────────► kanboard (:80)
-#               │                                     ├── CoreDNS (:53)   [SQLite on PVC]
+#               │                                     ├── CoreDNS (:53, L7 DNS proxy) [SQLite on PVC]
 #               │                                     └── ✗ BLOCKED: all internet, LANs, pods
 #               └── ✗ BLOCKED: all internet, other LANs, and other cluster pods
 apiVersion: cilium.io/v2
@@ -37,6 +37,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
 
 ---
 apiVersion: cilium.io/v2

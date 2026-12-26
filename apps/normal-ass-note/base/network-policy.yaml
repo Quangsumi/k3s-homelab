@@ -1,7 +1,7 @@
 # normal-ass-note — complete ingress + egress contract (zero internet, zero LAN).
 #
 # Traefik ──► normal-ass-note (:8080)
-#               ├── CoreDNS (:53)
+#               ├── CoreDNS (:53, L7 DNS proxy)
 #               ├── postgres/postgres (:5432)            [notes DB]
 #               └── ✗ BLOCKED: all internet, LANs, and other cluster pods
 apiVersion: cilium.io/v2
@@ -34,6 +34,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: postgres

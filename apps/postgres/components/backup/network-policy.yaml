@@ -1,7 +1,7 @@
 # PostgreSQL backup CronJob — complete ingress + egress contract (zero internet).
 #
 # ✗ BLOCKED: ALL ingress ──► postgres-backup
-#                              ├── CoreDNS (:53)
+#                              ├── CoreDNS (:53, L7 DNS proxy)
 #                              ├── postgres/postgres (:5432)   [pg_dumpall]
 #                              ├── /backups/k3s                [Hydra NFS mounted by host kubelet]
 #                              └── ✗ BLOCKED: all internet, LANs, and other cluster pods
@@ -46,6 +46,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEndpoints:
         - matchLabels:
             app: postgres

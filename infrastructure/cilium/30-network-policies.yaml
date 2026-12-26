@@ -7,7 +7,7 @@
 #               └── ✗ BLOCKED: all internet, other LANs, and cluster pods
 #
 # Traefik ──► hubble-ui (:8081)
-#               ├── CoreDNS (:53)
+#               ├── CoreDNS (:53, L7 DNS proxy)
 #               ├── hubble-relay (:4245)       [live eBPF flow stream]
 #               ├── kube-apiserver (:6443/:443)[namespace/pod/service metadata]
 #               └── ✗ BLOCKED: all internet, LANs, and other cluster pods
@@ -81,6 +81,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEndpoints:
         - matchLabels:
             k8s-app: hubble-relay

@@ -8,11 +8,11 @@
 #
 # kube-apiserver (:10250) ──┐
 # prometheus-agent (:8080) ─┴► external-secrets-webhook
-#                                ├── CoreDNS (:53), kube-apiserver (:6443/:443)
+#                                ├── CoreDNS (:53, L7 DNS proxy), kube-apiserver (:6443/:443)
 #                                └── ✗ BLOCKED: all internet, ALL LANs (incl. Fusion), pods
 #
 # prometheus-agent (:8080) ──► external-secrets-cert-controller
-#                                ├── CoreDNS (:53), kube-apiserver (:6443/:443)
+#                                ├── CoreDNS (:53, L7 DNS proxy), kube-apiserver (:6443/:443)
 #                                └── ✗ BLOCKED: all internet, ALL LANs, pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -101,6 +101,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEntities:
         - kube-apiserver
       toPorts:
@@ -141,6 +144,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEntities:
         - kube-apiserver
       toPorts:

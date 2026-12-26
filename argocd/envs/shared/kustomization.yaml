@@ -10,7 +10,9 @@ resources:
   - cilium.yaml
   # Retired in favor of Cilium BGPv2; manifests retained in infrastructure/metallb/ as reference.
   #- metallb.yaml
-  - tailscale.yaml
+  # Paused while unused; manifests retained in infrastructure/tailscale/ for easy re-enable.
+  # If re-enabling, also set socketLB.hostNamespaceOnly: true in infrastructure/cilium/values.yaml.
+  #- tailscale.yaml
   - traefik.yaml
   - longhorn.yaml
   - argocd.yaml

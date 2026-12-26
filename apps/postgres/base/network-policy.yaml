@@ -7,7 +7,7 @@
 #         │
 #         ▼
 #      postgres (:5432)
-#         └── ✗ BLOCKED: ALL egress (including CoreDNS — excluded from hubble-dns-visibility)
+#         └── ✗ BLOCKED: ALL egress (including CoreDNS)
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

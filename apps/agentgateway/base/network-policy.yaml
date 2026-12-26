@@ -1,28 +1,25 @@
-# Agentgateway — complete ingress + egress contract (Envoy L7 HTTP path enforcement).
+# Agentgateway — complete ingress + egress contract (Cilium dev-gw + Envoy L7 HTTP path enforcement).
 #
-# Traefik ──────────► [Cilium Envoy L7 HTTP: full UI/OIDC/API] ──┐
-#                                                                ├──► agentgateway (:4000)
-# coder-workspace ──► [Cilium Envoy L7 HTTP: /v1/* ONLY] ────────┘      ├── CoreDNS (:53, L7 DNS proxy)
-#                        (for LLM chat)                                 ├── postgres/postgres (:5432)            [session/log DB]
-#                                                                       ├── fusion-services (:443)               [Keycloak OIDC]
-#                                                                       ├── openrouter.ai, *.openrouter.ai (:443)[LLM upstream]
-#                                                                       └── ✗ BLOCKED: all other internet, LANs, and cluster pods
+# dev-gw (entity: ingress) ──► [Cilium Envoy L7 HTTP: full UI/OIDC/API] ──┐
+#                                                                         ├──► agentgateway (:4000)
+# coder-workspace ───────────► [Cilium Envoy L7 HTTP: /v1/* ONLY] ────────┘      ├── CoreDNS (:53, L7 DNS proxy)
+#                                 (for LLM chat)                                 ├── postgres/postgres (:5432)            [session/log DB]
+#                                                                                ├── fusion-services (:443)               [Keycloak OIDC]
+#                                                                                ├── openrouter.ai, *.openrouter.ai (:443)[LLM upstream]
+#                                                                                └── ✗ BLOCKED: all other internet, LANs, and cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: agentgateway
 spec:
-  description: "agentgateway: IN Traefik (full HTTP) + coder-workspace (/v1/* only) via Envoy L7; OUT CoreDNS, postgres, Fusion, OpenRouter"
+  description: "agentgateway: IN Cilium dev-gw (full HTTP) + coder-workspace (/v1/* only) via Envoy L7; OUT CoreDNS, postgres, Fusion, OpenRouter"
   endpointSelector:
     matchLabels:
       app: agentgateway
   ingress:
-    # Browser/LAN users via Traefik: full UI, OIDC callback, and /v1/* LLM API.
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            app.kubernetes.io/instance: traefik-kube-system
-            app.kubernetes.io/name: traefik
+    # Browser/LAN users via Cilium dev-gw: full UI, OIDC callback, and /v1/* LLM API.
+    - fromEntities:
+        - ingress
       toPorts:
         - ports:
             - port: "4000"

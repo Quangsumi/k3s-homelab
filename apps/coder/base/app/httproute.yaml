@@ -1,0 +1,36 @@
+# Coder UI + wildcard workspace apps attached to shared platform Gateway `kube-system/dev-gw`.
+# Replaces both the Helm chart's Traefik Ingress and the separate `coder-workspace-apps`
+# wildcard Certificate/Ingress — TLS termination (`dev-wildcard-tls`) stays in kube-system.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: coder
+spec:
+  parentRefs:
+    - name: dev-gw
+      namespace: kube-system
+      sectionName: https-internal
+  hostnames:
+    - coder.internal.quangsumi.dev
+  rules:
+    - backendRefs:
+        - name: coder
+          port: 80
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: coder-workspace-apps
+spec:
+  parentRefs:
+    - name: dev-gw
+      namespace: kube-system
+      sectionName: https-coder-apps
+  hostnames:
+    - "*.coder.internal.quangsumi.dev"
+  rules:
+    - backendRefs:
+        # Coder checks workspace access and proxies to the workspace agent.
+        - name: coder
+          port: 80

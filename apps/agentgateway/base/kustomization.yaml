@@ -5,7 +5,7 @@ resources:
   - external-secret.yaml
   - deployment.yaml
   - service.yaml
-  - ingress.yaml
+  - httproute.yaml
   - network-policy.yaml
 
 configMapGenerator:

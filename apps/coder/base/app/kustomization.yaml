@@ -3,4 +3,4 @@ kind: Kustomization
 
 resources:
   - external-secrets.yaml
-  - workspace-apps-ingress.yaml
+  - httproute.yaml

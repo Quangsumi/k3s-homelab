@@ -1,10 +1,10 @@
 # Two ultra-lightweight HTTP echo backends (~4 MiB RAM each) used to demonstrate
-# Cilium Gateway API weighted canary splitting (80/20), header routing, and path routing.
+# Cilium Gateway API (dev-gw) weighted canary splitting (80/20), header routing,
+# path routing, and Envoy response header modification in the `dev` environment.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: echo-v1
-  namespace: gateway-api-lab
 spec:
   replicas: 1
   selector:
@@ -17,7 +17,7 @@ spec:
         app: echo
         version: v1
     spec:
-      priorityClassName: homelab-optional
+      priorityClassName: homelab-dev
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -31,7 +31,7 @@ spec:
           imagePullPolicy: IfNotPresent
           args:
             - "-listen=:5678"
-            - "-text=Hello from Cilium Gateway API — echo-v1 (stable 80%)"
+            - "-text=Hello from Cilium dev-gw — echo-v1 (stable 80%)"
           ports:
             - name: http
               containerPort: 5678
@@ -52,26 +52,10 @@ spec:
               memory: 32Mi
 
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: echo-v1
-  namespace: gateway-api-lab
-spec:
-  selector:
-    app: echo
-    version: v1
-  ports:
-    - name: http
-      port: 80
-      targetPort: http
-
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: echo-v2
-  namespace: gateway-api-lab
 spec:
   replicas: 1
   selector:
@@ -84,7 +68,7 @@ spec:
         app: echo
         version: v2
     spec:
-      priorityClassName: homelab-optional
+      priorityClassName: homelab-dev
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -98,7 +82,7 @@ spec:
           imagePullPolicy: IfNotPresent
           args:
             - "-listen=:5678"
-            - "-text=Hello from Cilium Gateway API — echo-v2 (canary 20%)"
+            - "-text=Hello from Cilium dev-gw — echo-v2 (canary 20%)"
           ports:
             - name: http
               containerPort: 5678
@@ -117,18 +101,3 @@ spec:
               memory: 8Mi
             limits:
               memory: 32Mi
-
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: echo-v2
-  namespace: gateway-api-lab
-spec:
-  selector:
-    app: echo
-    version: v2
-  ports:
-    - name: http
-      port: 80
-      targetPort: http

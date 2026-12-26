@@ -61,7 +61,70 @@ WITH rules.dns: [{ matchPattern: "*" }] (L7 DNS proxy):
 
 ---
 
-## 3. The 3 Policy Archetypes in This Cluster (Rehearsal Examples)
+## 3. How Cilium Envoy L7 HTTP Policies (`rules.http`) Work Under the Hood
+
+Just like `rules.dns` triggers `cilium-agent`'s L7 DNS proxy, adding `rules.http` to any `toPorts` block tells Cilium's eBPF datapath to transparently redirect that port's TCP stream through the node-local **`cilium-envoy`** DaemonSet (`tproxy`).
+
+```text
+WITHOUT rules.http (L4 fast path — opaque TCP):
+  Gateway / Traefik ──► Cilium eBPF (:8080 allowed) ──► App Pod
+                        (Hubble sees TCP SYN/ACK only; no URL path, status code, or latency)
+
+WITH rules.http (Cilium Envoy L7 proxy):
+  Gateway / Traefik ──► Cilium eBPF ──► local cilium-envoy DaemonSet ──► App Pod
+                                              │
+                                              ├── 1. Enforces HTTP method / path rules (returns 403 on deny)
+                                              ├── 2. Emits structured L7 HTTP flow to Hubble UI
+                                              │      (method, URL path, HTTP status code, per-request latency)
+                                              └── 3. Feeds namespace-scoped `httpV2` metrics to Prometheus/Grafana
+```
+
+### Pattern A: Method Allowlist + Full L7 Visibility (`normal-ass-note`, `pgadmin`, `agentgateway`, `kanboard`)
+
+```yaml
+# With rules.http, Cilium's eBPF redirects that pod's traffic through the local cilium-envoy DaemonSet.
+# Hubble UI shows HTTP method, URL path, status codes, and per-request latency (not just TCP packets!)
+rules:
+  http:
+    - method: "GET"
+    - method: "POST"
+    - method: "PUT"
+    - method: "PATCH"
+    - method: "DELETE"
+    - method: "HEAD"
+    - method: "OPTIONS"
+```
+
+### Pattern B: Strict Path + Method Filtering (`agentgateway` for `coder-workspace`)
+
+Allows Coder workspaces to call LLM inference endpoints (`/v1/*`) directly in-cluster while Envoy blocks UI/OIDC paths with HTTP **`403 Access denied`**:
+
+```yaml
+rules:
+  http:
+    - method: "POST"
+      path: "/v1/.*"
+    - method: "GET"
+      path: "/v1/.*"
+```
+
+### Pattern C: Observe-All / WebSocket-Safe Visibility (`coder`)
+
+Use `- {}` when an app relies on WebSocket upgrades (VS Code Browser, web terminals) and you want full Hubble L7 HTTP telemetry without risking blocking custom upgrade flows:
+
+```yaml
+rules:
+  http:
+    - {}
+```
+
+### Note on Cilium Gateway API Identity (`fromEntities: [ingress]`)
+
+Apps exposed via Traefik match `fromEndpoints` (`kube-system`, `app.kubernetes.io/name: traefik`). Apps exposed via Cilium Gateway API (`kube-system/dev-gw`) receive traffic directly from `cilium-envoy`, which carries Cilium's reserved **`ingress`** entity identity — so their policy matches `fromEntities: [ingress]` instead of a Traefik pod selector.
+
+---
+
+## 4. The 3 Policy Archetypes in This Cluster (Rehearsal Examples)
 
 We use the **App-Co-Located** pattern: every app/infra folder owns **one** `network-policy*.yaml` file declaring **both `ingress:` and `egress:`**, referencing shared LAN IP aliases from [`infrastructure/cilium/32-cidr-groups.yaml`](../infrastructure/cilium/32-cidr-groups.yaml) (`CiliumCIDRGroup`, the OPNsense Alias equivalent).
 
@@ -145,7 +208,7 @@ Because Kubernetes/Cilium is allow-all until a policy selects a pod, these pods 
 
 ---
 
-## 4. Archived Reference: Non-Blocking Cluster-Wide DNS Policy (`hubble-dns-visibility`)
+## 5. Archived Reference: Non-Blocking Cluster-Wide DNS Policy (`hubble-dns-visibility`)
 
 Before we moved `rules.dns: [{ matchPattern: "*" }]` locally into every app's policy (so zero `CiliumClusterwideNetworkPolicy` objects exist live), we used a single cluster-wide non-blocking policy to observe DNS on unmanaged pods.
 

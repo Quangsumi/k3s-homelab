@@ -1,30 +1,27 @@
-# normal-ass-note — complete ingress + egress contract (Envoy L7 HTTP, zero internet, zero LAN).
+# normal-ass-note — complete ingress + egress contract (Cilium dev-gw + Envoy L7 HTTP, zero internet, zero LAN).
 #
-# Traefik ──► [Cilium Envoy L7 HTTP] ──► normal-ass-note (:8080)
-#              (GET/POST/PUT/PATCH/        ├── CoreDNS (:53, L7 DNS proxy)
-#               DELETE/HEAD/OPTIONS;       ├── postgres/postgres (:5432)            [notes DB]
-#               logs path/status/latency)  └── ✗ BLOCKED: all internet, LANs, and other cluster pods
+# dev-gw (entity: ingress) ──► [Cilium Envoy L7 HTTP] ──► normal-ass-note (:8080)
+#                               (GET/POST/PUT/PATCH/        ├── CoreDNS (:53, L7 DNS proxy)
+#                                DELETE/HEAD/OPTIONS;       ├── postgres/postgres (:5432)            [notes DB]
+#                                logs path/status/latency)  └── ✗ BLOCKED: all internet, LANs, and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: normal-ass-note
 spec:
-  description: "normal-ass-note: IN Traefik :8080 (Envoy L7 HTTP); OUT CoreDNS + postgres:5432 only"
+  description: "normal-ass-note: IN Cilium dev-gw :8080 (Envoy L7 HTTP); OUT CoreDNS + postgres:5432 only"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: normal-ass-note
   ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            app.kubernetes.io/instance: traefik-kube-system
-            app.kubernetes.io/name: traefik
+    - fromEntities:
+        - ingress
       toPorts:
         - ports:
             - port: "8080"
               protocol: TCP
-          # Redirects Traefik -> app HTTP through cilium-envoy for L7 method enforcement
-          # and full HTTP visibility (method, URL path, status code, latency) in Hubble UI.
+          # With rules.http, Cilium's eBPF redirects traffic through the local cilium-envoy DaemonSet.
+          # Hubble UI shows HTTP method, URL path, status codes, and per-request latency (not just TCP packets!).
           rules:
             http:
               - method: "GET"

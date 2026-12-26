@@ -1,0 +1,17 @@
+# Attaches to shared platform Gateway `kube-system/dev-gw` (192.168.31.12).
+# TLS termination (`dev-wildcard-tls`) and VIP ownership stay in kube-system.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: pgadmin
+spec:
+  parentRefs:
+    - name: dev-gw
+      namespace: kube-system
+      sectionName: https-internal
+  hostnames:
+    - pgadmin.internal.quangsumi.dev
+  rules:
+    - backendRefs:
+        - name: pgadmin
+          port: 80

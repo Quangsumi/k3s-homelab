@@ -4,12 +4,12 @@ Replaces K3s default **Flannel**, **`kube-router`**, **`kube-proxy`**, and **Met
 
 ## Architecture
 
-- **Layer 0 (Core):** `kubeProxyReplacement: true`, `k8sServiceHost: 192.168.30.69` (numeric `kube-vip`), `socketLB.hostNamespaceOnly: true` (required for `tailscale-operator`), `devices: ens18`, `ipam.mode: kubernetes`.
+- **Layer 0 (Core):** `kubeProxyReplacement: true`, `k8sServiceHost: 192.168.30.69` (permanent numeric `kube-vip` IP to avoid CoreDNS boot deadlocks), `socketLB.hostNamespaceOnly: false` (flip to `true` only if re-enabling `tailscale-operator`), `devices: ens18`, `ipam.mode: kubernetes`.
 - **Layer 1 (Pod-to-Pod):** Direct L2 native routing (`routingMode: native`, `autoDirectNodeRoutes: true`, `ipv4NativeRoutingCIDR: 10.42.0.0/16`). Pod CIDRs remain private to VLAN 30 and are **not** advertised to Blip.
 - **Layer 2 (BGP VIPs):** Cilium BGPv2 (ASN `65030`) peers with Blip OPNsense `os-frr` (`192.168.30.1`, ASN `65001`) using TCP MD5 (`cilium-bgp-auth`) and `3s/9s` timers. Advertises only `/32` `LoadBalancerIP` routes from `192.168.31.0/24` for Services labeled `bgp.homelab/expose: "true"`:
   - `192.168.31.10` — `kube-system/traefik-lan` (`externalTrafficPolicy: Local`)
   - `192.168.31.11` — `postgres/postgres-lan` (`externalTrafficPolicy: Local` + `loadBalancerSourceRanges`)
-- **Layer 3 (Hubble UI & Metrics):** Hubble Relay + UI published at `https://hubble.internal.quangsumi.dev` behind Traefik + `oauth2-proxy` (Keycloak `hubble-ui` client), with cluster-wide non-blocking L7 DNS/FQDN visibility (`35-dns-visibility-policy.yaml`). Bounded namespace-scoped Hubble metrics (`:9965`) and Cilium/BGP metrics (`:9962`) are scraped by `prometheus-agent` (`apps/monitoring/base/prometheus-agent/config/scrapes/network.yml`).
+- **Layer 3 (Hubble UI & Metrics):** Hubble Relay + UI published at `https://hubble.internal.quangsumi.dev` behind Traefik + `oauth2-proxy` (Keycloak `hubble-ui` client). Per-app `CiliumNetworkPolicy` files enable Cilium's L7 DNS proxy (`rules.dns: [{ matchPattern: "*" }]`) locally. Bounded namespace-scoped Hubble metrics (`:9965`) and Cilium/BGP metrics (`:9962`) are scraped by `prometheus-agent` (`apps/monitoring/base/prometheus-agent/config/scrapes/network.yml`).
 
 ## Prerequisites (Before Cutover)
 
@@ -51,9 +51,10 @@ Replaces K3s default **Flannel**, **`kube-router`**, **`kube-proxy`**, and **Met
 
 ## Network Policies (App-Co-Located Pattern)
 
-Every application and infrastructure folder owns its complete ingress + egress `CiliumNetworkPolicy` in a single local `network-policy*.yaml` file. Only two cluster-wide building blocks live here:
+Every application and infrastructure folder owns its complete ingress + egress `CiliumNetworkPolicy` in a single local `network-policy*.yaml` file (including local L7 DNS proxy parsing via `rules.dns: [{ matchPattern: "*" }]` on every non-zero-egress workload).
+
+Only one shared policy building block lives here:
 
 - **`32-cidr-groups.yaml`** — Reusable OPNsense-style IP aliases (`CiliumCIDRGroup`: `fusion-services`, `tantrum-observability`, `hydra-storage`, `blip-dns`, `postgres-lan-clients`) referenced via `cidrGroupRef` inside each workload's policy.
-- **`35-dns-visibility-policy.yaml`** — Non-blocking Hubble L7 DNS/FQDN visibility for unmanaged/new workloads (excludes `kube-system` and strict zero-egress pods: `homelab-pi-dashboard`, `postgres`, `argocd-redis`).
 
-Core cluster dataplane pods (`kube-system` CNI/DNS/Traefik/kube-vip, `longhorn-system` dynamic replica storage engine, and `tailscale` NAT/DERP) are intentionally exempt from egress default-deny.
+Core cluster dataplane pods (`kube-system` CNI/DNS/Traefik/kube-vip and `longhorn-system` dynamic replica storage engine) are intentionally unmanaged so they stay open by default. See [`docs/cilium-network-policies.md`](../../docs/cilium-network-policies.md) for the full policy evaluation model and examples.

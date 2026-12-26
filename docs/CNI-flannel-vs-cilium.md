@@ -70,7 +70,7 @@ Because there is no outer Node IP, the network needs routes showing which node o
 |---|---|---|---|
 | **1. Pod Networking (CNI)** | Tunnel (VXLAN/Geneve) or Native (L2 routes / BGP); IPAM (`kubernetes` or `cluster-pool`) | Flannel | **Implemented:** Direct L2 Native (`autoDirectNodeRoutes: true`) + `ipam.mode: kubernetes` |
 | **2. Services & Edge** | `kube-proxy` replacement; L2 Announcements or BGP LB; Ingress / Gateway API; Egress Gateway | `kube-proxy`, MetalLB, Traefik | **Implemented:** `kube-proxy` replacement + **Cilium BGPv2 + Blip `os-frr`** (`192.168.31.10`/`.11`, retires MetalLB)<br>**Keep:** Traefik & `kube-vip` |
-| **3. Security & Firewalls** | Standard `NetworkPolicy`; `CiliumNetworkPolicy` (FQDN/DNS egress & L7 HTTP); Host Firewall; WireGuard encryption; Mutual Auth (SPIFFE) | `kube-router` + upgrades | **Implemented:** existing 18 `NetworkPolicy`s + Hubble policies<br>**Optional later:** FQDN egress (Coder/ESO), WireGuard, Host Firewall |
+| **3. Security & Firewalls** | Standard `NetworkPolicy`; `CiliumNetworkPolicy` (FQDN/DNS egress & L7 HTTP); Host Firewall; WireGuard encryption; Mutual Auth (SPIFFE) | `kube-router` + upgrades | **Implemented:** App-co-located IN+OUT `CiliumNetworkPolicy` per app/infra + shared `CiliumCIDRGroup` aliases (see [`cilium-network-policies.md`](./cilium-network-policies.md))<br>**Optional later:** WireGuard, Host Firewall |
 | **4. Observability** | **Hubble** (live service map UI, CLI, flow logs, Prometheus metrics) | *(New capability)* | **Implemented:** Hubble Relay + UI (`hubble.internal.quangsumi.dev`) + bounded namespace/BGP metrics → Tantrum |
 | **5. Tuning & Multi-Cluster** | Bandwidth Manager + TCP BBR; Cluster Mesh | Linux HTB / multi-cluster | **Optional later:** Bandwidth Manager for noisy pods; skip Cluster Mesh |
 
@@ -105,8 +105,8 @@ External client (192.168.40.196)
 
 ## 6. Homelab-Specific Guardrails to Remember
 
-1. **Tailscale Operator (`traefik-tailscale-ha`):** Always set `socketLB.hostNamespaceOnly: true` (so Cilium doesn’t rewrite `ClusterIP` sockets before Tailscale proxy pods intercept them) and `devices: ens18` (so Cilium ignores `tailscale0`).
-2. **`kube-vip` (`192.168.30.69:6443`):** Keep `kube-vip` for control-plane API HA. Set Cilium’s `k8sServiceHost: "192.168.30.69"` (numeric IP, not `kube-vip.lab`) to avoid DNS bootstrap deadlocks when `kube-proxy` is disabled.
+1. **Tailscale Operator (`traefik-tailscale-ha`, currently paused):** Manifests remain in `infrastructure/tailscale/` and `argocd/envs/shared/tailscale.yaml` for easy re-enable. While paused, `socketLB.hostNamespaceOnly` is `false` (full in-pod socket LB). **If you re-enable Tailscale**, flip `socketLB.hostNamespaceOnly: true` in `infrastructure/cilium/values.yaml` so Cilium doesn’t rewrite `ClusterIP` sockets before Tailscale proxy pods intercept them, and keep `devices: ens18` so Cilium ignores `tailscale0`.
+2. **`kube-vip` (`192.168.30.69:6443`):** **Permanent** requirement (not temporary for migration). Keep `kube-vip` for control-plane API HA, and keep Cilium’s `k8sServiceHost: "192.168.30.69"` (numeric IP, not `kube-vip.lab`) so `cilium-agent` never deadlocks waiting on CoreDNS after a VM reboot when `kube-proxy` is disabled.
 3. **Tantrum Prometheus TSDB (30d / 12GB budget):** Keep per-pod / per-DNS high-cardinality detail inside **Hubble UI’s in-memory ring buffer** (zero disk cost). For Tantrum Grafana metrics, scope Hubble metrics to `namespace`/`workload` and enforce bounded labels + `max_streams` at `otel-gateway` (same pattern as Blip NetFlow).
 4. **Bandwidth Control Layers (Complementary, Not Overlapping):**
    - **Proxmox VM NIC limit:** Hard ceiling for the whole VM (protects physical host/Corosync).

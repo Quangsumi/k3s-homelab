@@ -8,7 +8,7 @@
 #               └── ✗ BLOCKED: all internet, other LANs, and cluster pods
 #
 # Traefik ──► longhorn-ui (:8000)
-#               ├── CoreDNS (:53)
+#               ├── CoreDNS (:53, L7 DNS proxy)
 #               ├── longhorn-manager (:9500)  [Longhorn backend API]
 #               └── ✗ BLOCKED: all internet, LANs, and other cluster pods
 #
@@ -43,6 +43,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEndpoints:
         - matchLabels:
             app: longhorn-manager

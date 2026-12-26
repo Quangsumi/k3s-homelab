@@ -1,7 +1,7 @@
 # Fluent Bit — complete ingress + egress contract (zero internet).
 #
 # prometheus-agent ──► fluent-bit (:2020)
-#                        ├── CoreDNS (:53)
+#                        ├── CoreDNS (:53, L7 DNS proxy)
 #                        ├── kube-apiserver (:6443/:443)        [pod metadata enrichment]
 #                        ├── tantrum-observability (:443)       [OTel Gateway /v1/logs]
 #                        └── ✗ BLOCKED: all internet, other LANs, and other cluster pods
@@ -33,6 +33,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
     - toEntities:
         - kube-apiserver
       toPorts:

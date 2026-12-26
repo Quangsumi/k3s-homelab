@@ -126,8 +126,11 @@ spec:
   enableDefaultDeny:
     ingress: true
     egress: true
-  ingress: []   # Allowed clients are unioned in by components/{lan,backup} & overlays/shared
-  egress: []    # Blocks 100% of outbound traffic, including CoreDNS :53
+  # Cilium v1.20 requires at least one non-empty rule item; reserved entity `none` matches nothing.
+  ingress:
+    - fromEntities: [none]   # Allowed clients are unioned in by components/{lan,backup} & overlays/shared
+  egress:
+    - toEntities: [none]     # Blocks 100% of outbound traffic, including CoreDNS :53
 ```
 
 ### Group 3: Open by Default Until Explicitly Restricted (No Policy Selects Them)

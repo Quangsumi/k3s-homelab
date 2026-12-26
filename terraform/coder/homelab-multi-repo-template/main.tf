@@ -250,7 +250,15 @@ resource "kubernetes_deployment_v1" "workspace" {
     strategy { type = "Recreate" }
     selector { match_labels = local.labels }
     template {
-      metadata { labels = local.labels }
+      metadata {
+        labels = local.labels
+        # Enforced in-kernel by Cilium eBPF EDT Bandwidth Manager so git clones
+        # or large downloads inside workspaces never starve Longhorn replication.
+        annotations = {
+          "kubernetes.io/egress-bandwidth"  = "100M"
+          "kubernetes.io/ingress-bandwidth" = "200M"
+        }
+      }
       spec {
         service_account_name            = "coder-workspace"
         automount_service_account_token = false

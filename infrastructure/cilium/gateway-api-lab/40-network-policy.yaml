@@ -1,0 +1,31 @@
+# Gateway API Lab echo backends — strict zero-egress + Cilium Envoy Gateway-only ingress.
+#
+# Cilium Gateway (entity: ingress) ──► [Envoy L7: GET/HEAD only] ──► echo-v1 / echo-v2 (:5678)
+#                                      (✗ 403 on POST/PUT/DELETE)      └── ✗ BLOCKED: ALL egress
+#
+# Note: Traffic forwarded by Cilium Gateway API (cilium-envoy) arrives at backend pods
+# with Cilium's reserved `ingress` entity identity (not a Traefik pod label!).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: echo-lab
+  namespace: gateway-api-lab
+spec:
+  description: "echo-v1/v2: IN Cilium Gateway API (ingress entity, GET/HEAD only); OUT DENY ALL"
+  endpointSelector:
+    matchLabels:
+      app: echo
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "5678"
+              protocol: TCP
+          rules:
+            http:
+              - method: "GET"
+              - method: "HEAD"
+  egress:
+    - toEntities:
+        - none

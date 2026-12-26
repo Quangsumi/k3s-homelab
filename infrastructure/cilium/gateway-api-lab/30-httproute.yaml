@@ -1,0 +1,90 @@
+# HTTPRoute demonstrating 4 native Gateway API + Cilium Envoy L7 features
+# without any vendor-specific Ingress annotations or Traefik Middleware CRDs:
+#   1. Header-based routing:   X-Canary: always  -> 100% echo-v2
+#   2. Path-based routing:     /v1 -> echo-v1, /v2 -> echo-v2
+#   3. Weighted canary split:  /   -> 80% echo-v1 + 20% echo-v2
+#   4. Response header filter: injects X-Served-By & X-Gateway-Route headers
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: echo-lab
+  namespace: gateway-api-lab
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  parentRefs:
+    - name: cilium-lab
+  hostnames:
+    - gw-lab.internal.quangsumi.dev
+  rules:
+    # Rule 1: Explicit canary preview header forces 100% traffic to echo-v2.
+    - matches:
+        - headers:
+            - name: X-Canary
+              value: always
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: X-Served-By
+                value: cilium-envoy-gateway
+              - name: X-Gateway-Route
+                value: canary-header
+      backendRefs:
+        - name: echo-v2
+          port: 80
+
+    # Rule 2: Direct path /v1 -> echo-v1.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: X-Served-By
+                value: cilium-envoy-gateway
+              - name: X-Gateway-Route
+                value: direct-v1
+      backendRefs:
+        - name: echo-v1
+          port: 80
+
+    # Rule 3: Direct path /v2 -> echo-v2.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v2
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: X-Served-By
+                value: cilium-envoy-gateway
+              - name: X-Gateway-Route
+                value: direct-v2
+      backendRefs:
+        - name: echo-v2
+          port: 80
+
+    # Rule 4: Default weighted canary traffic split (80% stable v1 / 20% canary v2).
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            add:
+              - name: X-Served-By
+                value: cilium-envoy-gateway
+              - name: X-Gateway-Route
+                value: canary-split-80-20
+      backendRefs:
+        - name: echo-v1
+          port: 80
+          weight: 80
+        - name: echo-v2
+          port: 80
+          weight: 20

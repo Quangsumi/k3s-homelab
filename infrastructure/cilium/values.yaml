@@ -36,8 +36,8 @@ bandwidthManager:
   enabled: true
   bbr: true
 
-# Kubernetes Gateway API controller backed by Cilium Envoy (runs alongside Traefik).
-# Reuses the chart-managed `cilium-secrets` namespace for synced TLS certificates.
+# cilium-envoy is running on all nodes for L7 policies, Cilium Gateway API (backed by Cilium Envoy) route 
+# BGP VIP → cilium-envoy → Pod directly without needing a separate Ingress Controller (like Traefik).
 gatewayAPI:
   enabled: true
   externalTrafficPolicy: Local
@@ -45,6 +45,7 @@ gatewayAPI:
     # Explicitly "true" (not "auto") so Argo CD's offline `helm template` always renders GatewayClass/cilium.
     create: "true"
   secretsNamespace:
+    # Reuses the chart-managed `cilium-secrets` namespace for synced TLS certificates.
     create: true
     name: cilium-secrets
     sync: true

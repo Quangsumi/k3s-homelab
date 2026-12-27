@@ -8,7 +8,7 @@ AUTHENTICATION_SOURCES = ["oauth2", "internal"]
 OAUTH2_AUTO_CREATE_USER = True
 MASTER_PASSWORD = True
 
-# Traefik is the single trusted reverse proxy for this Ingress.
+# Cilium dev-gw is the single trusted reverse proxy for this HTTPRoute.
 PROXY_X_FOR_COUNT = 1
 PROXY_X_PROTO_COUNT = 1
 PROXY_X_HOST_COUNT = 1

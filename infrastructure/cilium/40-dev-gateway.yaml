@@ -1,0 +1,97 @@
+# Shared Dev Gateway (Cilium Envoy Gateway API on BGP VIP 192.168.31.12).
+#
+# Ownership boundary (aligns 1:1 with Argo CD `shared` vs `dev` AppProjects):
+#   - Platform (`shared` project, kube-system): owns this Gateway, its BGP VIP
+#     (192.168.31.12), and the wildcard TLS private key (`dev-wildcard-tls`,
+#     mirrored automatically by Cilium into `cilium-secrets`).
+#   - Dev apps (`dev` project, dev-* namespaces): deploy only tiny HTTPRoute
+#     manifests inside their own namespace — no TLS keys, no cert-manager
+#     annotations, no VIP config, and unable to hijack shared/homelab routes.
+#
+# VIP layout across Blip BGP (192.168.31.0/24):
+#   - 192.168.31.10 -> kube-system/traefik-lan   (shared + homelab apps with ForwardAuth)
+#   - 192.168.31.11 -> postgres/postgres-lan     (LAN mTLS Postgres)
+#   - 192.168.31.12 -> kube-system/dev-gw        (all dev-* apps via Cilium Gateway API)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dev-wildcard-tls
+  namespace: kube-system
+spec:
+  secretName: dev-wildcard-tls
+  dnsNames:
+    - "*.internal.quangsumi.dev"
+    - "*.coder.internal.quangsumi.dev"
+  issuerRef:
+    name: letsencrypt-cloudflare-prod-issuer
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - server auth
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: dev-gw
+  namespace: kube-system
+  annotations:
+    # Ensure GatewayClass/cilium from the Helm chart reconciles before this Gateway.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  gatewayClassName: cilium
+  infrastructure:
+    labels:
+      bgp.homelab/expose: "true"
+    annotations:
+      lbipam.cilium.io/ips: "192.168.31.12"
+  listeners:
+    # Guardrail 1: Only `*.internal.quangsumi.dev` hostnames allowed.
+    # Guardrail 2: TLS private key stays in kube-system / cilium-secrets.
+    # Guardrail 3: ONLY namespaces labeled `environment: dev` can attach HTTPRoutes.
+    - name: https-internal
+      protocol: HTTPS
+      port: 443
+      hostname: "*.internal.quangsumi.dev"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: dev-wildcard-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              environment: dev
+
+    # Dedicated wildcard listener for Coder workspace apps (*.coder.internal.quangsumi.dev).
+    - name: https-coder-apps
+      protocol: HTTPS
+      port: 443
+      hostname: "*.coder.internal.quangsumi.dev"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: dev-wildcard-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              environment: dev
+
+    # Plain HTTP listener for dev demos (e.g. `apps/echo` IP-based curl testing before DNS).
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.internal.quangsumi.dev"
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              environment: dev

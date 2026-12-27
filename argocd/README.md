@@ -24,7 +24,7 @@ argocd/
 | `-10` | `kube-vip`, `tailscale`, `traefik`, `longhorn` |
 | `-5` | `argocd` (self-managed), `external-services` (`deepsix.lab`, `endgame.lab`) |
 | `0` | `postgres`, `monitoring` |
-| `10` | `homelab` apps (`kanboard`, `stremio`, `pi-dashboard`) & `dev` apps (`pgadmin`, `postgres-exporter`, `agentgateway`, `normal-ass-note`, `coder`) |
+| `10` | `homelab` apps (`kanboard`, `stremio`, `pi-dashboard`) & `dev` apps (`pgadmin`, `postgres-exporter`, `agentgateway`, `normal-ass-note`, `coder`, `echo`) |
 | `15` | `rbac` (ClusterRoleBindings & namespace RoleBindings after all namespaces exist) |
 
 ## Bootstrap / adopt existing cluster

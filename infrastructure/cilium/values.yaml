@@ -27,6 +27,29 @@ routingMode: "native"
 ipv4NativeRoutingCIDR: "10.42.0.0/16"
 autoDirectNodeRoutes: true
 
+# eBPF EDT Bandwidth Manager + BBR congestion control.
+# Replaces legacy Linux HTB qdisc and unlocks `kubernetes.io/{egress,ingress}-bandwidth`
+# pod annotations (applied to stremio & coder workspaces so burst traffic never starves Longhorn).
+# Prerequisite on all 3 K3s nodes (whyachi, huge, minotaur) before sync:
+#   sudo modprobe tcp_bbr sch_fq && printf "tcp_bbr\nsch_fq\n" | sudo tee /etc/modules-load.d/cilium-bbr.conf
+bandwidthManager:
+  enabled: true
+  bbr: true
+
+# cilium-envoy is running on all nodes for L7 policies, Cilium Gateway API (backed by Cilium Envoy) route 
+# BGP VIP → cilium-envoy → Pod directly without needing a separate Ingress Controller (like Traefik).
+gatewayAPI:
+  enabled: true
+  externalTrafficPolicy: Local
+  gatewayClass:
+    # Explicitly "true" (not "auto") so Argo CD's offline `helm template` always renders GatewayClass/cilium.
+    create: "true"
+  secretsNamespace:
+    # Reuses the chart-managed `cilium-secrets` namespace for synced TLS certificates.
+    create: true
+    name: cilium-secrets
+    sync: true
+
 # BGP Control Plane (BGPv2 CRDs in infrastructure/cilium/15-bgp-config.yaml).
 # Peers with Blip OPNsense os-frr (192.168.30.1, ASN 65001) to advertise 192.168.31.0/24 VIPs.
 bgpControlPlane:
@@ -95,11 +118,12 @@ hubble:
   metrics:
     enableOpenMetrics: true
     port: 9965
-    # Bounded by namespace (never raw pod name, IP, or dns_query) to protect Tantrum's 30d/12GB TSDB.
+    # Bounded by namespace (never raw pod name, IP, URL path, or dns_query) to protect Tantrum's 30d/12GB TSDB.
     enabled:
       - drop:sourceContext=namespace;destinationContext=namespace
       - policy:sourceContext=namespace;destinationContext=namespace
       - tcp
+      - httpV2:exemplars=true;labelsContext=source_namespace,destination_namespace,traffic_direction
   relay:
     enabled: true
     priorityClassName: "homelab-diagnostics"

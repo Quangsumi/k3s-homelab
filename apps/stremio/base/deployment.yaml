@@ -13,6 +13,11 @@ spec:
     metadata:
       labels:
         app: stremio
+      # Enforced in-kernel by Cilium eBPF EDT Bandwidth Manager so P2P/streaming
+      # bursts never saturate the 1GbE node NIC or starve Longhorn replication.
+      annotations:
+        kubernetes.io/egress-bandwidth: "150M"
+        kubernetes.io/ingress-bandwidth: "300M"
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30

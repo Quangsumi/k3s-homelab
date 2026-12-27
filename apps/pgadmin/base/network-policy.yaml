@@ -1,29 +1,35 @@
-# pgAdmin — complete ingress + egress contract (zero internet).
+# pgAdmin — complete ingress + egress contract (Cilium dev-gw + Envoy L7 HTTP, zero internet).
 #
-# Traefik ──► pgadmin (:80)
-#               ├── CoreDNS (:53, L7 DNS proxy)
-#               ├── postgres/postgres (:5432)            [DB admin]
-#               ├── fusion-services (:443)               [Keycloak OIDC]
-#               └── ✗ BLOCKED: all internet, other LANs, and other cluster pods
+# dev-gw (entity: ingress) ──► [Cilium Envoy L7 HTTP] ──► pgadmin (:80)
+#                               (GET/POST/PUT/PATCH/        ├── CoreDNS (:53, L7 DNS proxy)
+#                                DELETE/HEAD/OPTIONS;       ├── postgres/postgres (:5432)            [DB admin]
+#                                logs path/status/latency)  ├── fusion-services (:443)               [Keycloak OIDC]
+#                                                           └── ✗ BLOCKED: all internet, other LANs, and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: pgadmin
 spec:
-  description: "pgadmin: IN Traefik :80; OUT CoreDNS + postgres:5432 + Fusion Keycloak :443"
+  description: "pgadmin: IN Cilium dev-gw :80 (Envoy L7 HTTP); OUT CoreDNS + postgres:5432 + Fusion Keycloak :443"
   endpointSelector:
     matchLabels:
       app: pgadmin
   ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            app.kubernetes.io/instance: traefik-kube-system
-            app.kubernetes.io/name: traefik
+    - fromEntities:
+        - ingress
       toPorts:
         - ports:
             - port: "80"
               protocol: TCP
+          rules:
+            http:
+              - method: "GET"
+              - method: "POST"
+              - method: "PUT"
+              - method: "PATCH"
+              - method: "DELETE"
+              - method: "HEAD"
+              - method: "OPTIONS"
   egress:
     - toEndpoints:
         - matchLabels:

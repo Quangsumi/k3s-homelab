@@ -1,33 +1,41 @@
-# Coder control plane — complete ingress + egress contract.
+# Coder control plane — complete ingress + egress contract (Cilium dev-gw + Envoy L7 HTTP/WS visibility).
 #
-# Traefik ──────────┐
-#                   ├──► coder (:8080)
-# coder-workspace ──┘      ├── CoreDNS (:53, L7 DNS proxy)
-#                          ├── postgres/postgres (:5432)                [state DB]
-#                          ├── fusion-services (:443)                   [Keycloak OIDC]
-#                          ├── kube-apiserver (:6443/:443)              [provision workspaces]
-#                          ├── dev-coder-workspaces/coder-workspace     [agent relay]
-#                          ├── github.com, *.github.com,
-#                          │   *.githubusercontent.com (:443/:22)       [Terraform providers]
-#                          ├── registry.terraform.io,
-#                          │   releases.hashicorp.com,
-#                          │   registry.coder.com (:443)                [Terraform modules]
-#                          └── ✗ BLOCKED: all other internet, LANs, and cluster pods
+# dev-gw (entity: ingress) ──┐
+#                            ├──► [Cilium Envoy L7 HTTP/WS] ──► coder (:8080)
+# coder-workspace ───────────┘    (observe all HTTP/WS;           ├── CoreDNS (:53, L7 DNS proxy)
+#                                  logs path/status/latency)      ├── postgres/postgres (:5432)                [state DB]
+#                                                                 ├── fusion-services (:443)                   [Keycloak OIDC]
+#                                                                 ├── kube-apiserver (:6443/:443)              [provision workspaces]
+#                                                                 ├── dev-coder-workspaces/coder-workspace     [agent relay]
+#                                                                 ├── github.com, *.github.com,
+#                                                                 │   *.githubusercontent.com (:443/:22)       [Terraform providers]
+#                                                                 ├── registry.terraform.io,
+#                                                                 │   releases.hashicorp.com,
+#                                                                 │   registry.coder.com (:443)                [Terraform modules]
+#                                                                 └── ✗ BLOCKED: all other internet, LANs, and cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: coder
 spec:
-  description: "coder: IN Traefik + workspaces :8080; OUT CoreDNS, postgres:5432, Fusion Keycloak, kube-apiserver, workspaces, GitHub, Terraform/Coder registries"
+  description: "coder: IN Cilium dev-gw + workspaces :8080 (Envoy L7 HTTP/WS); OUT CoreDNS, postgres, Fusion, kube-apiserver, workspaces, GitHub, Terraform/Coder"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: coder
   ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          # Empty HTTP rule `{}` enables Cilium Envoy L7 visibility (method, path,
+          # status, latency in Hubble UI) while allowing WebSocket upgrades for
+          # VS Code Browser and web terminals.
+          rules:
+            http:
+              - {}
     - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            app.kubernetes.io/instance: traefik-kube-system
-            app.kubernetes.io/name: traefik
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: dev-coder-workspaces
             app.kubernetes.io/name: coder-workspace
@@ -35,6 +43,9 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+          rules:
+            http:
+              - {}
   egress:
     # CoreDNS with L7 DNS inspection (required for toFQDNs below + Hubble UI).
     - toEndpoints:

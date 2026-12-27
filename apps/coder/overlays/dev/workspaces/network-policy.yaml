@@ -3,17 +3,20 @@
 #
 # dev-coder/coder ──► coder-workspace
 #                       ├── CoreDNS (:53, L7 DNS proxy)
-#                       ├── dev-coder/coder (:8080)                  [agent relay]
+#                       ├── dev-coder/coder (:8080)                      [agent relay]
+#                       ├── dev-agentgateway/agentgateway (:4000, L7)    [AI LLM API: /v1/* only]
+#                       ├── dev-gw 192.168.31.12 (:443)                  [HTTPS hairpin for agentgateway.internal.quangsumi.dev]
 #                       ├── github.com, *.github.com,
-#                       │   *.githubusercontent.com (:443/:22)       [git clone/push]
-#                       └── ✗ BLOCKED: all other internet, LANs, Postgres, kube-apiserver,
+#                       │   *.githubusercontent.com (:443/:22)           [git clone/push]
+#                       ├── openrouter.ai, *.openrouter.ai (:443)        [VS Code AI models]
+#                       └── ✗ BLOCKED: all other internet, LANs, Traefik, Postgres, kube-apiserver,
 #                                      and other cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: coder-workspace
 spec:
-  description: "coder-workspace: IN dev-coder/coder; OUT CoreDNS, dev-coder/coder:8080, GitHub :443/:22 only"
+  description: "coder-workspace: IN coder; OUT CoreDNS, coder:8080, agentgateway (/v1/*), dev-gw:443, GitHub, OpenRouter"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: coder-workspace
@@ -23,7 +26,7 @@ spec:
             k8s:io.kubernetes.pod.namespace: dev-coder
             app.kubernetes.io/name: coder
   egress:
-    # CoreDNS with L7 DNS inspection (required for GitHub toFQDNs + Hubble UI).
+    # CoreDNS with L7 DNS inspection (required for GitHub & OpenRouter toFQDNs + Hubble UI).
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
@@ -46,7 +49,38 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
-    # Internet: GitHub HTTPS & SSH only.
+    # Direct in-cluster Agentgateway LLM API (preferred over dev-gw HTTPS hairpin):
+    #   http://agentgateway.dev-agentgateway.svc.cluster.local:4000/v1
+    # Envoy L7 restricts workspaces strictly to /v1/* inference endpoints.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dev-agentgateway
+            app: agentgateway
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+          rules:
+            http:
+              - method: "POST"
+                path: "/v1/.*"
+              - method: "GET"
+                path: "/v1/.*"
+    # Cilium dev-gw HTTPS hairpin (192.168.31.12:443) if VS Code calls
+    # https://agentgateway.internal.quangsumi.dev. Remove once using the in-cluster URL above.
+    - toEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toCIDR:
+        - "192.168.31.12/32"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # Internet: GitHub HTTPS & SSH.
     - toFQDNs:
         - matchName: "github.com"
         - matchPattern: "*.github.com"
@@ -56,4 +90,12 @@ spec:
             - port: "443"
               protocol: TCP
             - port: "22"
+              protocol: TCP
+    # Internet: OpenRouter AI API (used directly by VS Code AI extensions).
+    - toFQDNs:
+        - matchName: "openrouter.ai"
+        - matchPattern: "*.openrouter.ai"
+      toPorts:
+        - ports:
+            - port: "443"
               protocol: TCP

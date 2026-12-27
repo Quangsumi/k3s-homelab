@@ -215,9 +215,9 @@ scrape_configs:
     replacement: k3s-homelab
   metric_relabel_configs:
   # Hubble metrics are already namespace-scoped in infrastructure/cilium/values.yaml;
-  # enforce an allowlist and drop any high-cardinality pod/IP labels as a safety net.
+  # enforce an allowlist and drop any high-cardinality pod/IP/path labels as a safety net.
   - source_labels: [__name__]
     action: keep
-    regex: (up|hubble_drop_total|hubble_policy_verdicts_total|hubble_tcp_flags_total|hubble_flows_processed_total)
+    regex: (up|hubble_drop_total|hubble_policy_verdicts_total|hubble_tcp_flags_total|hubble_flows_processed_total|hubble_http_requests_total|hubble_http_request_duration_seconds_(bucket|sum|count))
   - regex: (source_pod|destination_pod|source_ip|destination_ip)
     action: labeldrop

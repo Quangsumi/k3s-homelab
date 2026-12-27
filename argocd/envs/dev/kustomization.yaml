@@ -7,3 +7,4 @@ resources:
   - agentgateway.yaml
   - normal-ass-note.yaml
   - coder.yaml
+  - echo.yaml

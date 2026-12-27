@@ -9,6 +9,7 @@ resources:
   - 25-hubble-ui-oauth2-proxy.yaml
   - 30-network-policies.yaml
   - 32-cidr-groups.yaml
+  - 40-dev-gateway.yaml
 
 configMapGenerator:
   - name: hubble-ui-oauth2-proxy-config

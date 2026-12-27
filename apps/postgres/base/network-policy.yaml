@@ -8,6 +8,11 @@
 #         ▼
 #      postgres (:5432)
 #         └── ✗ BLOCKED: ALL egress (including CoreDNS)
+#
+# Note: Cilium v1.20's validator rejects a CiliumNetworkPolicy where both
+# `ingress: []` and `egress: []` are empty (`rule must have at least one of
+# Ingress, IngressDeny, Egress, EgressDeny`). Using the reserved `none` entity
+# satisfies the validator while matching zero senders/destinations.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -20,5 +25,9 @@ spec:
   enableDefaultDeny:
     ingress: true
     egress: true
-  ingress: []
-  egress: []
+  ingress:
+    - fromEntities:
+        - none
+  egress:
+    - toEntities:
+        - none

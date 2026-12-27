@@ -1,30 +1,53 @@
-# Agentgateway — complete ingress + egress contract.
+# Agentgateway — complete ingress + egress contract (Cilium dev-gw + Envoy L7 HTTP path enforcement).
 #
-# Traefik ──► agentgateway (:4000)
-#               ├── CoreDNS (:53, L7 DNS proxy)
-#               ├── postgres/postgres (:5432)            [session/log DB]
-#               ├── fusion-services (:443)               [Keycloak OIDC]
-#               ├── openrouter.ai, *.openrouter.ai (:443)[LLM upstream]
-#               └── ✗ BLOCKED: all other internet, LANs, and cluster pods
+# dev-gw (entity: ingress) ──► [Cilium Envoy L7 HTTP: full UI/OIDC/API] ──┐
+#                                                                         ├──► agentgateway (:4000)
+# coder-workspace ───────────► [Cilium Envoy L7 HTTP: /v1/* ONLY] ────────┘      ├── CoreDNS (:53, L7 DNS proxy)
+#                                 (for LLM chat)                                 ├── postgres/postgres (:5432)            [session/log DB]
+#                                                                                ├── fusion-services (:443)               [Keycloak OIDC]
+#                                                                                ├── openrouter.ai, *.openrouter.ai (:443)[LLM upstream]
+#                                                                                └── ✗ BLOCKED: all other internet, LANs, and cluster pods
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: agentgateway
 spec:
-  description: "agentgateway: IN Traefik :4000; OUT CoreDNS, postgres:5432, Fusion Keycloak :443, OpenRouter :443"
+  description: "agentgateway: IN Cilium dev-gw (full HTTP) + coder-workspace (/v1/* only) via Envoy L7; OUT CoreDNS, postgres, Fusion, OpenRouter"
   endpointSelector:
     matchLabels:
       app: agentgateway
   ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            app.kubernetes.io/instance: traefik-kube-system
-            app.kubernetes.io/name: traefik
+    # Browser/LAN users via Cilium dev-gw: full UI, OIDC callback, and /v1/* LLM API.
+    - fromEntities:
+        - ingress
       toPorts:
         - ports:
             - port: "4000"
               protocol: TCP
+          rules:
+            http:
+              - method: "GET"
+              - method: "POST"
+              - method: "PUT"
+              - method: "PATCH"
+              - method: "DELETE"
+              - method: "HEAD"
+              - method: "OPTIONS"
+    # Strictly allow Coder workspace access only /v1/* endpoints for LLM chat in VS Code browser
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dev-coder-workspaces
+            app.kubernetes.io/name: coder-workspace
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+          rules:
+            http:
+              - method: "POST"
+                path: "/v1/.*"
+              - method: "GET"
+                path: "/v1/.*"
   egress:
     # CoreDNS with L7 DNS inspection (populates toFQDNs cache + Hubble UI).
     - toEndpoints:

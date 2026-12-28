@@ -1,0 +1,120 @@
+name: Build & Release homelab-docker-metrics
+
+on:
+  pull_request:
+    paths:
+      - 'tools/homelab-docker-metrics/**'
+      - '.github/workflows/release-docker-metrics.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'tools/homelab-docker-metrics/**'
+      - '.github/workflows/release-docker-metrics.yml'
+    tags:
+      - 'docker-metrics-v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional release tag (e.g. docker-metrics-v1.0.0). Leave empty for a build-only run.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build NativeAOT (${{ matrix.rid }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            runner: ubuntu-latest
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install NativeAOT Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang zlib1g-dev
+
+      - name: Publish NativeAOT binary (${{ matrix.rid }})
+        run: |
+          dotnet publish tools/homelab-docker-metrics/homelab-docker-metrics.csproj \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            -o dist/${{ matrix.rid }}
+
+      - name: Package and smoke-test binary
+        run: |
+          mkdir -p release
+          cp dist/${{ matrix.rid }}/homelab-docker-metrics release/homelab-docker-metrics-${{ matrix.rid }}
+          chmod +x release/homelab-docker-metrics-${{ matrix.rid }}
+          ls -lh release/homelab-docker-metrics-${{ matrix.rid }}
+          ldd release/homelab-docker-metrics-${{ matrix.rid }}
+          ./release/homelab-docker-metrics-${{ matrix.rid }} --help
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: homelab-docker-metrics-${{ matrix.rid }}
+          path: release/homelab-docker-metrics-${{ matrix.rid }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: >-
+      startsWith(github.ref, 'refs/tags/docker-metrics-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download built binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: homelab-docker-metrics-*
+          merge-multiple: true
+          path: release
+
+      - name: Generate SHA256SUMS
+        working-directory: release
+        run: |
+          chmod +x homelab-docker-metrics-*
+          sha256sum homelab-docker-metrics-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release/homelab-docker-metrics-linux-x64 \
+              release/homelab-docker-metrics-linux-arm64 \
+              release/SHA256SUMS \
+              --clobber
+          else
+            gh release create "$TAG" \
+              release/homelab-docker-metrics-linux-x64 \
+              release/homelab-docker-metrics-linux-arm64 \
+              release/SHA256SUMS \
+              --title "$TAG" \
+              --generate-notes
+          fi

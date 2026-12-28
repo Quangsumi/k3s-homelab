@@ -4,4 +4,4 @@ After=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /usr/local/bin/homelab-docker-metrics.py
+ExecStart=/usr/local/bin/homelab-docker-metrics

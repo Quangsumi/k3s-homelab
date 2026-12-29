@@ -51,14 +51,6 @@
                            └──────────────────────────────────────────────┘
 ```
 
-### Guest & Service Inventory
-
-| Property | Value |
-| :--- | :--- |
-| Service | `mitmweb.service` (runs as unprivileged `mitmproxy` user) + `nftables.service` |
-| Web UI | `http://192.168.44.44:8081` or `http://mitmproxy.lab:8081` (Admin / Valkyrie / Tailscale only) |
-| CA Fingerprint | `SHA256: 4D:12:BA:A4:E4:AB:85:D4:C9:11:C1:71:14:A4:A5:91:D0:0F:3C:A8:37:BE:1C:C9:B3:8A:B4:4E:FF:C1:A2:D1` (valid 2026-12-27 → 2036-12-24) |
-
 ---
 
 ## 2. Port Matrix & Live Capture Tab

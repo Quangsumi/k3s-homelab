@@ -1,0 +1,20 @@
+---
+# Deploy or rebuild the mitmproxy1 LXC (CT 115, 192.168.44.44) with persistent
+# CA cert/key and WireGuard key restored from Infisical.
+#
+# Usage:
+#   ansible-playbook playbooks/mitmproxy/main.yml --limit mitmproxy_hosts --syntax-check
+#   ansible-playbook playbooks/mitmproxy/main.yml --limit mitmproxy_hosts \
+#     -e @vault/mitmproxy-vault.yml --ask-vault-pass
+#   # Re-apply service/nftables without touching local keys:
+#   ansible-playbook playbooks/mitmproxy/main.yml --limit mitmproxy_hosts \
+#     -e mitmproxy_infisical_enabled=false
+
+- name: Configure mitmproxy1 LXC with persistent Infisical CA and 3 capture modes
+  hosts: mitmproxy_hosts
+  gather_facts: false
+  become: false
+  vars_files:
+    - settings.yml
+  roles:
+    - mitmproxy

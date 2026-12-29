@@ -1,0 +1,252 @@
+---
+- name: Install required packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - ca-certificates
+      - nftables
+      - iproute2
+      - openssl
+      - procps
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check currently installed mitmweb version
+  ansible.builtin.command: "{{ mitmproxy_install_dir }}/mitmweb --version"
+  register: mitmproxy_installed_version
+  changed_when: false
+  failed_when: false
+
+- name: Download and install mitmproxy {{ mitmproxy_version }}
+  when: mitmproxy_version not in (mitmproxy_installed_version.stdout | default(''))
+  block:
+    - name: Ensure install directory exists
+      ansible.builtin.file:
+        path: "{{ mitmproxy_install_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Download mitmproxy release tarball
+      ansible.builtin.get_url:
+        url: "https://downloads.mitmproxy.org/{{ mitmproxy_version }}/mitmproxy-{{ mitmproxy_version }}-{{ mitmproxy_arch }}.tar.gz"
+        dest: "/tmp/mitmproxy-{{ mitmproxy_version }}.tar.gz"
+        mode: '0644'
+
+    - name: Extract mitmproxy binaries
+      ansible.builtin.unarchive:
+        src: "/tmp/mitmproxy-{{ mitmproxy_version }}.tar.gz"
+        dest: "{{ mitmproxy_install_dir }}"
+        remote_src: true
+      notify: Reload systemd and restart mitmweb
+
+    - name: Remove downloaded tarball
+      ansible.builtin.file:
+        path: "/tmp/mitmproxy-{{ mitmproxy_version }}.tar.gz"
+        state: absent
+
+- name: Symlink mitmproxy binaries into /usr/local/bin
+  ansible.builtin.file:
+    src: "{{ mitmproxy_install_dir }}/{{ item }}"
+    dest: "/usr/local/bin/{{ item }}"
+    state: link
+  loop:
+    - mitmproxy
+    - mitmweb
+    - mitmdump
+
+- name: Ensure mitmproxy group exists
+  ansible.builtin.group:
+    name: "{{ mitmproxy_group }}"
+    system: true
+    state: present
+
+- name: Ensure mitmproxy system user exists
+  ansible.builtin.user:
+    name: "{{ mitmproxy_user }}"
+    group: "{{ mitmproxy_group }}"
+    home: "{{ mitmproxy_conf_dir }}"
+    shell: /usr/sbin/nologin
+    system: true
+    create_home: false
+    state: present
+
+- name: Ensure mitmproxy config directory exists
+  ansible.builtin.file:
+    path: "{{ mitmproxy_conf_dir }}"
+    state: directory
+    owner: "{{ mitmproxy_user }}"
+    group: "{{ mitmproxy_group }}"
+    mode: '0750'
+
+- name: Restore persistent CA keypair, WireGuard key, and Web UI password from Infisical
+  when: mitmproxy_infisical_enabled | bool
+  block:
+    - name: Require Infisical Universal Auth credentials
+      ansible.builtin.assert:
+        that:
+          - infisical_client_id | default('') | length > 0
+          - infisical_client_secret | default('') | length > 0
+        fail_msg: >-
+          Set INFISICAL_CLIENT_ID and INFISICAL_CLIENT_SECRET (or pass
+          -e @vault/mitmproxy-vault.yml --ask-vault-pass), or pass
+          -e mitmproxy_infisical_enabled=false to keep existing local keys.
+      no_log: true
+
+    - name: Authenticate to Infisical via Universal Auth
+      delegate_to: localhost
+      become: false
+      ansible.builtin.uri:
+        url: "{{ mitmproxy_infisical_url }}/api/v1/auth/universal-auth/login"
+        method: POST
+        body_format: json
+        body:
+          clientId: "{{ infisical_client_id }}"
+          clientSecret: "{{ infisical_client_secret }}"
+        status_code: 200
+      register: mitmproxy_infisical_auth
+      no_log: true
+
+    - name: Fetch MITMPROXY_CA_CRT from Infisical
+      delegate_to: localhost
+      become: false
+      ansible.builtin.uri:
+        url: >-
+          {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/{{ mitmproxy_infisical_ca_crt_key }}?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
+        headers:
+          Authorization: "Bearer {{ mitmproxy_infisical_auth.json.accessToken }}"
+        status_code: 200
+      register: mitmproxy_ca_crt_secret
+      no_log: true
+
+    - name: Fetch MITMPROXY_CA_KEY from Infisical
+      delegate_to: localhost
+      become: false
+      ansible.builtin.uri:
+        url: >-
+          {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/{{ mitmproxy_infisical_ca_key_key }}?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
+        headers:
+          Authorization: "Bearer {{ mitmproxy_infisical_auth.json.accessToken }}"
+        status_code: 200
+      register: mitmproxy_ca_key_secret
+      no_log: true
+
+    - name: Fetch optional WIREGUARD_CONF from Infisical
+      delegate_to: localhost
+      become: false
+      ansible.builtin.uri:
+        url: >-
+          {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/{{ mitmproxy_infisical_wg_conf_key }}?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
+        headers:
+          Authorization: "Bearer {{ mitmproxy_infisical_auth.json.accessToken }}"
+        status_code: [200, 404]
+      register: mitmproxy_wg_conf_secret
+      no_log: true
+
+    - name: Fetch optional WEB_PASSWORD from Infisical
+      delegate_to: localhost
+      become: false
+      ansible.builtin.uri:
+        url: >-
+          {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/{{ mitmproxy_infisical_web_password_key }}?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
+        headers:
+          Authorization: "Bearer {{ mitmproxy_infisical_auth.json.accessToken }}"
+        status_code: [200, 404]
+      register: mitmproxy_web_pw_secret
+      no_log: true
+
+    - name: Write combined CA key + cert (/etc/mitmproxy/mitmproxy-ca.pem)
+      ansible.builtin.copy:
+        content: "{{ (mitmproxy_ca_key_secret.json.secret.secretValue | trim) ~ '\n' ~ (mitmproxy_ca_crt_secret.json.secret.secretValue | trim) ~ '\n' }}"
+        dest: "{{ mitmproxy_conf_dir }}/mitmproxy-ca.pem"
+        owner: "{{ mitmproxy_user }}"
+        group: "{{ mitmproxy_group }}"
+        mode: '0600'
+      no_log: true
+      notify: Reload systemd and restart mitmweb
+
+    - name: Write public CA cert (/etc/mitmproxy/mitmproxy-ca-cert.pem)
+      ansible.builtin.copy:
+        content: "{{ (mitmproxy_ca_crt_secret.json.secret.secretValue | trim) ~ '\n' }}"
+        dest: "{{ mitmproxy_conf_dir }}/mitmproxy-ca-cert.pem"
+        owner: "{{ mitmproxy_user }}"
+        group: "{{ mitmproxy_group }}"
+        mode: '0644'
+      notify: Reload systemd and restart mitmweb
+
+    - name: Write persistent WireGuard key config (/etc/mitmproxy/wireguard.conf)
+      when: mitmproxy_wg_conf_secret.status == 200
+      ansible.builtin.copy:
+        content: "{{ (mitmproxy_wg_conf_secret.json.secret.secretValue | trim) ~ '\n' }}"
+        dest: "{{ mitmproxy_conf_dir }}/wireguard.conf"
+        owner: "{{ mitmproxy_user }}"
+        group: "{{ mitmproxy_group }}"
+        mode: '0600'
+      no_log: true
+      notify: Reload systemd and restart mitmweb
+
+    - name: Write mitmweb Web UI password environment file
+      when: mitmproxy_web_pw_secret.status == 200
+      ansible.builtin.copy:
+        content: "MITMWEB_PASSWORD={{ mitmproxy_web_pw_secret.json.secret.secretValue | trim }}\n"
+        dest: "{{ mitmproxy_conf_dir }}/mitmweb.env"
+        owner: "{{ mitmproxy_user }}"
+        group: "{{ mitmproxy_group }}"
+        mode: '0600'
+      no_log: true
+      notify: Reload systemd and restart mitmweb
+
+- name: Configure sysctl for IP forwarding and disabling ICMP redirects
+  ansible.builtin.template:
+    src: 99-mitmproxy.conf.j2
+    dest: /etc/sysctl.d/99-mitmproxy.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload sysctl
+
+- name: Configure nftables transparent proxy PREROUTING redirect
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart nftables
+
+- name: Ensure nftables is enabled and running
+  ansible.builtin.systemd:
+    name: nftables
+    enabled: true
+    state: started
+
+- name: Install mitmweb systemd service unit
+  ansible.builtin.template:
+    src: mitmweb.service.j2
+    dest: /etc/systemd/system/mitmweb.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload systemd and restart mitmweb
+
+- name: Ensure mitmweb is enabled and running
+  ansible.builtin.systemd:
+    name: mitmweb
+    enabled: true
+    daemon_reload: true
+    state: started
+
+- name: Flush handlers before verification
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify mitmweb TCP/UDP ports are listening
+  ansible.builtin.command: ss -tuln
+  register: mitmproxy_sockets
+  changed_when: false
+  failed_when: >-
+    (':8080 ' not in mitmproxy_sockets.stdout) or
+    (':8081 ' not in mitmproxy_sockets.stdout) or
+    (':8082 ' not in mitmproxy_sockets.stdout) or
+    (':51820 ' not in mitmproxy_sockets.stdout)

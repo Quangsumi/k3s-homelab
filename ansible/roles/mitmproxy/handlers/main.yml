@@ -1,0 +1,16 @@
+---
+- name: Reload sysctl
+  ansible.builtin.command: sysctl --system
+  changed_when: false
+  failed_when: false
+
+- name: Restart nftables
+  ansible.builtin.systemd:
+    name: nftables
+    state: restarted
+
+- name: Reload systemd and restart mitmweb
+  ansible.builtin.systemd:
+    name: mitmweb
+    daemon_reload: true
+    state: restarted

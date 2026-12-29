@@ -1,0 +1,121 @@
+---
+# Distribute (or remove) the public mitmproxy Root CA certificate on homelab
+# Linux VMs so transparent or explicit HTTPS interception is trusted cleanly.
+#
+# Usage:
+#   # Install from repo pki/public/mitmproxy-ca.crt (default, no Infisical creds needed):
+#   ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit valkyrie --ask-become-pass
+#
+#   # Install directly from Infisical (/mitmproxy/MITMPROXY_CA_CRT):
+#   ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit linux_vms \
+#     -e mitmproxy_ca_source=infisical -e @vault/mitmproxy-vault.yml --ask-vault-pass \
+#     -e @vault/vault.yml
+#
+#   # Revoke / remove trust from target hosts:
+#   ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit valkyrie \
+#     -e mitmproxy_ca_state=absent --ask-become-pass
+
+- name: Distribute or remove public mitmproxy Root CA certificate on Linux hosts
+  hosts: linux_vms:pi_hosts
+  gather_facts: false
+  vars_files:
+    - settings.yml
+  vars:
+    mitmproxy_ca_state: present
+    mitmproxy_ca_source: repo
+    mitmproxy_ca_repo_file: "{{ inventory_dir }}/../../pki/public/mitmproxy-ca.crt"
+    mitmproxy_ca_dest: /usr/local/share/ca-certificates/mitmproxy-ca.crt
+    infisical_client_id: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_ID') }}"
+    infisical_client_secret: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_SECRET') }}"
+  tasks:
+    - name: Require --limit so target hosts are chosen explicitly
+      ansible.builtin.assert:
+        that:
+          - ansible_limit | default('') | length > 0
+        fail_msg: Pass --limit explicitly (e.g. --limit valkyrie or --limit linux_vms).
+
+    - name: Validate mitmproxy_ca_state and mitmproxy_ca_source
+      ansible.builtin.assert:
+        that:
+          - mitmproxy_ca_state in ['present', 'absent']
+          - mitmproxy_ca_source in ['repo', 'infisical']
+
+    - name: Fetch public MITMPROXY_CA_CRT from Infisical once
+      when:
+        - mitmproxy_ca_state == 'present'
+        - mitmproxy_ca_source == 'infisical'
+      run_once: true
+      delegate_to: localhost
+      become: false
+      block:
+        - name: Require Infisical credentials when mitmproxy_ca_source=infisical
+          ansible.builtin.assert:
+            that:
+              - infisical_client_id | default('') | length > 0
+              - infisical_client_secret | default('') | length > 0
+            fail_msg: >-
+              Provide INFISICAL_CLIENT_ID / INFISICAL_CLIENT_SECRET or
+              -e @vault/mitmproxy-vault.yml --ask-vault-pass.
+          no_log: true
+
+        - name: Authenticate to Infisical via Universal Auth
+          ansible.builtin.uri:
+            url: "{{ mitmproxy_infisical_url }}/api/v1/auth/universal-auth/login"
+            method: POST
+            body_format: json
+            body:
+              clientId: "{{ infisical_client_id }}"
+              clientSecret: "{{ infisical_client_secret }}"
+            status_code: 200
+          register: mitmproxy_dist_auth
+          no_log: true
+
+        - name: Read /mitmproxy/MITMPROXY_CA_CRT from Infisical
+          ansible.builtin.uri:
+            url: >-
+              {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/MITMPROXY_CA_CRT?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
+            headers:
+              Authorization: "Bearer {{ mitmproxy_dist_auth.json.accessToken }}"
+            status_code: 200
+          register: mitmproxy_dist_cert
+          no_log: true
+
+    - name: Install mitmproxy public CA certificate from repo
+      when:
+        - mitmproxy_ca_state == 'present'
+        - mitmproxy_ca_source == 'repo'
+      become: "{{ ansible_user != 'root' }}"
+      ansible.builtin.copy:
+        src: "{{ mitmproxy_ca_repo_file }}"
+        dest: "{{ mitmproxy_ca_dest }}"
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Refresh OS CA trust store
+
+    - name: Install mitmproxy public CA certificate from Infisical
+      when:
+        - mitmproxy_ca_state == 'present'
+        - mitmproxy_ca_source == 'infisical'
+      become: "{{ ansible_user != 'root' }}"
+      ansible.builtin.copy:
+        content: "{{ (mitmproxy_dist_cert.json.secret.secretValue | trim) ~ '\n' }}"
+        dest: "{{ mitmproxy_ca_dest }}"
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Refresh OS CA trust store
+
+    - name: Remove mitmproxy public CA certificate
+      when: mitmproxy_ca_state == 'absent'
+      become: "{{ ansible_user != 'root' }}"
+      ansible.builtin.file:
+        path: "{{ mitmproxy_ca_dest }}"
+        state: absent
+      notify: Refresh OS CA trust store
+
+  handlers:
+    - name: Refresh OS CA trust store
+      become: "{{ ansible_user != 'root' }}"
+      ansible.builtin.command: update-ca-certificates --fresh
+      changed_when: true

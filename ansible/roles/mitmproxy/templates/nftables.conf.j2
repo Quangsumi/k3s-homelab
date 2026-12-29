@@ -1,0 +1,10 @@
+#!/usr/sbin/nft -f
+# Managed by Ansible (roles/mitmproxy)
+flush ruleset
+
+table ip mitmproxy_nat {
+    chain prerouting {
+        type nat hook prerouting priority dstnat; policy accept;
+        iifname "{{ mitmproxy_interface }}" ip daddr != {{ mitmproxy_listen_ip }} tcp dport { 80, 443 } redirect to :{{ mitmproxy_transparent_port }}
+    }
+}

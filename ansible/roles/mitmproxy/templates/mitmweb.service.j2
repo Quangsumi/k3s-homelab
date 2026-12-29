@@ -1,0 +1,25 @@
+[Unit]
+Description=mitmweb multi-mode HTTPS debugging proxy (Regular, Transparent, WireGuard)
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ mitmproxy_user }}
+Group={{ mitmproxy_group }}
+EnvironmentFile={{ mitmproxy_conf_dir }}/mitmweb.env
+ExecStart=/usr/local/bin/mitmweb \
+  --set confdir={{ mitmproxy_conf_dir }} \
+  --set web_open_browser=false \
+  --set web_host=0.0.0.0 \
+  --set web_port={{ mitmproxy_web_port }} \
+  --set web_password=${MITMWEB_PASSWORD} \
+  --mode regular@{{ mitmproxy_regular_port }} \
+  --mode transparent@{{ mitmproxy_transparent_port }} \
+  --mode wireguard:{{ mitmproxy_conf_dir }}/wireguard.conf@{{ mitmproxy_wireguard_port }}
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

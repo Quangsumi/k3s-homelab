@@ -1,0 +1,15 @@
+---
+# Shared homelab settings for playbooks/mitmproxy/main.yml and distribute-cert.yml.
+mitmproxy_version: '12.3.2'
+mitmproxy_listen_ip: '192.168.44.44'
+
+mitmproxy_regular_port: 8080
+mitmproxy_web_port: 8081
+mitmproxy_transparent_port: 8082
+mitmproxy_wireguard_port: 51820
+
+mitmproxy_infisical_url: https://infisical.internal.quangsumi.dev
+mitmproxy_infisical_project_slug: k3s
+mitmproxy_infisical_environment: shared
+mitmproxy_infisical_tls_path: /tls
+mitmproxy_infisical_app_path: /mitmproxy

@@ -1,0 +1,31 @@
+---
+mitmproxy_version: '12.3.2'
+mitmproxy_arch: linux-x86_64
+mitmproxy_install_dir: /opt/mitmproxy
+mitmproxy_conf_dir: /etc/mitmproxy
+mitmproxy_user: mitmproxy
+mitmproxy_group: mitmproxy
+
+mitmproxy_listen_ip: "{{ network_address | default('192.168.44.44') }}"
+mitmproxy_interface: eth0
+mitmproxy_regular_port: 8080
+mitmproxy_web_port: 8081
+mitmproxy_transparent_port: 8082
+mitmproxy_wireguard_port: 51820
+
+# Infisical settings for persistent CA cert/key, WireGuard key, and Web UI password.
+# Pass credentials via env vars (INFISICAL_CLIENT_ID / INFISICAL_CLIENT_SECRET)
+# or an Ansible Vault file (-e @vault/mitmproxy-vault.yml --ask-vault-pass).
+mitmproxy_infisical_enabled: true
+mitmproxy_infisical_url: https://infisical.internal.quangsumi.dev
+mitmproxy_infisical_project_slug: k3s
+mitmproxy_infisical_environment: shared
+mitmproxy_infisical_tls_path: /tls
+mitmproxy_infisical_app_path: /mitmproxy
+mitmproxy_infisical_ca_crt_key: MITMPROXY_CA_CRT
+mitmproxy_infisical_ca_key_key: MITMPROXY_CA_KEY
+mitmproxy_infisical_wg_conf_key: WIREGUARD_CONF
+mitmproxy_infisical_web_password_key: WEB_PASSWORD
+
+infisical_client_id: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_ID') }}"
+infisical_client_secret: "{{ lookup('ansible.builtin.env', 'INFISICAL_CLIENT_SECRET') }}"

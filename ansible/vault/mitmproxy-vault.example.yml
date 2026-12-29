@@ -2,6 +2,6 @@
 #   ansible-vault create vault/mitmproxy-vault.yml
 #
 # Use an Infisical Machine Identity (Universal Auth) with read access to
-# project `k3s`, environment `shared` (paths `/tls` and `/mitmproxy`).
+# project `homelab`, environment `shared` (path `/mitmproxy`).
 infisical_client_id: 'PASTE_INFISICAL_MACHINE_IDENTITY_CLIENT_ID'
 infisical_client_secret: 'PASTE_INFISICAL_MACHINE_IDENTITY_CLIENT_SECRET'

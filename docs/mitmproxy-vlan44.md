@@ -43,9 +43,9 @@
                                                   │ (no CA rotation needed!)
                            ┌──────────────────────┴───────────────────────┐
                            │  Infisical (infisical.internal.quangsumi.dev)│
-                           │  project: k3s | env: shared                  │
-                           │   /tls/MITMPROXY_CA_CRT                      │
-                           │   /tls/MITMPROXY_CA_KEY                      │
+                           │  project: homelab | env: shared              │
+                           │   /mitmproxy/MITMPROXY_CA_CRT                │
+                           │   /mitmproxy/MITMPROXY_CA_KEY                │
                            │   /mitmproxy/WIREGUARD_CONF                  │
                            │   /mitmproxy/WEB_PASSWORD                    │
                            └──────────────────────────────────────────────┘
@@ -67,6 +67,10 @@ All 3 capture listeners run under a single `mitmweb` instance and can be toggled
 ---
 
 > **Tips for transparent mode:**
+> - **Why `MITM_Bypass` is required (`Admin_Portals`, `Admin_PVE`, `MITM_Proxy`):** Transparent redirect grabs all port `80`/`443` traffic indiscriminately. Excluding `MITM_Bypass` prevents 3 problems:
+>   1. **Locking yourself out (OPNsense & Proxmox):** If `mitmweb` crashes or stops while transparent redirect is ON, trying to open OPNsense or Proxmox Web UI to turn the rule off would get hijacked into the dead proxy.
+>   2. **Breaking `mitmweb` itself (`MITM_Proxy`):** Redirecting traffic destined for `192.168.44.44` back into `192.168.44.44` can cause a loop or block access to the `mitmweb` UI.
+>   3. **Security / noise:** Keeps OPNsense and Proxmox admin sessions and passwords out of `mitmweb` logs.
 > - **HTTP/3 (QUIC / UDP 443):** Browsers that negotiate QUIC over UDP 443 bypass TCP transparent redirect. Either disable QUIC in your test browser (`edge://flags/#enable-quic` → Disabled) or use **Regular (:8080)** / **WireGuard (:51820)** mode.
 > - **Certificate Pinning:** Apps with pinned certificates (Discord, OneDrive, banking apps) will refuse `mitmproxy`'s cert while transparent mode is ON. Turn the toggle OFF when finished, or add pinned domains to `--ignore-hosts` in `mitmweb`.
 
@@ -74,7 +78,7 @@ All 3 capture listeners run under a single `mitmweb` instance and can be toggled
 
 ## 3. Infisical Secret Management & Zero-Rotation Rebuilds
 
-Because `mitmproxy`'s Root CA keypair and WireGuard server key are stored in **Infisical** (`https://infisical.internal.quangsumi.dev`, project `k3s`, environment `shared`), **recreating CT 115 from scratch does not rotate any key or require reinstalling certificates on previous trusted devices**.
+Because `mitmproxy`'s Root CA keypair and WireGuard server key are stored in **Infisical** (`https://infisical.internal.quangsumi.dev`, project `homelab`, environment `shared`, folder `/mitmproxy`), **recreating CT 115 from scratch does not rotate any key or require reinstalling certificates on previously trusted devices**.
 
 ---
 

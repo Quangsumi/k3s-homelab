@@ -6,12 +6,12 @@ Automates two workflows for the VLAN 44 `mitmproxy1` LXC (`CT 115`, `192.168.44.
    Rebuilding the LXC from scratch does **not** require rotating the CA key or redistributing certificates to devices.
 2. **`distribute-cert.yml`** — Installs or removes the **public** `mitmproxy-ca.crt` in Debian/Ubuntu OS trust (`/usr/local/share/ca-certificates/mitmproxy-ca.crt`) on chosen Linux hosts.
 
-## Infisical Secrets (`project: k3s`, `env: shared`)
+## Infisical Secrets (`project: homelab`, `env: shared`, path `/mitmproxy`)
 
 | Path | Key | Purpose |
 | :--- | :--- | :--- |
-| `/tls` | `MITMPROXY_CA_CRT` | Public Root CA certificate PEM (matches `pki/public/mitmproxy-ca.crt`) |
-| `/tls` | `MITMPROXY_CA_KEY` | Private Root CA key PEM (never committed to Git) |
+| `/mitmproxy` | `MITMPROXY_CA_CRT` | Public Root CA certificate PEM (matches `pki/public/mitmproxy-ca.crt`) |
+| `/mitmproxy` | `MITMPROXY_CA_KEY` | Private Root CA key PEM (never committed to Git) |
 | `/mitmproxy` | `WIREGUARD_CONF` | Persistent WireGuard server key JSON (`/etc/mitmproxy/wireguard.conf`) |
 | `/mitmproxy` | `WEB_PASSWORD` | Password for `mitmweb` Web UI (`:8081`) |
 
@@ -35,7 +35,7 @@ ansible-playbook playbooks/mitmproxy/main.yml --limit mitmproxy_hosts \
 # Distribute public CA cert to selected Linux VMs (from repo pki/public/mitmproxy-ca.crt)
 ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit valkyrie --ask-become-pass
 
-# Distribute directly from Infisical (/tls/MITMPROXY_CA_CRT)
+# Distribute directly from Infisical (/mitmproxy/MITMPROXY_CA_CRT)
 ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit linux_vms \
   -e mitmproxy_ca_source=infisical -e @vault/mitmproxy-vault.yml --ask-vault-pass \
   -e @vault/vault.yml

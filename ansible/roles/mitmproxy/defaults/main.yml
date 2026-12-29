@@ -18,10 +18,9 @@ mitmproxy_wireguard_port: 51820
 # or an Ansible Vault file (-e @vault/mitmproxy-vault.yml --ask-vault-pass).
 mitmproxy_infisical_enabled: true
 mitmproxy_infisical_url: https://infisical.internal.quangsumi.dev
-mitmproxy_infisical_project_slug: k3s
+mitmproxy_infisical_project_slug: homelab
 mitmproxy_infisical_environment: shared
-mitmproxy_infisical_tls_path: /tls
-mitmproxy_infisical_app_path: /mitmproxy
+mitmproxy_infisical_secret_path: /mitmproxy
 mitmproxy_infisical_ca_crt_key: MITMPROXY_CA_CRT
 mitmproxy_infisical_ca_key_key: MITMPROXY_CA_KEY
 mitmproxy_infisical_wg_conf_key: WIREGUARD_CONF

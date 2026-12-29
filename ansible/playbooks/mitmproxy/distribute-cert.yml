@@ -6,7 +6,7 @@
 #   # Install from repo pki/public/mitmproxy-ca.crt (default, no Infisical creds needed):
 #   ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit valkyrie --ask-become-pass
 #
-#   # Install directly from Infisical (/tls/MITMPROXY_CA_CRT):
+#   # Install directly from Infisical (/mitmproxy/MITMPROXY_CA_CRT):
 #   ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit linux_vms \
 #     -e mitmproxy_ca_source=infisical -e @vault/mitmproxy-vault.yml --ask-vault-pass \
 #     -e @vault/vault.yml
@@ -70,10 +70,10 @@
           register: mitmproxy_dist_auth
           no_log: true
 
-        - name: Read /tls/MITMPROXY_CA_CRT from Infisical
+        - name: Read /mitmproxy/MITMPROXY_CA_CRT from Infisical
           ansible.builtin.uri:
             url: >-
-              {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/MITMPROXY_CA_CRT?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_tls_path | urlencode }}
+              {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/MITMPROXY_CA_CRT?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
             headers:
               Authorization: "Bearer {{ mitmproxy_dist_auth.json.accessToken }}"
             status_code: 200

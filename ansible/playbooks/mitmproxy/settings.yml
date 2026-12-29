@@ -9,7 +9,6 @@ mitmproxy_transparent_port: 8082
 mitmproxy_wireguard_port: 51820
 
 mitmproxy_infisical_url: https://infisical.internal.quangsumi.dev
-mitmproxy_infisical_project_slug: k3s
+mitmproxy_infisical_project_slug: homelab
 mitmproxy_infisical_environment: shared
-mitmproxy_infisical_tls_path: /tls
-mitmproxy_infisical_app_path: /mitmproxy
+mitmproxy_infisical_secret_path: /mitmproxy

@@ -98,6 +98,7 @@
     - name: Authenticate to Infisical via Universal Auth
       delegate_to: localhost
       become: false
+      check_mode: false
       ansible.builtin.uri:
         url: "{{ mitmproxy_infisical_url }}/api/v1/auth/universal-auth/login"
         method: POST
@@ -112,6 +113,7 @@
     - name: Fetch MITMPROXY_CA_CRT from Infisical
       delegate_to: localhost
       become: false
+      check_mode: false
       ansible.builtin.uri:
         url: >-
           {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/{{ mitmproxy_infisical_ca_crt_key }}?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
@@ -124,6 +126,7 @@
     - name: Fetch MITMPROXY_CA_KEY from Infisical
       delegate_to: localhost
       become: false
+      check_mode: false
       ansible.builtin.uri:
         url: >-
           {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/{{ mitmproxy_infisical_ca_key_key }}?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
@@ -136,6 +139,7 @@
     - name: Fetch optional WIREGUARD_CONF from Infisical
       delegate_to: localhost
       become: false
+      check_mode: false
       ansible.builtin.uri:
         url: >-
           {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/{{ mitmproxy_infisical_wg_conf_key }}?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}
@@ -148,6 +152,7 @@
     - name: Fetch optional WEB_PASSWORD from Infisical
       delegate_to: localhost
       become: false
+      check_mode: false
       ansible.builtin.uri:
         url: >-
           {{ mitmproxy_infisical_url }}/api/v3/secrets/raw/{{ mitmproxy_infisical_web_password_key }}?workspaceSlug={{ mitmproxy_infisical_project_slug }}&environment={{ mitmproxy_infisical_environment }}&secretPath={{ mitmproxy_infisical_secret_path | urlencode }}

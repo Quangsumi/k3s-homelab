@@ -9,6 +9,8 @@
 #                       ├── github.com, *.github.com,
 #                       │   *.githubusercontent.com (:443/:22)           [git clone/push]
 #                       ├── openrouter.ai, *.openrouter.ai (:443)        [VS Code AI models]
+#                       ├── fusion-services (:443)                       [Infisical API for Ansible]
+#                       ├── ansible-ssh-targets + K3s nodes (:22)        [Ansible SSH management]
 #                       └── ✗ BLOCKED: all other internet, LANs, Traefik, Postgres, kube-apiserver,
 #                                      and other cluster pods
 apiVersion: cilium.io/v2
@@ -16,7 +18,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: coder-workspace
 spec:
-  description: "coder-workspace: IN coder; OUT CoreDNS, coder:8080, agentgateway (/v1/*), dev-gw:443, GitHub, OpenRouter"
+  description: "coder-workspace: IN coder; OUT CoreDNS, coder:8080, agentgateway (/v1/*), dev-gw:443, GitHub, OpenRouter, Infisical:443, Ansible SSH:22"
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: coder-workspace
@@ -99,11 +101,25 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
-    # LAN: LAN Services.
-    - toFQDNs:
-        - matchName: "quangsumi.dev"
-        - matchPattern: "*.quangsumi.dev"
+    # LAN: Infisical API on Fusion (192.168.70.164:443) for Ansible secret lookups.
+    - toCIDRSet:
+        - cidrGroupRef: fusion-services
       toPorts:
         - ports:
             - port: "443"
+              protocol: TCP
+    # LAN: Ansible SSH (:22) to non-K3s homelab targets.
+    - toCIDRSet:
+        - cidrGroupRef: ansible-ssh-targets
+      toPorts:
+        - ports:
+            - port: "22"
+              protocol: TCP
+    # Cluster: Ansible SSH (:22) to K3s nodes (classified as host/remote-node by Cilium).
+    - toEntities:
+        - host
+        - remote-node
+      toPorts:
+        - ports:
+            - port: "22"
               protocol: TCP

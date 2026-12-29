@@ -55,10 +55,6 @@
 
 | Property | Value |
 | :--- | :--- |
-| Proxmox Guest | `mitmproxy1` (`CT 115`, unprivileged Debian 13 LXC on `endgame`, co-located with Blip) |
-| Resources | 2 vCPU, 512 MB RAM, 512 MB swap, 4 GB rootfs (`local-ssd`) |
-| Network | VLAN 44 (`vmbr0`, `tag=44`), `192.168.44.44/24`, GW `192.168.44.1`, DNS `192.168.40.1` |
-| DNS | `mitmproxy.lab` → `192.168.44.44` (Unbound host override on Blip) |
 | Service | `mitmweb.service` (runs as unprivileged `mitmproxy` user) + `nftables.service` |
 | Web UI | `http://192.168.44.44:8081` or `http://mitmproxy.lab:8081` (Admin / Valkyrie / Tailscale only) |
 | CA Fingerprint | `SHA256: 4D:12:BA:A4:E4:AB:85:D4:C9:11:C1:71:14:A4:A5:91:D0:0F:3C:A8:37:BE:1C:C9:B3:8A:B4:4E:FF:C1:A2:D1` (valid 2026-12-27 → 2036-12-24) |
@@ -78,106 +74,19 @@ All 3 capture listeners run under a single `mitmweb` instance and can be toggled
 
 ---
 
-## 3. Blip (OPNsense) Configuration
-
-### Interface, Gateway, DNS & Aliases
-
-- **Interface:** `opt9` (`VLAN44MITM`, `vtnet10`, `192.168.44.1/24`)
-- **Gateway:** `MITM_LXC_GW` → `192.168.44.44` on `opt9` (monitoring disabled, non-default)
-- **Unbound Override:** `mitmproxy.lab` → `192.168.44.44`
-- **Firewall Category:** `MITM` (amber `#f59e0b`) — filter by category `MITM` in **Firewall → Rules** to see every MITM rule together.
-- **Aliases:**
-  - `All_Networks`: includes `192.168.44.0/24`
-  - `MITM_Proxy`: `192.168.44.44`
-  - `MITM_Bypass`: `Admin_Portals` (`blip.lab`, `192.168.40.2`), `Admin_PVE` (`endgame`, `deepsix`), `MITM_Proxy` (`192.168.44.44`) — **always excluded** from transparent redirection so you can never lock yourself out of OPNsense, Proxmox, or `mitmweb`.
-
-### Active Base Rules
-
-| Seq | Interface | Source | Destination | Port / Proto | Action | Purpose |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `2311` | `lan..opt9` | `All_Networks` | `192.168.40.1` | `53` TCP/UDP | Pass | Allow Unbound DNS |
-| `2312` | `lan..opt9` | `All_Networks` | `any` | `53` TCP/UDP | Block | Block alternate DNS |
-| `2350` | `lan..opt8` | `All_Networks` | `MITM_Proxy` | `8080` TCP | Pass | Regular proxy access from all VLANs |
-| `2351` | `lan..opt8` | `All_Networks` | `MITM_Proxy` | `51820` UDP | Pass | WireGuard VPN access from all VLANs |
-| `3111` | `lan..opt9` | `!Admin_Agents` | `(self)` | `any` | Block | Protect firewall management |
-| `4951` | `opt9` | `MITM_Proxy` | `!PrivateIPv4` | `any` | Pass | Allow `mitmproxy1` to internet |
-| `4952` | `opt9` | `MITM_Proxy` | `All_Networks` | `80,443` TCP | Pass | Allow `mitmproxy1` to internal HTTP/HTTPS |
-
-### Toggleable Transparent Redirect Rules (All Disabled by Default)
-
-All 10 rules use `protocol=TCP`, `destination=!MITM_Bypass`, `destination_port=DEV_Web_Ports (80,443)`, `gateway=MITM_LXC_GW`, `category=MITM`, and sit at **`seq=120..129`** (below `seq=111` Admin → OPNsense/Proxmox, above normal internet/inter-VLAN pass rules):
-
-| Seq | Interface | Rule Description | Default |
-| :--- | :--- | :--- | :--- |
-| `120` | `lan..opt8` | `[MITM Toggle] Transparent ALL VLANs HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `121` | `lan` | `[MITM Toggle] Transparent VLAN 20 HOME HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `122` | `opt1` | `[MITM Toggle] Transparent VLAN 30 K3S HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `123` | `opt2` | `[MITM Toggle] Transparent VLAN 40 ADMIN HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `124` | `opt3` | `[MITM Toggle] Transparent VLAN 50 OBSERVABILITY HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `125` | `opt4` | `[MITM Toggle] Transparent VLAN 60 AGENT HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `126` | `opt5` | `[MITM Toggle] Transparent VLAN 70 SHARED HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `127` | `opt6` | `[MITM Toggle] Transparent VLAN 80 STORAGE HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `128` | `opt7` | `[MITM Toggle] Transparent VLAN 90 TAILSCALE HTTP/HTTPS -> mitmproxy1` | Disabled |
-| `129` | `opt8` | `[MITM Toggle] Transparent VLAN 95 CLOUDFLARED HTTP/HTTPS -> mitmproxy1` | Disabled |
-
-**How to toggle transparent capture:**
-1. Open OPNsense → **Firewall → Rules** → filter by Category **`MITM`**.
-2. Click the toggle icon on either **one specific VLAN** (`seq 121–129`) or **ALL VLANs** (`seq 120`), then click **Apply**.
-3. Open `http://mitmproxy.lab:8081` to inspect decrypted traffic.
-4. When done, toggle the rule **OFF** and click **Apply**.
-
 > **Tips for transparent mode:**
 > - **HTTP/3 (QUIC / UDP 443):** Browsers that negotiate QUIC over UDP 443 bypass TCP transparent redirect. Either disable QUIC in your test browser (`edge://flags/#enable-quic` → Disabled) or use **Regular (:8080)** / **WireGuard (:51820)** mode.
 > - **Certificate Pinning:** Apps with pinned certificates (Discord, OneDrive, banking apps) will refuse `mitmproxy`'s cert while transparent mode is ON. Turn the toggle OFF when finished, or add pinned domains to `--ignore-hosts` in `mitmweb`.
 
 ---
 
-## 4. Infisical Secret Management & Zero-Rotation Rebuilds
+## 3. Infisical Secret Management & Zero-Rotation Rebuilds
 
-Because `mitmproxy`'s Root CA keypair and WireGuard server key are stored in **Infisical** (`https://infisical.internal.quangsumi.dev`, project `k3s`, environment `shared`), **recreating CT 115 from scratch does not rotate any key or require reinstalling certificates on your devices**.
-
-### Infisical Secrets
-
-| Path | Secret Key | Contents |
-| :--- | :--- | :--- |
-| `/tls` | `MITMPROXY_CA_CRT` | Public Root CA PEM (same as `pki/public/mitmproxy-ca.crt`) |
-| `/tls` | `MITMPROXY_CA_KEY` | Private Root CA key PEM (extracted from `/etc/mitmproxy/mitmproxy-ca.pem`) |
-| `/mitmproxy` | `WIREGUARD_CONF` | Full JSON of `/etc/mitmproxy/wireguard.conf` (keeps WireGuard QR/config identical across rebuilds) |
-| `/mitmproxy` | `WEB_PASSWORD` | Login password for `http://mitmproxy.lab:8081` |
-
-### Disaster Recovery / Rebuilding CT 115
-
-1. Recreate CT 115 on Proxmox (`192.168.44.44/24`, VLAN 44, Debian 13, SSH key installed).
-2. Run the Ansible playbook from `ansible/`:
-   ```bash
-   ansible-playbook playbooks/mitmproxy/main.yml --limit mitmproxy_hosts \
-     -e @vault/mitmproxy-vault.yml --ask-vault-pass
-   ```
-   Ansible installs `mitmproxy`, pulls `MITMPROXY_CA_CRT`, `MITMPROXY_CA_KEY`, `WIREGUARD_CONF`, and `WEB_PASSWORD` from Infisical, reconstructs `/etc/mitmproxy/mitmproxy-ca.pem`, configures `sysctl` + `nftables`, and starts `mitmweb.service`. All previously trusted laptops, phones, and Linux VMs continue trusting `mitmproxy1` immediately.
+Because `mitmproxy`'s Root CA keypair and WireGuard server key are stored in **Infisical** (`https://infisical.internal.quangsumi.dev`, project `k3s`, environment `shared`), **recreating CT 115 from scratch does not rotate any key or require reinstalling certificates on previous trusted devices**.
 
 ---
 
-## 5. Distributing the Public CA Certificate
-
-### Linux Homelab VMs (Ansible)
-
-Only install the mitmproxy CA on VMs you intentionally want to intercept, and remove it anytime with `mitmproxy_ca_state=absent`:
-
-```bash
-cd ansible
-
-# Install on one VM (e.g. valkyrie) from pki/public/mitmproxy-ca.crt
-ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit valkyrie --ask-become-pass
-
-# Or pull live from Infisical (/tls/MITMPROXY_CA_CRT)
-ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit linux_vms \
-  -e mitmproxy_ca_source=infisical -e @vault/mitmproxy-vault.yml --ask-vault-pass \
-  -e @vault/vault.yml
-
-# Remove/revoke trust from a VM
-ansible-playbook playbooks/mitmproxy/distribute-cert.yml --limit valkyrie \
-  -e mitmproxy_ca_state=absent --ask-become-pass
-```
+## 4. Distributing the Public CA Certificate
 
 ### Windows / Edge (Laptop)
 

@@ -201,7 +201,49 @@ LogRecord #29
 
 ### Step 5: Fan-Out to Exporters (Loki + Prometheus via Connector)
 
-- **`otlp_http/loki_opnsense`**: Stores the formatted `Body` line with `service_name="opnsense-netflow"` / `host_name="blip"` stream labels and the 17 attributes as structured metadata.
+- **`otlp_http/loki_opnsense`**: Loki's OTLP endpoint maps the three OTel pieces cleanly:
+  - `log.body` → **`line`** (the log message)
+  - `resource.attributes` → **`Indexed labels`** (with `.` converted to `_`: `service_name`, `host_name`, `host_type`)
+  - `log.attributes` (+ `InstrumentationScope`) → **`Structured metadata`** (queryable without exploding Loki stream index cardinality)
+
+  Real record inspected in **Grafana Explore** (`{service_name="opnsense-netflow"}`):
+
+  ```json
+  {
+    "line": "192.168.40.102:37930 -> 192.168.70.164:443 tcp 2345B/8p (vlan40-admin -> vlan70-shared)",
+    "labels": {
+      "Indexed labels": {
+        "host_name": "blip",
+        "host_type": "firewall",
+        "service_name": "opnsense-netflow"
+      },
+      "Structured metadata": {
+        "bytes": "2345",
+        "detected_level": "unknown",
+        "dst_host": "fusion",
+        "dst_ip": "192.168.70.164",
+        "dst_port": "443",
+        "dst_vlan": "vlan70-shared",
+        "flow_type": "netflow_v5",
+        "in_if": "4",
+        "ip_version": "ipv4",
+        "observed_timestamp": "1798653540777061414",
+        "out_if": "7",
+        "packets": "8",
+        "port_bucket": "https-443",
+        "proto": "tcp",
+        "receiver": "netflow",
+        "scope_name": "otelcol/netflowreceiver",
+        "src_host": "rpivn",
+        "src_ip": "192.168.40.102",
+        "src_port": "37930",
+        "src_vlan": "vlan40-admin",
+        "tcp_flags": "30"
+      }
+    }
+  }
+  ```
+
 - **`signal_to_metrics/opnsense_netflow`**: Reads `Int(log.attributes["bytes"])` and `Int(log.attributes["packets"])` and increments three monotonic counters exposed to Prometheus:
   - `opnsense.netflow.bytes` (labels: `src_vlan`, `dst_vlan`, `src_host`, `dst_host`, `proto`) += `95609`
   - `opnsense.netflow.packets` (labels: `src_vlan`, `dst_vlan`, `src_host`, `dst_host`, `proto`) += `1325`

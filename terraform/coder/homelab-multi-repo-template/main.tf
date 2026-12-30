@@ -49,19 +49,19 @@ data "coder_parameter" "cpu" {
     value = "1"
   }
   option {
-    name  = "2 CPUs"
-    value = "2"
+    name  = "1.5 CPUs"
+    value = "1.5"
   }
   option {
-    name  = "4 CPUs"
-    value = "4"
+    name  = "2 CPUs"
+    value = "2"
   }
 }
 
 data "coder_parameter" "memory" {
   name         = "memory"
   display_name = "RAM limit"
-  description  = "Shared by all tools and repositories. Start with 1 GiB; increase if builds or language servers run out of memory. Changes restart the workspace."
+  description  = "Shared by all tools and repositories. Requests scale to 75% of the limit so K3s schedules and preempts accurately on 4.8 GiB workers. Changes restart the workspace."
   type         = "string"
   form_type    = "dropdown"
   default      = "1"
@@ -72,20 +72,12 @@ data "coder_parameter" "memory" {
     value = "1"
   }
   option {
+    name  = "1.5 GiB"
+    value = "1.5"
+  }
+  option {
     name  = "2 GiB"
     value = "2"
-  }
-  option {
-    name  = "3 GiB"
-    value = "3"
-  }
-  option {
-    name  = "4 GiB"
-    value = "4"
-  }
-  option {
-    name  = "8 GiB"
-    value = "8"
   }
 }
 
@@ -135,10 +127,13 @@ variable "workspace_image" {
 }
 
 locals {
-  namespace  = "dev-coder-workspaces"
-  repo_root  = "/home/coder/repos"
-  repo_urls  = [for line in split("\n", data.coder_parameter.repo_urls.value) : trimspace(line) if trimspace(line) != ""]
-  repo_names = [for url in local.repo_urls : trimsuffix(basename(url), ".git")]
+  namespace         = "dev-coder-workspaces"
+  repo_root         = "/home/coder/repos"
+  repo_urls         = [for line in split("\n", data.coder_parameter.repo_urls.value) : trimspace(line) if trimspace(line) != ""]
+  repo_names        = [for url in local.repo_urls : trimsuffix(basename(url), ".git")]
+  memory_limit_mi   = floor(tonumber(data.coder_parameter.memory.value) * 1024)
+  memory_request_mi = floor(tonumber(data.coder_parameter.memory.value) * 768)
+  cpu_request       = tonumber(data.coder_parameter.cpu.value) > 1 ? "500m" : "250m"
   labels = {
     "app.kubernetes.io/name" = "coder-workspace"
     "com.coder.workspace.id" = data.coder_workspace.me.id
@@ -274,7 +269,21 @@ resource "kubernetes_deployment_v1" "workspace" {
         affinity {
           pod_anti_affinity {
             preferred_during_scheduling_ignored_during_execution {
-              weight = 1
+              weight = 100
+              pod_affinity_term {
+                topology_key = "kubernetes.io/hostname"
+                namespaces   = ["dev-coder"]
+                label_selector {
+                  match_expressions {
+                    key      = "app.kubernetes.io/name"
+                    operator = "In"
+                    values   = ["coder"]
+                  }
+                }
+              }
+            }
+            preferred_during_scheduling_ignored_during_execution {
+              weight = 50
               pod_affinity_term {
                 topology_key = "kubernetes.io/hostname"
                 label_selector {
@@ -318,8 +327,14 @@ resource "kubernetes_deployment_v1" "workspace" {
             capabilities { drop = ["ALL"] }
           }
           resources {
-            requests = { cpu = "250m", memory = "512Mi" }
-            limits   = { cpu = data.coder_parameter.cpu.value, memory = "${data.coder_parameter.memory.value}Gi" }
+            requests = {
+              cpu    = local.cpu_request
+              memory = "${local.memory_request_mi}Mi"
+            }
+            limits = {
+              cpu    = data.coder_parameter.cpu.value
+              memory = "${local.memory_limit_mi}Mi"
+            }
           }
           volume_mount {
             name       = "home"

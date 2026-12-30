@@ -10,7 +10,7 @@ controller:
       cpu: 100m
       memory: 448Mi
     limits:
-      memory: 1Gi
+      memory: 768Mi
 
 dex:
   resources:
@@ -18,31 +18,31 @@ dex:
       cpu: 5m
       memory: 80Mi
     limits:
-      memory: 192Mi
+      memory: 224Mi
 
 redis:
   resources:
     requests:
-      cpu: 10m
-      memory: 16Mi
+      cpu: 20m
+      memory: 20Mi
     limits:
-      memory: 64Mi
+      memory: 48Mi
 
 repoServer:
   resources:
     requests:
-      cpu: 25m
-      memory: 96Mi
+      cpu: 40m
+      memory: 128Mi
     limits:
-      memory: 512Mi
+      memory: 256Mi
 
 applicationSet:
   resources:
     requests:
-      cpu: 5m
-      memory: 48Mi
+      cpu: 20m
+      memory: 64Mi
     limits:
-      memory: 128Mi
+      memory: 160Mi
 
 notifications:
   resources:
@@ -55,10 +55,10 @@ notifications:
 server:
   resources:
     requests:
-      cpu: 10m
+      cpu: 15m
       memory: 80Mi
     limits:
-      memory: 192Mi
+      memory: 160Mi
 
 configs:
   params:

@@ -133,7 +133,7 @@ locals {
   repo_names        = [for url in local.repo_urls : trimsuffix(basename(url), ".git")]
   memory_limit_mi   = floor(tonumber(data.coder_parameter.memory.value) * 1024)
   memory_request_mi = floor(tonumber(data.coder_parameter.memory.value) * 768)
-  cpu_request       = tonumber(data.coder_parameter.cpu.value) > 1 ? "500m" : "250m"
+  cpu_request       = tonumber(data.coder_parameter.cpu.value) > 1 ? "250m" : "150m"
   labels = {
     "app.kubernetes.io/name" = "coder-workspace"
     "com.coder.workspace.id" = data.coder_workspace.me.id
@@ -257,7 +257,7 @@ resource "kubernetes_deployment_v1" "workspace" {
       spec {
         service_account_name            = "coder-workspace"
         automount_service_account_token = false
-        priority_class_name             = "homelab-dev"
+        priority_class_name             = "homelab-coder"
         node_selector                   = { "kubernetes.io/arch" = "amd64" }
         security_context {
           run_as_non_root = true

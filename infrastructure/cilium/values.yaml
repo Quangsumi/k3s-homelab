@@ -86,8 +86,8 @@ operator:
     port: 9963
   resources:
     requests:
-      cpu: 25m
-      memory: 64Mi
+      cpu: 30m
+      memory: 112Mi
     limits:
       memory: 256Mi
 
@@ -100,10 +100,19 @@ prometheus:
 
 resources:
   requests:
-    cpu: 100m
-    memory: 256Mi
+    cpu: 200m
+    memory: 320Mi
   limits:
-    memory: 768Mi
+    memory: 600Mi
+
+# Account for cilium-envoy DaemonSet memory so it is not invisible to node scheduling.
+envoy:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
 
 # Hubble live observability (in-memory ring buffer for UI/CLI + bounded namespace metrics for Tantrum).
 hubble:
@@ -126,27 +135,27 @@ hubble:
       - httpV2:exemplars=true;labelsContext=source_namespace,destination_namespace,traffic_direction
   relay:
     enabled: true
-    priorityClassName: "homelab-diagnostics"
+    priorityClassName: "homelab-dev"
     resources:
       requests:
-        cpu: 20m
+        cpu: 15m
         memory: 64Mi
       limits:
-        memory: 256Mi
+        memory: 112Mi
   ui:
     enabled: true
-    priorityClassName: "homelab-diagnostics"
+    priorityClassName: "homelab-dev"
     backend:
       resources:
         requests:
-          cpu: 15m
-          memory: 32Mi
+          cpu: 40m
+          memory: 64Mi
         limits:
-          memory: 128Mi
+          memory: 160Mi
     frontend:
       resources:
         requests:
-          cpu: 15m
-          memory: 32Mi
+          cpu: 5m
+          memory: 16Mi
         limits:
-          memory: 128Mi
+          memory: 32Mi

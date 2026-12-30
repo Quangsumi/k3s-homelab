@@ -63,10 +63,10 @@ spec:
               port: health
           resources:
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 10m
+              memory: 80Mi
             limits:
-              memory: 512Mi
+              memory: 128Mi
           volumeMounts:
             - name: config
               mountPath: /config

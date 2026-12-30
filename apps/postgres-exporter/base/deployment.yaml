@@ -32,7 +32,7 @@ spec:
             failureThreshold: 10
           resources:
             requests:
-              cpu: 25m
-              memory: 64Mi
+              cpu: 5m
+              memory: 32Mi
             limits:
-              memory: 500Mi
+              memory: 64Mi

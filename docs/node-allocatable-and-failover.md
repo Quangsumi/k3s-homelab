@@ -172,36 +172,37 @@ Splitting that middle bucket into **purpose-built tiers** makes failover **deter
 
 ### Tier hierarchy (worker survival order)
 
-*(Existing `homelab-foundation = 100,000` remains on control-plane `whyachi` for `kube-vip` and `tailscale`. `kube-state-metrics` on `whyachi` moves to `homelab-core` at zero worker RAM cost.)*
+*(Existing `homelab-foundation = 100,000` remains on control-plane `whyachi` for `kube-vip` and `tailscale`. `homelab-dev` keeps its existing `50,000` value because Kubernetes `PriorityClass.value` is immutable—placing `homelab-core = 85,000` and `homelab-coder = 70,000` above it avoids recreating existing classes. `kube-state-metrics` on `whyachi` moves to `homelab-core` at zero worker RAM cost.)*
 
 | Tier | PriorityClass | Value | Workloads | Worker Mem Req (1 node) | Behavior when 1 worker dies |
 | --- | --- | ---: | --- | ---: | --- |
-| **0** | `system-*` + `longhorn-critical` | 1B–2B | Cilium, CoreDNS, Longhorn | **~1,006 Mi** | Always stays up |
-| **1** | `homelab-core` | **75,000** | `postgres-0` (`256Mi`), `prometheus-agent-0` (`576Mi`), `fluent-bit` (`48Mi`) | **880 Mi** | **Always stays up**—database + full live Grafana metrics & logs |
-| **2** | `homelab-coder` | **50,000** | `coder` server (`512Mi`), `coder-workspace` (`768–1,536Mi`) | **1,280–2,048 Mi** | **Stays up on 1 node**—preempts Tiers 3–4; yields only to `homelab-core` |
-| **3** | `homelab-dev` | **20,000** | `kanboard` (+1 oauth2-proxy), `normal-ass-note`, `pgadmin`, `agentgateway`, `hubble-*`, `postgres-exporter` | **~1,056 Mi** | Runs in leftover headroom; yields cleanly to `homelab-core` and `homelab-coder` |
-| **4** | `homelab-optional` | **1,000** | `pi-dashboard`, `argocd-*`, `cert-manager`, `trust-manager`, `external-secrets`, `stremio`, `*-oauth2-proxy`, `longhorn-ui` | **~2,016 Mi** | **First to pause (`Pending`)** during a single-node outage; auto-resumes when the 2nd worker is `Ready` |
+| **0** | `system-*` + `longhorn-critical` | 1B–2B | Cilium (`agent` + `envoy`), CoreDNS, Longhorn (`manager`, `csi-*`, `global-manager`) | **~1,110 Mi** *(+`~300 Mi` unrequested `instance-manager`)* | Always stays up |
+| **1** | `homelab-core` | **85,000** | `postgres-0` (`256Mi`), `prometheus-agent-0` (`576Mi`), `fluent-bit` (`64Mi`) | **896 Mi** | **Always stays up**—database + full live Grafana metrics & logs |
+| **2** | `homelab-coder` | **70,000** | `coder` server (`448Mi`), `coder-workspace` (`768–1,536Mi`) | **1,216–1,984 Mi** | **Stays up on 1 node**—preempts Tiers 3–4; yields only to `homelab-core` |
+| **3** | `homelab-dev` | **50,000** | `pgadmin` (`288Mi`), `normal-ass-note` (`112Mi`), `kanboard` (+1 proxy `120Mi`), `agentgateway` (`80Mi`), `hubble-*` (`144Mi`), `postgres-exporter` (`32Mi`) | **776 Mi** | Runs in leftover headroom; yields cleanly to `homelab-core` and `homelab-coder` |
+| **4** | `homelab-optional` | **1,000** | `pi-dashboard` (`16Mi`), `stremio` (`256Mi`), `argocd-*` (`868Mi`), `cert-manager` + `trust-manager` (`288Mi`), `external-secrets` (`280Mi`), `*-oauth2-proxy`, `longhorn-ui` | **1,780 Mi** | **First to pause (`Pending`)** during a single-node outage; auto-resumes when the 2nd worker is `Ready` |
 
 ### Key placement rules
 
 - **Why `coder` server and `coder-workspace` share `homelab-coder`:** Inside a workspace pod, `code-server` binds only to `127.0.0.1:13337`, and `coder agent` tunnels outbound to `coder.dev-coder.svc.cluster.local`. Without the `coder` server running, VS Code Browser (`*.coder.internal.quangsumi.dev`), Web Terminal, and new `coder ssh` / Zed sessions cannot connect (only emergency `kubectl exec` / `kubectl port-forward` still works). Keeping both in the same tier ensures a surviving workspace stays reachable.
-- **Why `prometheus-agent-0` and `fluent-bit` sit in `homelab-core`:** Historical metrics/logs and host `node_exporter` / Proxmox scrapes already live off-cluster on **Tantrum (`VM 102`)**, so past data is always safe. Keeping `fluent-bit` (`48Mi`, `disk` profile) and `prometheus-agent-0` (`576Mi`, `remote_write` every 30s) in `homelab-core` ensures **live** pod logs, OOM/eviction events, and per-pod/Longhorn metrics keep streaming to Grafana while you investigate an active node outage.
+- **Why `prometheus-agent-0` and `fluent-bit` sit in `homelab-core`:** Historical metrics/logs and host `node_exporter` / Proxmox scrapes already live off-cluster on **Tantrum (`VM 102`)**, so past data is always safe. Keeping `fluent-bit` (`64Mi`, `disk` profile) and `prometheus-agent-0` (`576Mi`, `remote_write` every 30s) in `homelab-core` ensures **live** pod logs, OOM/eviction events, and per-pod/Longhorn metrics keep streaming to Grafana while you investigate an active node outage.
 - **Why `homelab-optional` is safe to pause:** When `argocd`, `cert-manager`, `trust-manager`, and `external-secrets` sit `Pending`, already-running workloads, existing Secrets, and existing TLS certificates keep working uninterrupted—only new GitOps syncs, secret rotations, and cert renewals wait until the second worker recovers.
+- **Hidden RAM note (`instance-manager`):** Longhorn's `instance-manager` sets CPU requests (`480m`) but has `0 MiB` Kubernetes memory request while physically using `~298 MiB` P95 (`389 MiB` Max) per worker. Keeping `kubelet` host reservations active and sizing Tier 0–2 requests conservatively ensures real physical usage stays well below the `eviction-hard` threshold even during failover.
 
 ### N-1 survival math & workspace sizing (1.5 GiB vs 2 GiB)
 
-With `kubelet` reservations active, one surviving worker has **`~4,016 MiB` allocatable RAM** (`~8,032 MiB` across both workers in normal operation):
+With `kubelet` reservations active, one surviving worker has **`~4,016 MiB` allocatable RAM** (`~8,032 MiB` across both workers in normal operation, where all pods total `~7,266 MiB` requests with a 1.5 GiB workspace and `~13,002 MiB` total limits — cutting cluster overcommit from `285%` → `162%`):
 
 ```text
-Tier 0 (system + Longhorn on 1 worker):  1,006 MiB
-Tier 1 (homelab-core):                  +  880 MiB  = 1,886 MiB  (2,130 MiB left)
+Tier 0 (system + Longhorn on 1 worker):  1,110 MiB  (plus ~300 MiB unrequested instance-manager)
+Tier 1 (homelab-core):                  +  896 MiB  = 2,006 MiB  (2,010 MiB schedulable left)
 ```
 
-Adding Tier 2 (`homelab-coder`: `512 MiB` server + workspace request at 75% of limit):
+Adding Tier 2 (`homelab-coder`: `448 MiB` server + workspace request at 75% of limit):
 
-| Workspace size | `homelab-coder` req | Tier 0 + 1 + 2 total | Headroom on 1 surviving worker | Practical verdict |
+| Workspace size | `homelab-coder` req | Tier 0 + 1 + 2 total | Schedulable headroom on 1 worker | Practical verdict |
 | --- | ---: | ---: | ---: | --- |
-| **1 GiB** (`768Mi` req / `1,024Mi` lim) | `1,280 MiB` | `3,166 MiB` | **`850 MiB` spare** | Very comfortable; most of `homelab-dev` also stays up. |
-| **1.5 GiB** (`1,152Mi` req / `1,536Mi` lim) | `1,664 MiB` | `3,550 MiB` | **`466 MiB` spare** | **Daily-driver sweet spot for N-1 failover**—can burst to its full `1.5 GiB` limit without tripping `kubelet` eviction. |
-| **2 GiB** (`1,536Mi` req / `2,048Mi` lim) | `2,048 MiB` | `3,934 MiB` | **`82 MiB` spare** | **Fine in normal 2-node operation** (server and workspace spread via `podAntiAffinity`). Schedules on 1 surviving node, but leaves minimal burst margin—simultaneous spikes with `postgres-0` or `coder` can trigger `kubelet` eviction. |
+| **1 GiB** (`768Mi` req / `1,024Mi` lim) | `1,216 MiB` | `3,222 MiB` | **`794 MiB` spare** | Very comfortable; all of `homelab-dev` (`776Mi`) also fits. |
+| **1.5 GiB** (`1,152Mi` req / `1,536Mi` lim) | `1,600 MiB` | `3,606 MiB` | **`410 MiB` spare** | **Daily-driver sweet spot for N-1 failover**—real P95 including `instance-manager` is `~3,369 MiB` vs `4,528 MiB` before `eviction-hard` (>1.1 GiB physical buffer). |
+| **2 GiB** (`1,536Mi` req / `2,048Mi` lim) | `1,984 MiB` | `3,990 MiB` | **`26 MiB` spare** | **Fine in normal 2-node operation** (`382 MiB` cluster headroom; server and workspace spread via `podAntiAffinity`). Schedules on 1 surviving node, but leaves minimal burst margin—simultaneous spikes with `postgres-0` or `coder` can trigger `kubelet` eviction. |
 

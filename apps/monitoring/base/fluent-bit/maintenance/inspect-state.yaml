@@ -15,7 +15,7 @@ spec:
     spec:
       restartPolicy: Never
       serviceAccountName: fluent-bit
-      priorityClassName: homelab-diagnostics
+      priorityClassName: homelab-core
       # CHANGE this hostname to the ONE node you are reviewing.
       # The Job cannot schedule until that node has the pause label.
       nodeSelector:

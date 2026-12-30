@@ -77,10 +77,10 @@ spec:
               drop: ["ALL"]
           resources:
             requests:
-              cpu: 20m
-              memory: 32Mi
+              cpu: 5m
+              memory: 24Mi
             limits:
-              memory: 128Mi
+              memory: 48Mi
           volumeMounts:
             - name: config
               mountPath: /etc/oauth2-proxy/oauth2-proxy.cfg

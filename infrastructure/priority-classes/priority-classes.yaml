@@ -13,25 +13,37 @@ description: Cluster access and foundation services; preserve existing higher sy
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
+  name: homelab-core
+  annotations:
+    argocd.argoproj.io/sync-wave: '-20'
+value: 85000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: Core database and live observability (Postgres, Prometheus Agent, Fluent Bit, kube-state-metrics); always stays up on a single surviving worker.
+
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: homelab-coder
+  annotations:
+    argocd.argoproj.io/sync-wave: '-20'
+value: 70000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: Coder control plane and workspaces; stays up ahead of secondary dev apps and yields only to core/system services.
+
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
   name: homelab-dev
   annotations:
     argocd.argoproj.io/sync-wave: '-20'
 value: 50000
 globalDefault: false
 preemptionPolicy: PreemptLowerPriority
-description: Development applications may preempt lower-priority optional workloads.
-
----
-apiVersion: scheduling.k8s.io/v1
-kind: PriorityClass
-metadata:
-  name: homelab-diagnostics
-  annotations:
-    argocd.argoproj.io/sync-wave: '-20'
-value: 20000
-globalDefault: false
-preemptionPolicy: PreemptLowerPriority
-description: Basic metrics and logging; may yield to development applications.
+description: Secondary development and diagnostic applications; yields to core and Coder workloads during single-node outages.
 
 ---
 apiVersion: scheduling.k8s.io/v1
@@ -43,4 +55,4 @@ metadata:
 value: 1000
 globalDefault: false
 preemptionPolicy: PreemptLowerPriority
-description: Can yield capacity to foundation, development and diagnostics.
+description: First to pause (Pending) when worker capacity is tight (Argo CD, cert/trust-manager, External Secrets, Stremio, Pi Dashboard, UI proxies).

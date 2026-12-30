@@ -16,7 +16,7 @@ spec:
     spec:
       restartPolicy: Never
       serviceAccountName: fluent-bit
-      priorityClassName: homelab-diagnostics
+      priorityClassName: homelab-core
       # CHANGE to the ONE paused node. Keep its pause label until this Job completes.
       nodeSelector:
         kubernetes.io/hostname: whyachi

@@ -96,7 +96,7 @@ spec:
         # Same baseline as the existing K3s Prometheus; measure after rollout.
         resources:
           requests:
-            cpu: 100m
+            cpu: 125m
             memory: 576Mi
           limits:
             memory: 1Gi

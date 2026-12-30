@@ -3,8 +3,8 @@ priorityClassName: homelab-optional
 
 resources:
   requests:
-    cpu: 10m
-    memory: 80Mi
+    cpu: 15m
+    memory: 128Mi
   limits:
     memory: 192Mi
 
@@ -20,19 +20,19 @@ webhook:
   resources:
     requests:
       cpu: 5m
-      memory: 48Mi
+      memory: 64Mi
     limits:
-      memory: 128Mi
+      memory: 112Mi
   create: true
 
 certController:
   priorityClassName: homelab-optional
   resources:
     requests:
-      cpu: 5m
-      memory: 80Mi
+      cpu: 10m
+      memory: 88Mi
     limits:
-      memory: 192Mi
+      memory: 160Mi
   create: true
 
 serviceAccount:

@@ -12,9 +12,9 @@ operatorConfig:
   resources:
     requests:
       cpu: 10m
-      memory: 96Mi
+      memory: 80Mi
     limits:
-      memory: 256Mi
+      memory: 192Mi
   tolerations:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists

@@ -4,25 +4,25 @@ global:
 resources:
   requests:
     cpu: 10m
-    memory: 80Mi
+    memory: 96Mi
   limits:
-    memory: 192Mi
+    memory: 160Mi
 
 webhook:
   resources:
     requests:
       cpu: 5m
-      memory: 48Mi
+      memory: 64Mi
     limits:
-      memory: 128Mi
+      memory: 112Mi
 
 cainjector:
   resources:
     requests:
       cpu: 10m
-      memory: 64Mi
+      memory: 80Mi
     limits:
-      memory: 192Mi
+      memory: 160Mi
 
 crds:
   enabled: true

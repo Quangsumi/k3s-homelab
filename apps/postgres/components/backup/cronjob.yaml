@@ -96,11 +96,11 @@ spec:
                   value: "true"
               resources:
                 requests:
-                  cpu: 50m
-                  memory: 64Mi
+                  cpu: 100m
+                  memory: 32Mi
                 limits:
                   cpu: 500m
-                  memory: 512Mi
+                  memory: 128Mi
               volumeMounts:
                 - name: postgres-backups
                   mountPath: /backups

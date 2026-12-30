@@ -16,8 +16,8 @@ All repositories share CPU, RAM, tools and Git identity.
    | Field | Choices | Default |
    | --- | --- | --- |
    | Git repositories | One URL per line; blank starts an empty workspace | Blank |
-   | CPU limit | 0.5 / 1 / 2 / 4 CPUs | 1 CPU |
-   | RAM limit | 1 / 2 / 4 / 8 GiB | 1 GiB |
+   | CPU limit | 0.5 / 1 / 1.5 / 2 CPUs | 1 CPU |
+   | RAM limit | 1 / 1.5 / 2 GiB | 1 GiB |
    | Home disk size | 5 / 10 / 20 / 40 GiB | 5 GiB |
 
    Example **Git repositories**:
@@ -43,7 +43,7 @@ Optional: use **File → Add Folder to Workspace**, then **Save Workspace As**
 
 - Open the workspace's **Settings → Parameters**: CPU/RAM and the repository list are editable; disk size is fixed at creation.
 
-- Kubernetes resource requests stay at **250m CPU / 512 MiB RAM**. The dropdowns set upper limits.
+- Kubernetes memory requests scale automatically to **75% of the selected RAM limit** (`768Mi` / `1152Mi` / `1536Mi`), and CPU requests scale to `150m` (≤1 CPU) or `250m` (>1 CPU). This keeps burst overcommit low and allows PriorityClass preemption to fire before a 4.8 GiB worker runs out of physical RAM. Workspaces run in `homelab-coder` and prefer scheduling away from the `coder` server pod.
 
 - Add another repos: Add another URL to the list and restart to clone it or clone directly inside VS Code. Removing a URL keeps its files
 

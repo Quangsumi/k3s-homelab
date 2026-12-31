@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: postgres
+spec:
+  template:
+    spec:
+      containers:
+        - name: postgres
+          args:
+            - postgres
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/run/postgres-tls/tls.crt
+            - -c
+            - ssl_key_file=/run/postgres-tls/tls.key
+            - -c
+            - hba_file=/run/postgres-lan/pg_hba.conf
+          volumeMounts:
+            - name: postgres-lan-tls
+              mountPath: /run/postgres-tls
+              readOnly: true
+            - name: postgres-lan-hba
+              mountPath: /run/postgres-lan
+              readOnly: true
+      volumes:
+        - name: postgres-lan-tls
+          secret:
+            secretName: postgres-lan-tls
+            defaultMode: 0440
+        - name: postgres-lan-hba
+          configMap:
+            name: postgres-lan-hba

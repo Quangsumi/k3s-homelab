@@ -1,0 +1,88 @@
+---
+- name: Read minimal platform facts for proxmox host backup
+  ansible.builtin.setup:
+    gather_subset: ['!all', min]
+
+- name: Validate supported platform and backup settings
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system == 'Linux'
+      - ansible_facts.service_mgr == 'systemd'
+      - proxmox_host_backup_base_dir | length > 0
+      - proxmox_host_backup_subdir is match('^[a-zA-Z0-9._-]+$')
+      - (proxmox_host_backup_retention_count | int) >= 1
+    fail_msg: >-
+      proxmox_host_backup requires Linux/systemd, a valid destination directory,
+      a valid subdir name, and retention_count >= 1.
+
+- name: Check that this host is a Proxmox VE node
+  ansible.builtin.stat:
+    path: /usr/bin/pveversion
+  register: proxmox_host_backup_pve_stat
+
+- name: Require a Proxmox VE host
+  ansible.builtin.assert:
+    that:
+      - proxmox_host_backup_pve_stat.stat.exists
+    fail_msg: "/usr/bin/pveversion not found on {{ inventory_hostname }}. Target Proxmox VE hosts only."
+
+- name: Check that destination storage mount exists
+  ansible.builtin.stat:
+    path: "{{ proxmox_host_backup_base_dir | dirname }}"
+  register: proxmox_host_backup_parent_stat
+
+- name: Require destination storage mount directory
+  ansible.builtin.assert:
+    that:
+      - proxmox_host_backup_parent_stat.stat.exists
+      - proxmox_host_backup_parent_stat.stat.isdir
+    fail_msg: >-
+      Parent storage directory {{ proxmox_host_backup_base_dir | dirname }} does not exist on
+      {{ inventory_hostname }}. Ensure Proxmox NFS backup storage is mounted first.
+
+- name: Ensure host backup destination directory exists
+  ansible.builtin.file:
+    path: "{{ proxmox_host_backup_base_dir }}/{{ proxmox_host_backup_subdir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Install Proxmox host config backup script
+  ansible.builtin.copy:
+    src: homelab-proxmox-host-backup.sh
+    dest: "{{ proxmox_host_backup_script_path }}"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Render Proxmox host backup environment config
+  ansible.builtin.template:
+    src: proxmox-host-backup.env.j2
+    dest: "{{ proxmox_host_backup_env_file }}"
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Install Proxmox host backup systemd service and timer
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - { src: homelab-proxmox-host-backup.service.j2, dest: homelab-proxmox-host-backup.service }
+    - { src: homelab-proxmox-host-backup.timer.j2, dest: homelab-proxmox-host-backup.timer }
+  notify: Reload systemd daemon for proxmox host backup
+
+- name: Apply systemd unit changes before enabling timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start Proxmox host backup timer
+  ansible.builtin.systemd_service:
+    name: homelab-proxmox-host-backup.timer
+    daemon_reload: true
+    enabled: "{{ proxmox_host_backup_enabled | bool }}"
+    state: "{{ 'started' if (proxmox_host_backup_enabled | bool) else 'stopped' }}"
+  when: not ansible_check_mode

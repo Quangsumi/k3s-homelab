@@ -8,7 +8,7 @@ Installs and configures `prometheus-node-exporter` via systemd across `linux_vms
 - **Currently used by:**
   - `homelab-docker-metrics.py` → `docker_containers.prom` on `tantrum`, `fusion`, `rpivn` (Docker container state/health).
   - `homelab-storage-metrics.py` → `storage_health.prom` on `hydra`, `endgame`, `deepsix` (SMART, ZFS, NFS exports).
-  - `homelab-backup-metrics.py` → `backups.prom` on `hydra` (PostgreSQL, Proxmox, Longhorn, and K3s backup age, size, count, and failure status).
+  - `homelab-backup-metrics.py` → `backups.prom` on `hydra` (PostgreSQL, Proxmox VMs & host configs, Longhorn, and K3s backup age, size, count, and failure status).
 - **Why:** Lets host scripts drop custom metrics as `.prom` files so Tantrum's Prometheus scrapes them on `:9100/metrics` without running extra exporters.
 
 ## Usage

@@ -1,0 +1,12 @@
+[Unit]
+Description=Homelab Proxmox VE host configuration backup
+After=network-online.target remote-fs.target pve-cluster.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart={{ proxmox_host_backup_script_path }}
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+TimeoutStartSec=600

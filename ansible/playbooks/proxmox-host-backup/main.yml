@@ -1,0 +1,10 @@
+- name: Configure daily Proxmox VE host config backups to NAS
+  hosts: proxmox_hosts
+  gather_facts: false
+  become: true
+  serial: 1
+  any_errors_fatal: false
+  vars_files:
+    - settings.yml
+  roles:
+    - proxmox_host_backup

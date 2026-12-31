@@ -15,6 +15,7 @@ OUT_FILE = os.path.join(OUT_DIR, "backups.prom")
 
 POSTGRES_ROOT = "/export/postgres-backups"
 PROXMOX_DUMP_DIR = "/export/proxmox-backups/dump"
+PROXMOX_HOST_CONFIGS_ROOT = "/export/proxmox-backups/host-configs"
 LONGHORN_VOLUMES_GLOB = "/export/longhorn-backups/backupstore/volumes/*/*/pvc-*/volume.cfg"
 K3S_ROOT = "/export/k3s-backups"
 
@@ -175,6 +176,19 @@ def collect_proxmox(lines):
         emit_target(lines, "proxmox", target, last_ts, size, len(archives), failed)
 
 
+def collect_proxmox_hosts(lines):
+    if not os.path.isdir(PROXMOX_HOST_CONFIGS_ROOT):
+        return
+    for entry in sorted(os.listdir(PROXMOX_HOST_CONFIGS_ROOT)):
+        if entry.startswith("."):
+            continue
+        host_dir = os.path.join(PROXMOX_HOST_CONFIGS_ROOT, entry)
+        if not os.path.isdir(host_dir):
+            continue
+        last_ts, size, count, failed = scan_completed_dir(host_dir, ("host-etc.tar.gz", "pve-config.db"))
+        emit_target(lines, "proxmox-host", entry, last_ts, size, count, failed)
+
+
 def collect_longhorn(lines):
     for cfg_path in sorted(glob.glob(LONGHORN_VOLUMES_GLOB)):
         try:
@@ -243,6 +257,7 @@ def main():
     ]
     collect_postgres(lines)
     collect_proxmox(lines)
+    collect_proxmox_hosts(lines)
     collect_longhorn(lines)
     collect_k3s(lines)
     lines.append(f"lab_backup_collector_timestamp_seconds {time.time():.0f}")

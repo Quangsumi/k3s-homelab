@@ -127,12 +127,13 @@ hubble:
   metrics:
     enableOpenMetrics: true
     port: 9965
-    # Bounded by namespace (never raw pod name, IP, URL path, or dns_query) to protect Tantrum's 30d/12GB TSDB.
+    # Bounded by namespace (never raw pod name, IP, URL path, or dns query) to protect Tantrum's 30d/12GB TSDB.
     enabled:
       - drop:sourceContext=namespace;destinationContext=namespace
       - policy:sourceContext=namespace;destinationContext=namespace
       - tcp
       - httpV2:exemplars=true;labelsContext=source_namespace,destination_namespace,traffic_direction
+      - dns:sourceContext=namespace
   relay:
     enabled: true
     priorityClassName: "homelab-dev"

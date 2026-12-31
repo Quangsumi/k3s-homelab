@@ -1,0 +1,11 @@
+---
+# Shared homelab settings for playbooks/proxmox-host-backup/main.yml.
+#
+# Reuses Proxmox's existing Hydra NFS mount (/mnt/pve/real-nas -> /export/proxmox-backups)
+# so no extra /etc/fstab entry or Hydra NFS export changes are needed.
+proxmox_host_backup_base_dir: /mnt/pve/real-nas/host-configs
+
+# 18:45 UTC = 01:45 Asia/Bangkok (staggered before Fusion & K3s Postgres backups).
+proxmox_host_backup_schedule: '*-*-* 18:45:00 UTC'
+proxmox_host_backup_randomized_delay: '5m'
+proxmox_host_backup_retention_count: 14

@@ -1,0 +1,16 @@
+---
+# Lab-agnostic defaults for the proxmox_host_backup role.
+# Shared homelab settings live in playbooks/proxmox-host-backup/settings.yml.
+
+proxmox_host_backup_script_path: /usr/local/bin/homelab-proxmox-host-backup.sh
+proxmox_host_backup_env_file: /etc/homelab-proxmox-host-backup.env
+
+# Destination root directory (e.g. an existing Proxmox NFS storage mount + subdir).
+proxmox_host_backup_base_dir: /var/backups/proxmox-host-configs
+proxmox_host_backup_subdir: "{{ inventory_hostname }}"
+
+# Schedule & retention
+proxmox_host_backup_schedule: '*-*-* 18:45:00 UTC'
+proxmox_host_backup_randomized_delay: '5m'
+proxmox_host_backup_retention_count: 14
+proxmox_host_backup_enabled: true

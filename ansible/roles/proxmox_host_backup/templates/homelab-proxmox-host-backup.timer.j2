@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Proxmox VE host configuration backup to Hydra NAS
+
+[Timer]
+OnCalendar={{ proxmox_host_backup_schedule }}
+RandomizedDelaySec={{ proxmox_host_backup_randomized_delay }}
+Persistent=true
+Unit=homelab-proxmox-host-backup.service
+
+[Install]
+WantedBy=timers.target

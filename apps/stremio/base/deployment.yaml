@@ -69,6 +69,10 @@ spec:
             - name: data
               mountPath: /root/.stremio-server
       volumes:
+        # Ephemeral local storage only: /root/.stremio-server holds disposable
+        # streaming cache and a tiny server-settings.json (library, watch history,
+        # and addons live in Stremio's cloud account). Not worth Longhorn storage
+        # or snapshots/backups.
         - name: data
-          persistentVolumeClaim:
-            claimName: stremio-data
+          emptyDir:
+            sizeLimit: 5Gi

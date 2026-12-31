@@ -68,9 +68,14 @@ spec:
         image: prom/prometheus:v3.15.1
         imagePullPolicy: IfNotPresent
         args:
+        # Agent mode: no local TSDB or queries. Scrapes cluster metrics and
+        # remote_writes them to Tantrum's Prometheus (where 30d history lives).
+        # The /prometheus WAL volume is strictly a 4h outage buffer (ephemeral
+        # data — NOT important to preserve and NOT worth Longhorn snapshots/backups).
         - --agent
         # Open this mounted file first; it lists the scrape-job files to load.
         - --config.file=/etc/prometheus/prometheus.yml
+        # Short-term WAL buffer only; exclude this PVC from Longhorn backup/snapshot jobs.
         - --storage.agent.path=/prometheus
         - --storage.agent.retention.max-time=4h
         - --web.listen-address=:9095
@@ -175,6 +180,9 @@ spec:
               items:
               - key: ca-bundle.pem
                 path: secrets/remote-write/ca.crt
+  # Ephemeral 4h WAL buffer for Tantrum outages only — configs live in Git/ArgoCD
+  # and 30d metrics live on Tantrum. Exclude wal-prometheus-agent-0 from Longhorn
+  # recurring snapshot/backup jobs (not worth backing up).
   volumeClaimTemplates:
   - metadata:
       name: wal

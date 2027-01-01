@@ -1,0 +1,21 @@
+# Opt-in accidental DELETE guard for critical PersistentVolumeClaims.
+# Label any PVC with `homelab.quangsumi.dev/protect-delete: "true"` to protect it.
+# On DELETE operations, Kubernetes evaluates `oldObject` (not `object`).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: homelab-protect-pvc-delete
+spec:
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["DELETE"]
+        resources: ["persistentvolumeclaims"]
+  validations:
+    - expression: |
+        !(has(oldObject.metadata.labels) &&
+          ('homelab.quangsumi.dev/protect-delete' in oldObject.metadata.labels) &&
+          oldObject.metadata.labels['homelab.quangsumi.dev/protect-delete'] == 'true')
+      message: "PVC is protected by label homelab.quangsumi.dev/protect-delete=true. Remove that label intentionally before deleting."

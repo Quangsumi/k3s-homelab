@@ -1,0 +1,66 @@
+# Worker stability guardrails for 4 vCPU / 4.8 GiB worker nodes (huge, minotaur).
+# Prevents hidden memory overcommit and single-pod CPU/RAM starvation.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: homelab-resource-guardrails
+spec:
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: |
+        object.spec.containers.all(c,
+          has(c.resources) &&
+          has(c.resources.requests) && ('memory' in c.resources.requests) &&
+          has(c.resources.limits) && ('memory' in c.resources.limits)
+        )
+      message: "Every container must explicitly set both resources.requests.memory and resources.limits.memory."
+    - expression: |
+        object.spec.containers.all(c,
+          !(has(c.resources) && has(c.resources.requests) && ('memory' in c.resources.requests) &&
+            has(c.resources.limits) && ('memory' in c.resources.limits)) ||
+          quantity(c.resources.requests.memory).asInteger() * 2 >= quantity(c.resources.limits.memory).asInteger()
+        )
+      message: "Container resources.requests.memory must be at least 50% of resources.limits.memory (max 2x overcommit)."
+    - expression: |
+        object.spec.containers.all(c,
+          !(has(c.resources) && has(c.resources.limits) && ('memory' in c.resources.limits)) ||
+          quantity(c.resources.limits.memory).compareTo(quantity('2Gi')) <= 0
+        )
+      message: "Container resources.limits.memory must not exceed 2Gi on 4.8 GiB homelab workers."
+    - expression: |
+        object.spec.containers.all(c,
+          !(has(c.resources) && has(c.resources.limits) && ('cpu' in c.resources.limits)) ||
+          quantity(c.resources.limits.cpu).compareTo(quantity('2')) <= 0
+        )
+      message: "Container resources.limits.cpu must not exceed 2 CPUs (50% of a 4-vCPU worker)."
+
+---
+# Stricter 75% memory request/limit ratio for bursty IDE workspaces (dev-coder-workspaces),
+# so PriorityClass preemption fires before physical RAM exhaustion on a worker.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: homelab-workspace-memory-ratio
+spec:
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: |
+        object.spec.containers.all(c,
+          has(c.resources) &&
+          has(c.resources.requests) && ('memory' in c.resources.requests) &&
+          has(c.resources.limits) && ('memory' in c.resources.limits) &&
+          quantity(c.resources.requests.memory).asInteger() * 4 >= quantity(c.resources.limits.memory).asInteger() * 3
+        )
+      message: "Workspace containers must set resources.requests.memory >= 75% of resources.limits.memory."

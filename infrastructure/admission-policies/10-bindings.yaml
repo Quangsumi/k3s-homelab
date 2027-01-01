@@ -1,0 +1,73 @@
+# Control panel for all ValidatingAdmissionPolicyBindings.
+# All bindings start in [Warn, Audit] mode so nothing is blocked while observing.
+# Promote individual bindings to [Deny] (and policy failurePolicy -> Fail) once verified.
+#
+# Scoping rule: positively target app namespaces (`environment in [dev, homelab]`)
+# so kube-system, longhorn-system, argocd, cert-manager, and external-secrets are never blocked.
+
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: homelab-resource-guardrails-apps
+spec:
+  policyName: homelab-resource-guardrails
+  validationActions: [Warn, Audit]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: environment
+          operator: In
+          values: ["dev", "homelab"]
+
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: homelab-workspace-memory-ratio-workspaces
+spec:
+  policyName: homelab-workspace-memory-ratio
+  validationActions: [Warn, Audit]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: dev-coder-workspaces
+
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: homelab-require-priority-class-apps
+spec:
+  policyName: homelab-require-priority-class
+  validationActions: [Warn, Audit]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: environment
+          operator: In
+          values: ["dev", "homelab"]
+
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: homelab-no-latest-image-apps
+spec:
+  policyName: homelab-no-latest-image
+  validationActions: [Warn, Audit]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: environment
+          operator: In
+          values: ["dev", "homelab"]
+
+---
+# Opt-in by PVC label (`homelab.quangsumi.dev/protect-delete: "true"`), so safe to bind cluster-wide.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: homelab-protect-pvc-delete-all
+spec:
+  policyName: homelab-protect-pvc-delete
+  validationActions: [Warn, Audit]

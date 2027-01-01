@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - priority-classes.yaml
+  - admission-policies.yaml
   - dns.yaml
   - external-secrets.yaml
   - cert-manager.yaml

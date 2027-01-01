@@ -24,6 +24,12 @@ spec:
               app.kubernetes.io/name: normal-ass-note
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: dev-link-sort
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: link-sort
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: dev-agentgateway
           podSelector:
             matchLabels:

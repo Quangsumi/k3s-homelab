@@ -6,5 +6,6 @@ resources:
   - postgres-exporter.yaml
   - agentgateway.yaml
   - normal-ass-note.yaml
+  - link-sort.yaml
   - coder.yaml
   - echo.yaml

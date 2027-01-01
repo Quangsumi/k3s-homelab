@@ -6,6 +6,7 @@ Each application connects with its own database role and controls only its own d
 | --- | --- |
 | `litellm_user` | Owns and manages only the `litellm` database |
 | `normal_ass_note_user` | Owns and manages only the `normal-ass-note` database |
+| `link_sort_user` | Owns and manages only the `link_sort` database |
 | `coder_user` | Owns and manages only the `coder` database |
 | `postgres_exporter` | Reads monitoring statistics via `pg_monitor` |
 | `quangsumi` | Superuser for administration only |

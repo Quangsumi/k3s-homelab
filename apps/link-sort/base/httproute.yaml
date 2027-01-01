@@ -1,0 +1,17 @@
+# Attaches to shared platform Gateway `kube-system/dev-gw` (192.168.31.12).
+# TLS termination (`dev-wildcard-tls`) and VIP ownership stay in kube-system.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: link-sort
+spec:
+  parentRefs:
+    - name: dev-gw
+      namespace: kube-system
+      sectionName: https-internal
+  hostnames:
+    - linksort.internal.quangsumi.dev
+  rules:
+    - backendRefs:
+        - name: link-sort
+          port: 80

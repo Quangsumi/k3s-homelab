@@ -1,0 +1,70 @@
+# link-sort — complete ingress + egress contract (Cilium dev-gw + Envoy L7 HTTP + public-internet-only jail).
+#
+# dev-gw (entity: ingress) ──► [Cilium Envoy L7 HTTP] ──► link-sort (:8080)
+#                               (GET/POST/PUT/PATCH/        ├── CoreDNS (:53, L7 DNS proxy)
+#                                DELETE/HEAD/OPTIONS;       ├── postgres/postgres (:5432)      [link_sort DB]
+#                                logs path/status/latency)  ├── Public internet (:80, :443)    [OpenRouter + article/X fetch]
+#                                                           └── ✗ BLOCKED: 10.0.0.0/8, 172.16.0.0/12,
+#                                                                          192.168.0.0/16, 100.64.0.0/10
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: link-sort
+spec:
+  description: "link-sort: IN Cilium dev-gw :8080 (Envoy L7 HTTP); OUT CoreDNS + postgres:5432 + public internet :80/:443 only"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: link-sort
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: "GET"
+              - method: "POST"
+              - method: "PUT"
+              - method: "PATCH"
+              - method: "DELETE"
+              - method: "HEAD"
+              - method: "OPTIONS"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postgres
+            app: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # Public internet only (OpenRouter API, X oEmbed/FxTwitter, and article fetching);
+    # blocks all cluster pods/services, homelab VLANs, BGP VIPs, and Tailscale tailnet.
+    - toCIDRSet:
+        - cidr: "0.0.0.0/0"
+          except:
+            - "10.0.0.0/8"
+            - "172.16.0.0/12"
+            - "192.168.0.0/16"
+            - "100.64.0.0/10"
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP

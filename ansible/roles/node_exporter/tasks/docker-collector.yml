@@ -8,13 +8,51 @@
     mode: '0755'
   when: node_exporter_textfile_enabled | bool
 
-- name: Install Docker container state/health textfile collector script
-  ansible.builtin.copy:
-    src: homelab-docker-metrics.py
-    dest: /usr/local/bin/homelab-docker-metrics.py
+- name: Validate supported architecture for homelab-docker-metrics binary
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture in node_exporter_docker_metrics_arch_map
+    fail_msg: >-
+      Unsupported architecture '{{ ansible_facts.architecture }}' for homelab-docker-metrics.
+      Supported: {{ node_exporter_docker_metrics_arch_map.keys() | list | join(', ') }}.
+  when: node_exporter_docker_collector_enabled | bool
+
+- name: Download homelab-docker-metrics NativeAOT binary from GitHub Releases
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/{{ node_exporter_docker_metrics_repo }}/releases/download/{{
+      node_exporter_docker_metrics_version }}/homelab-docker-metrics-{{
+      node_exporter_docker_metrics_arch_map[ansible_facts.architecture] }}
+    dest: /usr/local/bin/homelab-docker-metrics
     owner: root
     group: root
     mode: '0755'
+    checksum: >-
+      {{ ('sha256:' + node_exporter_docker_metrics_checksums[node_exporter_docker_metrics_arch_map[ansible_facts.architecture]])
+         if (node_exporter_docker_metrics_arch_map[ansible_facts.architecture] in node_exporter_docker_metrics_checksums)
+         else omit }}
+    timeout: 30
+  notify: Reload systemd for docker metrics timer
+  when:
+    - node_exporter_docker_collector_enabled | bool
+    - node_exporter_docker_metrics_local_binary | length == 0
+
+- name: Install homelab-docker-metrics binary from local control-node path
+  ansible.builtin.copy:
+    src: "{{ node_exporter_docker_metrics_local_binary }}"
+    dest: /usr/local/bin/homelab-docker-metrics
+    owner: root
+    group: root
+    mode: '0755'
+  notify: Reload systemd for docker metrics timer
+  when:
+    - node_exporter_docker_collector_enabled | bool
+    - node_exporter_docker_metrics_local_binary | length > 0
+
+- name: Remove legacy Python Docker metrics collector script
+  ansible.builtin.file:
+    path: /usr/local/bin/homelab-docker-metrics.py
+    state: absent
   when: node_exporter_docker_collector_enabled | bool
 
 - name: Install Docker container metrics systemd unit and timer

@@ -23,6 +23,17 @@ node_exporter_textfile_dir: /var/lib/node_exporter/textfile_collector
 
 # Enable lightweight Docker container state & health textfile metrics on Docker hosts.
 node_exporter_docker_collector_enabled: false
+node_exporter_docker_metrics_repo: Quangsumi/k3s-homelab
+node_exporter_docker_metrics_version: docker-metrics-v1.0.0
+node_exporter_docker_metrics_arch_map:
+  x86_64: linux-x64
+  aarch64: linux-arm64
+# Optional per-RID SHA-256 checksums (from the release SHA256SUMS asset), e.g.:
+#   linux-x64: "<sha256>"
+#   linux-arm64: "<sha256>"
+node_exporter_docker_metrics_checksums: {}
+# Optional local binary path on the Ansible control node (bypasses GitHub Releases when set).
+node_exporter_docker_metrics_local_binary: ''
 
 # Enable lightweight SMART, ZFS pool, and NFS textfile metrics on NAS & Proxmox hosts.
 node_exporter_storage_collector_enabled: false
